@@ -1,0 +1,43 @@
+name: Compilar el mod
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v3
+
+      - name: Compilar
+        run: |
+          chmod +x gradlew
+          ./gradlew build --no-daemon
+
+      - name: Guardar el .jar como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: heavenhell-mod
+          path: build/libs/*.jar
+
+      - name: Publicar como "Última versión"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest build/libs/*.jar \
+            --title "Última versión" \
+            --notes "Compilado automáticamente en cada actualización." \
+            --target "${{ github.sha }}"

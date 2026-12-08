@@ -1,0 +1,27 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="heavenhell"
+version="0.1.0"
+displayName="Heaven & Hell: The Two Systems"
+description='''
+Un mod RPG de fantasía: ángeles contra demonios.
+Encuentra la Llave del Despertar, soporta el temblor y elige tu destino:
+la Luz o la Oscuridad.
+'''
+
+[[dependencies.heavenhell]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.heavenhell]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.20.1,1.21)"
+    ordering="NONE"
+    side="BOTH"

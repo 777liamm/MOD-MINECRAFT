@@ -1,0 +1,138 @@
+package com.heavenhell.config;
+
+import net.minecraftforge.common.ForgeConfigSpec;
+import org.apache.commons.lang3.tuple.Pair;
+
+import java.util.List;
+
+/**
+ * Configuración del mod.
+ * <ul>
+ *   <li>COMMON: valores de juego/balance (en un servidor dedicado se lee de config/heavenhell-common.toml).</li>
+ *   <li>CLIENT: preferencias locales del jugador (notificaciones, temblor de cámara, overlay).</li>
+ * </ul>
+ */
+public final class HHConfig {
+
+    public static final Common COMMON;
+    public static final ForgeConfigSpec COMMON_SPEC;
+    public static final Client CLIENT;
+    public static final ForgeConfigSpec CLIENT_SPEC;
+
+    static {
+        Pair<Common, ForgeConfigSpec> common = new ForgeConfigSpec.Builder().configure(Common::new);
+        COMMON = common.getLeft();
+        COMMON_SPEC = common.getRight();
+
+        Pair<Client, ForgeConfigSpec> client = new ForgeConfigSpec.Builder().configure(Client::new);
+        CLIENT = client.getLeft();
+        CLIENT_SPEC = client.getRight();
+    }
+
+    private HHConfig() {
+    }
+
+    public static final class Common {
+        public final ForgeConfigSpec.IntValue sequenceSeconds;
+        public final ForgeConfigSpec.IntValue pendingOpenDelaySeconds;
+        public final ForgeConfigSpec.BooleanValue announceAwakening;
+        public final ForgeConfigSpec.DoubleValue keyLootChance;
+        public final ForgeConfigSpec.ConfigValue<List<? extends String>> keyLootTables;
+
+        private static final List<String> DEFAULT_LOOT_TABLES = List.of(
+                "minecraft:chests/simple_dungeon",
+                "minecraft:chests/abandoned_mineshaft",
+                "minecraft:chests/stronghold_corridor",
+                "minecraft:chests/stronghold_crossing",
+                "minecraft:chests/stronghold_library",
+                "minecraft:chests/ancient_city",
+                "minecraft:chests/desert_pyramid",
+                "minecraft:chests/jungle_temple",
+                "minecraft:chests/woodland_mansion",
+                "minecraft:chests/bastion_treasure",
+                "minecraft:chests/nether_bridge",
+                "minecraft:chests/end_city_treasure",
+                "minecraft:chests/buried_treasure",
+                "minecraft:chests/shipwreck_treasure",
+                "minecraft:chests/underwater_ruin_big"
+        );
+
+        Common(ForgeConfigSpec.Builder builder) {
+            builder.push("awakening");
+
+            sequenceSeconds = builder
+                    .comment("Duración (en segundos) de la secuencia dramática (temblor, truenos) desde que se usa la llave hasta que todos pueden elegir.")
+                    .defineInRange("sequenceSeconds", 20, 5, 120);
+
+            pendingOpenDelaySeconds = builder
+                    .comment("Segundos que esperan los jugadores que entran al servidor (con el despertar ya ocurrido) antes de que se les abra la elección.")
+                    .defineInRange("pendingOpenDelaySeconds", 4, 0, 60);
+
+            announceAwakening = builder
+                    .comment("Si es true, cuando un jugador elige su camino el resto recibe un aviso de [SISTEMA] (sin revelar la facción).")
+                    .define("announceAwakening", true);
+
+            builder.pop();
+
+            builder.push("awakeningKey");
+
+            keyLootChance = builder
+                    .comment("Probabilidad (0.0 a 1.0) de que cada cofre de las tablas de botín indicadas contenga una Llave del Despertar.")
+                    .defineInRange("keyLootChance", 0.10D, 0.0D, 1.0D);
+
+            keyLootTables = builder
+                    .comment("Tablas de botín (cofres) en las que puede aparecer la Llave del Despertar.")
+                    .defineListAllowEmpty("keyLootTables", DEFAULT_LOOT_TABLES, o -> o instanceof String);
+
+            builder.pop();
+        }
+    }
+
+    public static final class Client {
+        public final ForgeConfigSpec.BooleanValue notificationsEnabled;
+        public final ForgeConfigSpec.IntValue notificationSeconds;
+        public final ForgeConfigSpec.IntValue maxVisibleNotifications;
+        public final ForgeConfigSpec.BooleanValue voiceEnabled;
+        public final ForgeConfigSpec.BooleanValue cameraShakeEnabled;
+        public final ForgeConfigSpec.DoubleValue cameraShakeIntensity;
+        public final ForgeConfigSpec.BooleanValue awakeningOverlayEnabled;
+
+        Client(ForgeConfigSpec.Builder builder) {
+            builder.push("notifications");
+
+            notificationsEnabled = builder
+                    .comment("Mostrar las ventanas [SISTEMA] en pantalla.")
+                    .define("notificationsEnabled", true);
+
+            notificationSeconds = builder
+                    .comment("Segundos que permanece visible cada notificación.")
+                    .defineInRange("notificationSeconds", 5, 2, 15);
+
+            maxVisibleNotifications = builder
+                    .comment("Máximo de notificaciones visibles a la vez.")
+                    .defineInRange("maxVisibleNotifications", 3, 1, 6);
+
+            voiceEnabled = builder
+                    .comment("Mostrar los comentarios de tu sistema (Aurea / Nyx). Desactívalo si prefieres solo los avisos formales.")
+                    .define("voiceEnabled", true);
+
+            builder.pop();
+
+            builder.push("awakeningEffects");
+
+            cameraShakeEnabled = builder
+                    .comment("Activar el temblor de cámara durante la secuencia del despertar.")
+                    .define("cameraShakeEnabled", true);
+
+            cameraShakeIntensity = builder
+                    .comment("Intensidad del temblor de cámara (1.0 = normal, 0.0 = sin temblor).")
+                    .defineInRange("cameraShakeIntensity", 1.0D, 0.0D, 1.5D);
+
+            awakeningOverlayEnabled = builder
+                    .comment("Mostrar el oscurecimiento de bordes y el destello de la secuencia del despertar (desactívalo si eres sensible a los destellos).")
+                    .define("awakeningOverlayEnabled", true);
+
+            builder.pop();
+        }
+    }
+}

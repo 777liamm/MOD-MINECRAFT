@@ -1,0 +1,67 @@
+package com.heavenhell.network;
+
+import com.heavenhell.HeavenHellMod;
+import com.heavenhell.network.packet.C2SChoosePathPacket;
+import com.heavenhell.network.packet.S2CNotificationPacket;
+import com.heavenhell.network.packet.S2COpenChoicePacket;
+import com.heavenhell.network.packet.S2CSequencePacket;
+import com.heavenhell.network.packet.S2CSyncDataPacket;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.network.NetworkDirection;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.PacketDistributor;
+import net.minecraftforge.network.simple.SimpleChannel;
+
+import java.util.Optional;
+
+public final class ModNetwork {
+
+    private static final String PROTOCOL_VERSION = "1";
+
+    public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
+            new ResourceLocation(HeavenHellMod.MODID, "main"),
+            () -> PROTOCOL_VERSION,
+            PROTOCOL_VERSION::equals,
+            PROTOCOL_VERSION::equals
+    );
+
+    private static int nextId = 0;
+
+    private ModNetwork() {
+    }
+
+    public static void register() {
+        CHANNEL.registerMessage(nextId++, S2CSyncDataPacket.class,
+                S2CSyncDataPacket::encode, S2CSyncDataPacket::decode, S2CSyncDataPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
+        CHANNEL.registerMessage(nextId++, S2CSequencePacket.class,
+                S2CSequencePacket::encode, S2CSequencePacket::decode, S2CSequencePacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
+        CHANNEL.registerMessage(nextId++, S2COpenChoicePacket.class,
+                S2COpenChoicePacket::encode, S2COpenChoicePacket::decode, S2COpenChoicePacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
+        CHANNEL.registerMessage(nextId++, S2CNotificationPacket.class,
+                S2CNotificationPacket::encode, S2CNotificationPacket::decode, S2CNotificationPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
+        CHANNEL.registerMessage(nextId++, C2SChoosePathPacket.class,
+                C2SChoosePathPacket::encode, C2SChoosePathPacket::decode, C2SChoosePathPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+    }
+
+    public static void sendTo(ServerPlayer player, Object message) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), message);
+    }
+
+    public static void sendToAll(Object message) {
+        CHANNEL.send(PacketDistributor.ALL.noArg(), message);
+    }
+
+    public static void sendToServer(Object message) {
+        CHANNEL.sendToServer(message);
+    }
+}
