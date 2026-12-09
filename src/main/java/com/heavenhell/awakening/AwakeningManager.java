@@ -227,7 +227,7 @@ public final class AwakeningManager {
             // El tajo.
             for (ServerPlayer player : players) {
                 playSky(player, SoundEvents.PLAYER_ATTACK_SWEEP, 4.0F, 0.5F);
-                playSky(player, SoundEvents.GLASS_BREAK, 4.0F, 0.4F);
+                playSky(player, SoundEvents.TRIDENT_THUNDER, 4.0F, 0.6F);
                 playSky(player, SoundEvents.LIGHTNING_BOLT_IMPACT, 3.0F, 0.6F);
             }
             return;
@@ -241,7 +241,7 @@ public final class AwakeningManager {
         if (t % interval == 0) {
             for (ServerPlayer player : players) {
                 float pitch = 0.45F + player.getRandom().nextFloat() * 0.35F;
-                playSky(player, t % (interval * 2) == 0 ? SoundEvents.GLASS_BREAK : SoundEvents.AMETHYST_CLUSTER_BREAK,
+                playSky(player, t % (interval * 2) == 0 ? SoundEvents.DEEPSLATE_BREAK : SoundEvents.STONE_BREAK,
                         2.4F + 1.2F * progress, pitch);
             }
         }
@@ -255,7 +255,7 @@ public final class AwakeningManager {
         if (t == (int) (total * 0.30F) || t == (int) (total * 0.55F) || t == (int) (total * 0.75F) || t == (int) (total * 0.90F)) {
             for (ServerPlayer player : players) {
                 playSky(player, SoundEvents.ENDER_DRAGON_GROWL, 4.0F, 0.45F + 0.2F * progress);
-                playSky(player, SoundEvents.GLASS_BREAK, 4.0F, 0.35F);
+                playSky(player, SoundEvents.LIGHTNING_BOLT_THUNDER, 4.0F, 0.5F);
             }
         }
         if (t == (int) (total * 0.45F) || t == (int) (total * 0.82F)) {
@@ -281,7 +281,7 @@ public final class AwakeningManager {
             }
         } else if (t == 120) {
             for (ServerPlayer player : players) {
-                playSky(player, SoundEvents.AMETHYST_CLUSTER_BREAK, 3.0F, 0.5F);
+                playSky(player, SoundEvents.TRIDENT_THUNDER, 3.0F, 0.5F);
                 playSky(player, SoundEvents.PORTAL_AMBIENT, 4.0F, 0.6F);
             }
         } else if (t == 170) {
@@ -291,7 +291,7 @@ public final class AwakeningManager {
         }
         if (t % 40 == 20) {
             for (ServerPlayer player : players) {
-                playSky(player, SoundEvents.GLASS_BREAK, 2.4F, 0.5F + player.getRandom().nextFloat() * 0.3F);
+                playSky(player, SoundEvents.DEEPSLATE_BREAK, 2.4F, 0.5F + player.getRandom().nextFloat() * 0.3F);
             }
         }
         // Rayos que se van espaciando.

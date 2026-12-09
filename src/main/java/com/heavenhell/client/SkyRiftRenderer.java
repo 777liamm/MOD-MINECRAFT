@@ -29,8 +29,9 @@ import org.joml.Matrix4f;
 import java.util.Random;
 
 /**
- * Dibuja el cielo del despertar: tinte del cielo y una grieta irregular que se va desgarrando, con nebulosa
- * en el interior, bordes incandescentes, fisuras y haces de luz.
+ * Dibuja el cielo del despertar: tinte del cielo y un tajo hecho de "píxeles" cuadrados, como una textura de
+ * Minecraft vista en grande: interior de obsidiana con estrellas tipo End, borde incandescente, escombros,
+ * fisuras y haces de luz tipo baliza.
  * Todo está anclado al mundo (una dirección fija en el cielo), no a la pantalla.
  */
 @Mod.EventBusSubscriber(modid = HeavenHellMod.MODID, value = Dist.CLIENT)
@@ -52,6 +53,8 @@ public final class SkyRiftRenderer {
     /** Mitad del ancho máximo de la abertura. */
     private static final double MAX_HALF_WIDTH = 0.21D;
     private static final int SAMPLES = 160;
+    /** Tamaño de cada "píxel" del tajo en el cielo (unidades del plano). Da el aspecto de textura de Minecraft. */
+    private static final double CELL = 0.018D;
     private static final int SPARKS = 36;
 
     private static final double[] SPARK_POS = new double[SPARKS];
@@ -297,6 +300,14 @@ public final class SkyRiftRenderer {
         return x - Math.floor(x);
     }
 
+    /** Número pseudoaleatorio estable en [0, 1] para una celda: da el "ruido de textura". */
+    private static float hash(int x, int y, int seed) {
+        int h = x * 374761393 + y * 668265263 + seed * 1274126177;
+        h = (h ^ (h >>> 13)) * 1274126177;
+        h ^= h >>> 16;
+        return (h & 0xFFFF) / 65535.0F;
+    }
+
     /**
      * p (0..1) es cuánto se ha desgarrado el cielo. Primero el filo recorre el cielo dejando una línea de luz
      * (el tajo, p de 0 a 0.28, empezando lento y acelerando); después el hueco se abre, despacio al principio y
@@ -324,9 +335,10 @@ public final class SkyRiftRenderer {
             double open = MAX_HALF_WIDTH * tear.widthFrac * profile * headTaper;
             double topN = Math.max(0.3D, 0.75D + 0.30D * fbm(u * 1.4D, 2.1D) + 0.35D * jag(u, 0.3D));
             double botN = Math.max(0.3D, 0.75D + 0.30D * fbm(u * 1.4D, 5.7D) + 0.35D * jag(u, 4.1D));
-            double shimmerTop = 0.0025D * Math.sin(u * 70.0D + time * 9.0D);
-            double shimmerBot = 0.0025D * Math.sin(u * 63.0D - time * 8.0D + 1.0D);
-            double hair = 0.0022D * (0.3D + 0.7D * profile) * headTaper;
+            double shimmerTop = 0.004D * Math.sin(u * 70.0D + time * 5.0D);
+            double shimmerBot = 0.004D * Math.sin(u * 63.0D - time * 4.0D + 1.0D);
+            // Mínimo de ~1 celda de ancho para que la línea del tajo se vea como una escalera de píxeles continua.
+            double hair = 0.55D * CELL * (0.3D + 0.7D * profile) * headTaper;
 
             tear.wTop[i] = Math.max(0.0D, hair + open * topN + shimmerTop * headTaper);
             tear.wBottom[i] = Math.max(0.0D, hair + open * botN + shimmerBot * headTaper);
@@ -337,363 +349,406 @@ public final class SkyRiftRenderer {
         return tear;
     }
 
-    private static void edgePoint(Tear tear, int i, double sign, double extra, double[] out) {
-        double w = sign > 0.0D ? tear.wTop[i] : tear.wBottom[i];
-        tearXY(tear.s[i], tear.center[i] + sign * (w + extra), out);
+    // ------------------------------------------------------------------ cuadrícula de píxeles
+
+    /** Máscara del tajo sobre una cuadrícula alineada con el plano del cielo (los diagonales quedan escalonados). */
+    private static final class Grid {
+        final int minX;
+        final int minY;
+        final int nx;
+        final int ny;
+        final boolean[] inside;
+        final boolean[] edge;
+        final byte[] ring;
+
+        Grid(int minX, int minY, int nx, int ny) {
+            this.minX = minX;
+            this.minY = minY;
+            this.nx = nx;
+            this.ny = ny;
+            this.inside = new boolean[nx * ny];
+            this.edge = new boolean[nx * ny];
+            this.ring = new byte[nx * ny];
+        }
+
+        boolean has(int ix, int iy) {
+            return ix >= minX && ix < minX + nx && iy >= minY && iy < minY + ny;
+        }
+
+        int idx(int ix, int iy) {
+            return (iy - minY) * nx + (ix - minX);
+        }
+
+        boolean in(int ix, int iy) {
+            return has(ix, iy) && inside[idx(ix, iy)];
+        }
+
+        boolean ringIs(int ix, int iy, int value) {
+            return has(ix, iy) && ring[idx(ix, iy)] == value;
+        }
     }
+
+    private static boolean insideAt(Tear tear, double x, double y) {
+        double s = AXIS_COS * x + AXIS_SIN * y;
+        double t = -AXIS_SIN * x + AXIS_COS * y;
+        int i = (int) Math.round((s / tear.length + 1.0D) / 2.0D * SAMPLES);
+        if (i < 0 || i > tear.last) {
+            return false;
+        }
+        double c = tear.center[i];
+        return t <= c + tear.wTop[i] && t >= c - tear.wBottom[i];
+    }
+
+    private static float edgeness(Tear tear, int ix, int iy) {
+        double x = (ix + 0.5D) * CELL;
+        double y = (iy + 0.5D) * CELL;
+        double s = AXIS_COS * x + AXIS_SIN * y;
+        double t = -AXIS_SIN * x + AXIS_COS * y;
+        int i = Mth.clamp((int) Math.round((s / tear.length + 1.0D) / 2.0D * SAMPLES), 0, tear.last);
+        double rel = t - tear.center[i];
+        double w = rel >= 0.0D ? tear.wTop[i] : tear.wBottom[i];
+        return w > 1.0E-6D ? Mth.clamp((float) (Math.abs(rel) / w), 0.0F, 1.0F) : 1.0F;
+    }
+
+    private static Grid buildGrid(Tear tear) {
+        double minx = Double.MAX_VALUE;
+        double maxx = -Double.MAX_VALUE;
+        double miny = Double.MAX_VALUE;
+        double maxy = -Double.MAX_VALUE;
+        for (int i = 0; i <= tear.last; i++) {
+            for (double[] p : new double[][]{tear.top[i], tear.bottom[i]}) {
+                minx = Math.min(minx, p[0]);
+                maxx = Math.max(maxx, p[0]);
+                miny = Math.min(miny, p[1]);
+                maxy = Math.max(maxy, p[1]);
+            }
+        }
+        final int margin = 4;
+        int minX = (int) Math.floor(minx / CELL) - margin;
+        int maxX = (int) Math.ceil(maxx / CELL) + margin;
+        int minY = (int) Math.floor(miny / CELL) - margin;
+        int maxY = (int) Math.ceil(maxy / CELL) + margin;
+        Grid grid = new Grid(minX, minY, maxX - minX + 1, maxY - minY + 1);
+
+        for (int iy = minY; iy <= maxY; iy++) {
+            for (int ix = minX; ix <= maxX; ix++) {
+                grid.inside[grid.idx(ix, iy)] = insideAt(tear, (ix + 0.5D) * CELL, (iy + 0.5D) * CELL);
+            }
+        }
+        for (int iy = minY; iy <= maxY; iy++) {
+            for (int ix = minX; ix <= maxX; ix++) {
+                int k = grid.idx(ix, iy);
+                if (grid.inside[k]) {
+                    grid.edge[k] = !grid.in(ix + 1, iy) || !grid.in(ix - 1, iy) || !grid.in(ix, iy + 1) || !grid.in(ix, iy - 1);
+                } else if (anyNeighbor(grid, ix, iy, true, 0)) {
+                    grid.ring[k] = 1;
+                }
+            }
+        }
+        for (int iy = minY; iy <= maxY; iy++) {
+            for (int ix = minX; ix <= maxX; ix++) {
+                int k = grid.idx(ix, iy);
+                if (!grid.inside[k] && grid.ring[k] == 0 && anyNeighbor(grid, ix, iy, false, 1)) {
+                    grid.ring[k] = 2;
+                }
+            }
+        }
+        return grid;
+    }
+
+    /** Si algún vecino (8 direcciones) está dentro del tajo (insideMode) o tiene ese valor de anillo. */
+    private static boolean anyNeighbor(Grid grid, int ix, int iy, boolean insideMode, int ringValue) {
+        for (int dy = -1; dy <= 1; dy++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                if (dx == 0 && dy == 0) {
+                    continue;
+                }
+                if (insideMode ? grid.in(ix + dx, iy + dy) : grid.ringIs(ix + dx, iy + dy, ringValue)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static void cell(BufferBuilder b, Matrix4f pose, int ix, int iy, float r, float g, float bl, float a) {
+        if (a <= 0.01F) {
+            return;
+        }
+        double x0 = ix * CELL;
+        double y0 = iy * CELL;
+        double x1 = x0 + CELL;
+        double y1 = y0 + CELL;
+        plane(b, pose, x0, y0, r, g, bl, a);
+        plane(b, pose, x1, y0, r, g, bl, a);
+        plane(b, pose, x1, y1, r, g, bl, a);
+        plane(b, pose, x0, y1, r, g, bl, a);
+    }
+
+    /** Cuadradito más pequeño que una celda (chispas), como las partículas de Minecraft. */
+    private static void pixel(BufferBuilder b, Matrix4f pose, double x, double y, double size, float r, float g, float bl, float a) {
+        if (a <= 0.01F) {
+            return;
+        }
+        double h = size / 2.0D;
+        plane(b, pose, x - h, y - h, r, g, bl, a);
+        plane(b, pose, x + h, y - h, r, g, bl, a);
+        plane(b, pose, x + h, y + h, r, g, bl, a);
+        plane(b, pose, x - h, y + h, r, g, bl, a);
+    }
+
+    // ------------------------------------------------------------------ dibujo del tajo
 
     private static void drawTear(Matrix4f pose, float p, float time, float pulse) {
         Tear tear = buildTear(p, time);
         float appear = Mth.clamp(p * 20.0F, 0.0F, 1.0F);
         float gate = Mth.clamp((float) tear.widthFrac * 12.0F, 0.0F, 1.0F);
-
-        if (tear.last >= 2) {
-            drawShadow(pose, tear, appear);
-            drawInterior(pose, tear, time, appear);
-
-            RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
-            if (gate > 0.0F) {
-                drawStreaks(pose, tear, time, appear * gate);
-                drawStars(pose, tear, time, appear * gate);
-            }
-            drawEdgeBands(pose, tear, time, appear);
-            drawCracks(pose, tear, p, pulse, appear);
-            if (gate > 0.0F) {
-                drawShafts(pose, tear, time, pulse, appear * gate);
-                drawSparks(pose, tear, time, appear * gate);
-            }
-        } else {
-            RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
-        }
-
-        // Destello en la punta que corta el cielo y en los extremos del tajo.
-        double[] start = new double[2];
-        tearXY(-tear.length, tear.length * (0.11D * Math.sin(-2.8D + 0.5D) + 0.06D * fbm(-1.0D, 1.3D)), start);
         float headFade = 1.0F - Mth.clamp((p - 0.28F) / 0.12F, 0.0F, 1.0F);
-        double[] headPoint = tear.last >= 1 ? tear.mid[tear.last] : start;
-        if (headFade > 0.0F) {
-            drawFlare(pose, headPoint[0], headPoint[1], 0.05D + 0.015D * Math.sin(time * 14.0D), appear * headFade, pulse, 0.30D);
-        }
-        if (tear.last >= 2) {
-            float tipAlpha = appear * (0.35F + 0.65F * gate);
-            double tipRadius = 0.025D + 0.045D * tear.widthFrac;
-            drawFlare(pose, tear.mid[0][0], tear.mid[0][1], tipRadius, tipAlpha, pulse, 0.18D + 0.2D * tear.widthFrac);
-            if (tear.cut >= 1.0F) {
-                drawFlare(pose, tear.mid[tear.last][0], tear.mid[tear.last][1], tipRadius, tipAlpha, pulse, 0.18D + 0.2D * tear.widthFrac);
-            }
-        } else if (appear > 0.0F) {
-            drawFlare(pose, start[0], start[1], 0.03D, appear, pulse, 0.12D);
-        }
-    }
 
-    /** Sombra violeta oscura alrededor del corte para que resalte contra el cielo. */
-    private static void drawShadow(Matrix4f pose, Tear tear, float appear) {
-        double[] edge0 = new double[2];
-        double[] edge1 = new double[2];
-        double[] out0 = new double[2];
-        double[] out1 = new double[2];
-        double reach = 0.10D + 0.22D * tear.widthFrac;
-        BufferBuilder b = begin(VertexFormat.Mode.QUADS);
-        for (int side = 0; side < 2; side++) {
-            double sign = side == 0 ? 1.0D : -1.0D;
-            for (int i = 0; i < tear.last; i++) {
-                int j = i + 1;
-                edgePoint(tear, i, sign, 0.0D, edge0);
-                edgePoint(tear, j, sign, 0.0D, edge1);
-                edgePoint(tear, i, sign, reach * ragged(i, sign), out0);
-                edgePoint(tear, j, sign, reach * ragged(j, sign), out1);
-                float a0 = 0.50F * appear * edgeFade(i, tear.last);
-                float a1 = 0.50F * appear * edgeFade(j, tear.last);
-                plane(b, pose, edge0[0], edge0[1], 0.03F, 0.0F, 0.08F, a0);
-                plane(b, pose, edge1[0], edge1[1], 0.03F, 0.0F, 0.08F, a1);
-                plane(b, pose, out1[0], out1[1], 0.03F, 0.0F, 0.08F, 0.0F);
-                plane(b, pose, out0[0], out0[1], 0.03F, 0.0F, 0.08F, 0.0F);
-            }
-        }
-        end(b);
-    }
-
-    private static double ragged(int i, double sign) {
-        return 0.8D + 0.25D * Math.sin(i * 0.31D + sign * 1.3D) + 0.15D * Math.sin(i * 0.83D + 2.0D);
-    }
-
-    /** Hace que los efectos se apaguen en los extremos del tajo. */
-    private static float edgeFade(int i, int last) {
-        float fromStart = Mth.clamp(i / 6.0F, 0.0F, 1.0F);
-        float fromHead = Mth.clamp((last - i) / 4.0F, 0.0F, 1.0F);
-        return Math.min(fromStart, fromHead) * 0.85F + 0.15F;
-    }
-
-    /** Relleno: vacío negro en el centro que se vuelve nebulosa violeta, magenta y azul, y oro incandescente en los bordes. */
-    private static void drawInterior(Matrix4f pose, Tear tear, float time, float appear) {
-        final int rows = 8;
-        BufferBuilder b = begin(VertexFormat.Mode.QUADS);
-        for (int i = 0; i < tear.last; i++) {
-            for (int r = 0; r < rows; r++) {
-                float v0 = (float) r / rows;
-                float v1 = (float) (r + 1) / rows;
-                interiorVertex(b, pose, tear, i, v0, time, appear);
-                interiorVertex(b, pose, tear, i + 1, v0, time, appear);
-                interiorVertex(b, pose, tear, i + 1, v1, time, appear);
-                interiorVertex(b, pose, tear, i, v1, time, appear);
-            }
-        }
-        end(b);
-    }
-
-    private static void interiorVertex(BufferBuilder b, Matrix4f pose, Tear tear, int i, float v, float time, float appear) {
-        double x = lerp(tear.bottom[i][0], tear.top[i][0], v);
-        double y = lerp(tear.bottom[i][1], tear.top[i][1], v);
-        float d = Math.abs(2.0F * v - 1.0F);
-        float n1 = 0.5F + 0.5F * Mth.sin(i * 0.11F + time * 0.8F + v * 4.0F);
-        float n2 = 0.5F + 0.5F * Mth.sin(i * 0.07F - time * 0.5F + v * 7.0F + 2.0F);
-        float nr = Mth.lerp(n1, Mth.lerp(n2, 0.92F, 0.10F), 0.42F);
-        float ng = Mth.lerp(n1, Mth.lerp(n2, 0.22F, 0.28F), 0.10F);
-        float nb = Mth.lerp(n1, Mth.lerp(n2, 0.58F, 0.92F), 0.82F);
-        float depth = (float) Math.pow(d, 2.0D) * 0.85F;
-        float r = Mth.lerp(depth, 0.01F, nr);
-        float g = Mth.lerp(depth, 0.0F, ng);
-        float bl = Mth.lerp(depth, 0.03F, nb);
-        float heat = (float) Math.pow(d, 7.0D) * 0.85F;
-        r = Mth.lerp(heat, r, 1.0F);
-        g = Mth.lerp(heat, g, 0.8F);
-        bl = Mth.lerp(heat, bl, 0.5F);
-        plane(b, pose, x, y, r, g, bl, 0.97F * appear);
-    }
-
-    /** Franjas de energía que corren por dentro del hueco a lo largo del tajo. */
-    private static void drawStreaks(Matrix4f pose, Tear tear, float time, float gate) {
-        final int streaks = 14;
-        BufferBuilder b = begin(VertexFormat.Mode.QUADS);
-        for (int k = 0; k < streaks; k++) {
-            double v = 0.10D + 0.80D * ((k * 0.618034D) % 1.0D);
-            double dv = 0.012D;
-            float speed = 0.5F + 0.4F * (k % 4);
-            boolean cool = k % 3 != 0;
-            float r = cool ? (k % 2 == 0 ? 0.45F : 0.75F) : 1.0F;
-            float g = cool ? (k % 2 == 0 ? 0.80F : 0.45F) : 0.8F;
-            float bl = cool ? 1.0F : 0.5F;
-            for (int i = 0; i < tear.last - 1; i += 2) {
-                int j = Math.min(i + 2, tear.last);
-                float e0 = envelope(i, k, speed, time);
-                float e1 = envelope(j, k, speed, time);
-                if (e0 < 0.02F && e1 < 0.02F) {
-                    continue;
-                }
-                float a0 = 0.55F * gate * e0 * edgeFade(i, tear.last);
-                float a1 = 0.55F * gate * e1 * edgeFade(j, tear.last);
-                plane(b, pose, lerp(tear.bottom[i][0], tear.top[i][0], v - dv), lerp(tear.bottom[i][1], tear.top[i][1], v - dv), r, g, bl, a0);
-                plane(b, pose, lerp(tear.bottom[j][0], tear.top[j][0], v - dv), lerp(tear.bottom[j][1], tear.top[j][1], v - dv), r, g, bl, a1);
-                plane(b, pose, lerp(tear.bottom[j][0], tear.top[j][0], v + dv), lerp(tear.bottom[j][1], tear.top[j][1], v + dv), r, g, bl, a1);
-                plane(b, pose, lerp(tear.bottom[i][0], tear.top[i][0], v + dv), lerp(tear.bottom[i][1], tear.top[i][1], v + dv), r, g, bl, a0);
-            }
-        }
-        end(b);
-    }
-
-    private static float envelope(int i, int k, float speed, float time) {
-        float x = Mth.sin(i * 0.09F - time * speed + k * 1.7F);
-        return x <= 0.0F ? 0.0F : x * x * x;
-    }
-
-    /** Estrellas que titilan dentro del hueco, como si detrás hubiera otro cielo. */
-    private static void drawStars(Matrix4f pose, Tear tear, float time, float gate) {
-        if (tear.last < 8) {
+        if (tear.last < 2) {
+            // Solo el destello inicial en el punto donde empieza el corte.
+            double[] start = new double[2];
+            tearXY(-tear.length, tear.length * (0.11D * Math.sin(-2.8D + 0.5D) + 0.06D * fbm(-1.0D, 1.3D)), start);
+            RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+            BufferBuilder b = begin(VertexFormat.Mode.QUADS);
+            pixelFlare(b, pose, start[0], start[1], 3, appear, pulse);
+            end(b);
             return;
         }
-        Random random = new Random(99L);
-        BufferBuilder b = begin(VertexFormat.Mode.QUADS);
-        for (int k = 0; k < 40; k++) {
-            int i = 2 + (int) (random.nextDouble() * (tear.last - 4));
-            double v = 0.2D + 0.6D * random.nextDouble();
-            double size = 0.003D + 0.004D * random.nextDouble();
-            double x = lerp(tear.bottom[i][0], tear.top[i][0], v);
-            double y = lerp(tear.bottom[i][1], tear.top[i][1], v);
-            float twinkle = 0.4F + 0.6F * (0.5F + 0.5F * Mth.sin(time * 2.0F + k * 1.7F));
-            float alpha = twinkle * gate * 0.9F;
-            plane(b, pose, x - size, y - size, 1.0F, 0.95F, 0.8F, alpha);
-            plane(b, pose, x + size, y - size, 1.0F, 0.95F, 0.8F, alpha);
-            plane(b, pose, x + size, y + size, 1.0F, 0.95F, 0.8F, alpha);
-            plane(b, pose, x - size, y + size, 1.0F, 0.95F, 0.8F, alpha);
-        }
-        end(b);
-    }
 
-    /**
-     * Borde incandescente en capas: núcleo blanco, oro, violeta y un halo azul muy suave. Las capas se funden entre
-     * sí (gradiente de opacidad) para que no se vean escalones ni bordes duros.
-     */
-    private static void drawEdgeBands(Matrix4f pose, Tear tear, float time, float appear) {
-        double wf = tear.widthFrac;
-        // ancho, opacidad inicial, color
-        double[] widths = {0.005D + 0.007D * wf, 0.014D + 0.024D * wf, 0.040D + 0.075D * wf, 0.10D + 0.18D * wf, -0.4D};
-        float[] alphas = {0.95F, 0.60F, 0.32F, 0.15F, 0.85F};
-        float[][] colors = {{1.0F, 0.97F, 0.86F}, {1.0F, 0.78F, 0.40F}, {0.62F, 0.28F, 1.0F}, {0.25F, 0.35F, 1.0F}, {1.0F, 0.80F, 0.50F}};
+        Grid grid = buildGrid(tear);
 
-        double[] p0 = new double[2];
-        double[] p1 = new double[2];
-        double[] o0 = new double[2];
-        double[] o1 = new double[2];
+        // Pasada 1: obsidiana, escombros y resplandor violeta (mezcla normal).
         BufferBuilder b = begin(VertexFormat.Mode.QUADS);
-        for (int side = 0; side < 2; side++) {
-            double sign = side == 0 ? 1.0D : -1.0D;
-            for (int layer = 0; layer < widths.length; layer++) {
-                for (int i = 0; i < tear.last; i++) {
-                    int j = i + 1;
-                    double w0 = layer == 4 ? -(sign > 0 ? tear.wTop[i] : tear.wBottom[i]) * 0.45D : widths[layer] * ragged(i, sign);
-                    double w1 = layer == 4 ? -(sign > 0 ? tear.wTop[j] : tear.wBottom[j]) * 0.45D : widths[layer] * ragged(j, sign);
-                    edgePoint(tear, i, sign, 0.0D, p0);
-                    edgePoint(tear, j, sign, 0.0D, p1);
-                    edgePoint(tear, i, sign, w0, o0);
-                    edgePoint(tear, j, sign, w1, o1);
-                    float f0 = (0.85F + 0.15F * Mth.sin(i * 0.55F + time * 8.0F + (float) sign * 2.0F)) * edgeFade(i, tear.last);
-                    float f1 = (0.85F + 0.15F * Mth.sin(j * 0.55F + time * 8.0F + (float) sign * 2.0F)) * edgeFade(j, tear.last);
-                    float[] c = colors[layer];
-                    float a = alphas[layer] * appear;
-                    plane(b, pose, p0[0], p0[1], c[0], c[1], c[2], a * f0);
-                    plane(b, pose, p1[0], p1[1], c[0], c[1], c[2], a * f1);
-                    plane(b, pose, o1[0], o1[1], c[0], c[1], c[2], 0.0F);
-                    plane(b, pose, o0[0], o0[1], c[0], c[1], c[2], 0.0F);
+        for (int iy = grid.minY; iy < grid.minY + grid.ny; iy++) {
+            for (int ix = grid.minX; ix < grid.minX + grid.nx; ix++) {
+                int k = grid.idx(ix, iy);
+                if (grid.inside[k]) {
+                    if (grid.edge[k]) {
+                        cell(b, pose, ix, iy, 0.10F, 0.03F, 0.18F, 0.95F * appear);
+                    } else {
+                        interiorCell(b, pose, tear, ix, iy, time, appear);
+                    }
+                } else if (grid.ring[k] == 1) {
+                    float h = hash(ix, iy, 31);
+                    if (h < 0.30F) {
+                        cell(b, pose, ix, iy, 0.05F, 0.02F, 0.09F, 0.92F * appear);
+                    } else if (h < 0.75F) {
+                        cell(b, pose, ix, iy, 0.35F, 0.12F, 0.65F, 0.55F * appear);
+                    }
+                } else if (grid.ring[k] == 2) {
+                    float h = hash(ix, iy, 37);
+                    if (h < 0.35F) {
+                        cell(b, pose, ix, iy, 0.25F, 0.08F, 0.45F, 0.30F * appear);
+                    } else if (h < 0.50F) {
+                        cell(b, pose, ix, iy, 0.05F, 0.02F, 0.09F, 0.65F * appear);
+                    }
                 }
             }
         }
         end(b);
+
+        // Pasada 2: brillos (mezcla aditiva): borde incandescente, estrellas, fisuras, haces, chispas y destellos.
+        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+        BufferBuilder a = begin(VertexFormat.Mode.QUADS);
+        int shift1 = (int) Math.floor(time * 1.5F);
+        int shift2 = (int) Math.floor(time * 0.6F);
+        for (int iy = grid.minY; iy < grid.minY + grid.ny; iy++) {
+            for (int ix = grid.minX; ix < grid.minX + grid.nx; ix++) {
+                int k = grid.idx(ix, iy);
+                if (grid.inside[k]) {
+                    if (grid.edge[k]) {
+                        float h = hash(ix, iy, 3);
+                        float flick = 0.75F + 0.25F * Mth.sin(time * 7.0F + h * 6.28F);
+                        float r = 1.0F;
+                        float g = h < 0.35F ? 0.96F : (h < 0.75F ? 0.76F : 0.55F);
+                        float bl = h < 0.35F ? 0.82F : (h < 0.75F ? 0.32F : 0.20F);
+                        cell(a, pose, ix, iy, r, g, bl, flick * appear);
+                    } else if (gate > 0.0F) {
+                        // Estrellas que corren por el hueco, como el paisaje del End.
+                        if (hash(ix - shift1, iy, 11) < 0.05F) {
+                            boolean teal = hash(ix, iy, 12) < 0.6F;
+                            float tw = 0.6F + 0.4F * Mth.sin(time * 3.0F + hash(ix, iy, 14) * 6.28F);
+                            cell(a, pose, ix, iy, teal ? 0.45F : 1.0F, teal ? 0.95F : 1.0F, teal ? 0.90F : 1.0F, 0.80F * tw * gate * appear);
+                        } else if (hash(ix + shift2, iy, 23) < 0.04F) {
+                            cell(a, pose, ix, iy, 0.8F, 0.6F, 1.0F, 0.45F * gate * appear);
+                        }
+                    }
+                } else if (grid.ring[k] == 1) {
+                    float h = hash(ix, iy, 31);
+                    if (h >= 0.75F && h < 0.85F) {
+                        float flick = 0.6F + 0.4F * Mth.sin(time * 5.0F + h * 40.0F);
+                        cell(a, pose, ix, iy, 0.75F, 0.45F, 1.0F, 0.55F * flick * appear);
+                    }
+                }
+            }
+        }
+
+        drawCracks(a, pose, tear, grid, p, pulse, appear);
+        if (gate > 0.0F) {
+            drawBeams(a, pose, tear, time, pulse, appear * gate);
+            drawSparks(a, pose, tear, time, appear * gate);
+        }
+
+        // Destellos: en la punta del filo mientras corta y en los extremos del tajo.
+        if (headFade > 0.0F) {
+            pixelFlare(a, pose, tear.mid[tear.last][0], tear.mid[tear.last][1], 4, appear * headFade, pulse);
+        }
+        float tipAlpha = appear * (0.35F + 0.65F * gate);
+        pixelFlare(a, pose, tear.mid[0][0], tear.mid[0][1], 2, tipAlpha, pulse);
+        if (tear.cut >= 1.0F) {
+            pixelFlare(a, pose, tear.mid[tear.last][0], tear.mid[tear.last][1], 2, tipAlpha, pulse);
+        }
+        end(a);
     }
 
-    /** Fisuras de luz que nacen en los bordes, se ramifican y se afinan hasta desaparecer. */
-    private static void drawCracks(Matrix4f pose, Tear tear, float p, float pulse, float appear) {
+    /** Interior: obsidiana oscura con píxeles de morado, más viva hacia los bordes (como obsidiana llorosa). */
+    private static void interiorCell(BufferBuilder b, Matrix4f pose, Tear tear, int ix, int iy, float time, float appear) {
+        float h = hash(ix, iy, 5);
+        float r;
+        float g;
+        float bl;
+        if (h < 0.55F) {
+            r = 0.035F;
+            g = 0.015F;
+            bl = 0.07F;
+        } else if (h < 0.80F) {
+            r = 0.06F;
+            g = 0.025F;
+            bl = 0.11F;
+        } else if (h < 0.93F) {
+            r = 0.10F;
+            g = 0.04F;
+            bl = 0.18F;
+        } else {
+            r = 0.16F;
+            g = 0.06F;
+            bl = 0.30F;
+        }
+        float e = edgeness(tear, ix, iy);
+        if (e > 0.7F && hash(ix, iy, 9) < 0.5F) {
+            r = 0.30F;
+            g = 0.10F;
+            bl = 0.55F;
+        }
+        // Algunos píxeles se encienden un instante, como la textura animada de un portal.
+        if (hash(ix, iy, 13 + (int) Math.floor(time * 2.0F)) < 0.035F) {
+            r = 0.35F;
+            g = 0.12F;
+            bl = 0.65F;
+        }
+        cell(b, pose, ix, iy, r, g, bl, 0.97F * appear);
+    }
+
+    /** Fisuras de píxeles que salen de los bordes, se ramifican y se apagan. */
+    private static void drawCracks(BufferBuilder b, Matrix4f pose, Tear tear, Grid grid, float p, float pulse, float appear) {
         float growth = Mth.clamp((p - 0.18F) / 0.60F, 0.0F, 1.0F);
         if (growth <= 0.0F || tear.last < 16) {
             return;
         }
         Random random = new Random(1337L);
-        BufferBuilder b = begin(VertexFormat.Mode.QUADS);
         for (int c = 0; c < 12; c++) {
             boolean topSide = random.nextBoolean();
             int i = 4 + random.nextInt(Math.max(1, tear.last - 8));
             double[] start = topSide ? tear.top[i] : tear.bottom[i];
             double angle = Math.atan2(start[1] - tear.mid[i][1], start[0] - tear.mid[i][0]) + (random.nextDouble() - 0.5D) * 1.4D;
-            double length = (0.10D + 0.28D * random.nextDouble()) * growth;
-            crack(b, pose, random, start[0], start[1], angle, length, 0.0065D, 0.9F * pulse * appear, 1);
+            int length = (int) ((6.0D + 16.0D * random.nextDouble()) * growth);
+            pixelCrack(b, pose, random, grid, start[0] / CELL, start[1] / CELL, angle, length, 0.85F * pulse * appear, 1);
         }
-        end(b);
     }
 
-    private static void crack(BufferBuilder b, Matrix4f pose, Random random, double x, double y, double angle,
-                              double length, double thickness, float alpha, int branches) {
-        final int points = 10;
-        double px = x;
-        double py = y;
-        double step = length / points;
-        for (int k = 1; k <= points; k++) {
-            double n0 = (double) (k - 1) / points;
-            double n1 = (double) k / points;
-            angle += (random.nextDouble() - 0.5D) * 0.55D;
-            double nx = px + Math.cos(angle) * step;
-            double ny = py + Math.sin(angle) * step;
-            double t0 = thickness * Math.pow(1.0D - n0, 0.8D);
-            double t1 = thickness * Math.pow(1.0D - n1, 0.8D);
-            double ax = -Math.sin(angle);
-            double ay = Math.cos(angle);
-            float a0 = alpha * (float) (1.0D - n0 * 0.9D);
-            float a1 = alpha * (float) (1.0D - n1 * 0.9D);
-            plane(b, pose, px - ax * t0, py - ay * t0, 1.0F, 0.95F, 0.78F, a0);
-            plane(b, pose, px + ax * t0, py + ay * t0, 1.0F, 0.95F, 0.78F, a0);
-            plane(b, pose, nx + ax * t1, ny + ay * t1, 1.0F, 0.9F, 0.7F, a1);
-            plane(b, pose, nx - ax * t1, ny - ay * t1, 1.0F, 0.9F, 0.7F, a1);
-            if (branches > 0 && k == 4 && random.nextFloat() < 0.5F) {
-                crack(b, pose, random, nx, ny, angle + (random.nextBoolean() ? 0.7D : -0.7D), length * 0.45D,
-                        thickness * 0.6D, alpha * 0.8F, branches - 1);
+    private static void pixelCrack(BufferBuilder b, Matrix4f pose, Random random, Grid grid, double cx, double cy,
+                                   double angle, int length, float alpha, int branches) {
+        double x = cx;
+        double y = cy;
+        for (int k = 0; k < length; k++) {
+            angle += (random.nextDouble() - 0.5D) * 0.7D;
+            x += Math.cos(angle);
+            y += Math.sin(angle);
+            int ix = (int) Math.floor(x);
+            int iy = (int) Math.floor(y);
+            if (!grid.in(ix, iy)) {
+                float fade = alpha * (1.0F - (float) k / length);
+                boolean gold = k % 5 == 0;
+                cell(b, pose, ix, iy, gold ? 1.0F : 0.78F, gold ? 0.80F : 0.50F, gold ? 0.45F : 1.0F, fade);
             }
-            px = nx;
-            py = ny;
+            if (branches > 0 && k == length * 2 / 5 && random.nextFloat() < 0.55F) {
+                pixelCrack(b, pose, random, grid, x, y, angle + (random.nextBoolean() ? 0.8D : -0.8D), length * 2 / 5,
+                        alpha * 0.8F, branches - 1);
+            }
         }
     }
 
-    /** Haces de luz que se derraman desde la abertura hacia abajo. */
-    private static void drawShafts(Matrix4f pose, Tear tear, float time, float pulse, float gate) {
+    /** Haces de luz verticales hechos de celdas, como una baliza, que caen desde la abertura. */
+    private static void drawBeams(BufferBuilder b, Matrix4f pose, Tear tear, float time, float pulse, float gate) {
         if (tear.last < 24) {
             return;
         }
         Random random = new Random(555L);
-        BufferBuilder b = begin(VertexFormat.Mode.TRIANGLES);
-        for (int k = 0; k < 6; k++) {
+        for (int k = 0; k < 5; k++) {
             int i = 8 + random.nextInt(tear.last - 16);
-            double[] from = tear.mid[i];
-            double angle = Math.PI / 2.0D + (random.nextDouble() - 0.5D) * 0.7D;
-            double length = (0.5D + 0.5D * random.nextDouble()) * (0.4D + 0.6D * tear.widthFrac);
-            double half = 0.03D + 0.05D * tear.widthFrac;
+            int ix = (int) Math.floor(tear.mid[i][0] / CELL);
+            int iy = (int) Math.floor(tear.mid[i][1] / CELL);
+            int length = (int) ((8.0D + 22.0D * random.nextDouble()) * (0.4D + 0.6D * tear.widthFrac));
             boolean gold = k % 2 == 0;
-            float r = gold ? 1.0F : 0.65F;
-            float g = gold ? 0.82F : 0.30F;
-            float bl = gold ? 0.45F : 1.0F;
-            float alpha = 0.40F * pulse * gate * (0.6F + 0.4F * Mth.sin(time * 3.0F + k * 2.1F));
-            double tipX = from[0] + Math.cos(angle) * length;
-            double tipY = from[1] + Math.sin(angle) * length;
-            plane(b, pose, from[0] - half, from[1], r, g, bl, alpha);
-            plane(b, pose, from[0] + half, from[1], r, g, bl, alpha);
-            plane(b, pose, tipX, tipY, r, g, bl, 0.0F);
+            float r = gold ? 1.0F : 0.70F;
+            float g = gold ? 0.85F : 0.40F;
+            float bl = gold ? 0.50F : 1.0F;
+            float flick = 0.65F + 0.35F * Mth.sin(time * 3.0F + k * 2.1F);
+            for (int j = 0; j < length; j++) {
+                float fall = (float) Math.pow(1.0D - (double) j / length, 1.2D);
+                float a = 0.45F * fall * flick * pulse * gate;
+                cell(b, pose, ix, iy + j, r, g, bl, a);
+                cell(b, pose, ix + 1, iy + j, r, g, bl, a * 0.5F);
+            }
         }
-        end(b);
     }
 
-    /** Chispas que saltan de los bordes y se alejan mientras se apagan. */
-    private static void drawSparks(Matrix4f pose, Tear tear, float time, float gate) {
+    /** Chispas cuadradas que saltan de los bordes y se alejan mientras se apagan. */
+    private static void drawSparks(BufferBuilder b, Matrix4f pose, Tear tear, float time, float gate) {
         if (tear.last < 12) {
             return;
         }
-        BufferBuilder b = begin(VertexFormat.Mode.QUADS);
         double[] edge = new double[2];
+        double half = CELL / 2.0D;
         for (int k = 0; k < SPARKS; k++) {
             double life = frac(time * SPARK_SPEED[k] + SPARK_PHASE[k]);
             int i = 2 + (int) (SPARK_POS[k] * (tear.last - 4));
             double sign = k % 2 == 0 ? 1.0D : -1.0D;
-            edgePoint(tear, i, sign, 0.0D, edge);
+            double w = sign > 0.0D ? tear.wTop[i] : tear.wBottom[i];
+            tearXY(tear.s[i], tear.center[i] + sign * w, edge);
             double dist = life * (0.05D + 0.16D * tear.widthFrac) * (0.6D + SPARK_SPEED[k]);
             double x = edge[0] + (-AXIS_SIN * sign) * dist + AXIS_COS * SPARK_DRIFT[k] * dist * 1.2D;
             double y = edge[1] + (AXIS_COS * sign) * dist + AXIS_SIN * SPARK_DRIFT[k] * dist * 1.2D;
-            float alpha = gate * (float) (Math.sin(life * Math.PI)) * 0.9F;
-            double size = 0.0035D * (1.0D - life * 0.5D);
+            // Se ajusta a media celda para que se muevan a saltos, como píxeles.
+            x = Math.round(x / half) * half;
+            y = Math.round(y / half) * half;
+            float alpha = gate * (float) Math.sin(life * Math.PI) * 0.9F;
             boolean gold = k % 3 != 0;
-            float r = 1.0F;
-            float g = gold ? 0.85F : 0.7F;
-            float bl = gold ? 0.5F : 1.0F;
-            plane(b, pose, x - size, y - size, r, g, bl, alpha);
-            plane(b, pose, x + size, y - size, r, g, bl, alpha);
-            plane(b, pose, x + size, y + size, r, g, bl, alpha);
-            plane(b, pose, x - size, y + size, r, g, bl, alpha);
+            pixel(b, pose, x, y, half * 1.2D, 1.0F, gold ? 0.85F : 0.7F, gold ? 0.5F : 1.0F, alpha);
         }
-        end(b);
     }
 
-    /** Destello radial con forma de estrella de cuatro puntas (una larga a lo largo del tajo). */
-    private static void drawFlare(Matrix4f pose, double x, double y, double radius, float alpha, float pulse, double spike) {
-        if (alpha <= 0.01F) {
+    /** Destello de píxeles en forma de cruz con brazos que se desvanecen. */
+    private static void pixelFlare(BufferBuilder b, Matrix4f pose, double x, double y, int arm, float alpha, float pulse) {
+        float a = Mth.clamp(alpha * pulse, 0.0F, 1.0F);
+        if (a <= 0.01F) {
             return;
         }
-        float a = Mth.clamp(alpha * pulse, 0.0F, 1.0F);
-        final int segments = 24;
-        BufferBuilder glow = begin(VertexFormat.Mode.TRIANGLE_FAN);
-        plane(glow, pose, x, y, 1.0F, 0.95F, 0.82F, 0.95F * a);
-        for (int i = 0; i <= segments; i++) {
-            double ang = i * Math.PI * 2.0D / segments;
-            plane(glow, pose, x + Math.cos(ang) * radius, y + Math.sin(ang) * radius, 0.75F, 0.40F, 1.0F, 0.0F);
+        int ix = (int) Math.floor(x / CELL);
+        int iy = (int) Math.floor(y / CELL);
+        cell(b, pose, ix, iy, 1.0F, 0.97F, 0.88F, a);
+        int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        for (int[] d : dirs) {
+            for (int k = 1; k <= arm; k++) {
+                float fall = 1.0F - (float) (k - 1) / (arm + 1);
+                cell(b, pose, ix + d[0] * k, iy + d[1] * k, k == 1 ? 1.0F : 0.85F, k == 1 ? 0.82F : 0.6F, k == 1 ? 0.45F : 1.0F, a * 0.85F * fall);
+            }
         }
-        end(glow);
-
-        double tx = AXIS_COS;
-        double ty = AXIS_SIN;
-        double nx = -AXIS_SIN;
-        double ny = AXIS_COS;
-        double along = spike;
-        double across = spike * 0.22D;
-        BufferBuilder star = begin(VertexFormat.Mode.TRIANGLE_FAN);
-        plane(star, pose, x, y, 1.0F, 0.97F, 0.88F, 0.9F * a);
-        plane(star, pose, x + tx * along, y + ty * along, 1.0F, 0.8F, 0.5F, 0.0F);
-        plane(star, pose, x + nx * across, y + ny * across, 1.0F, 0.8F, 0.5F, 0.0F);
-        plane(star, pose, x - tx * along, y - ty * along, 1.0F, 0.8F, 0.5F, 0.0F);
-        plane(star, pose, x - nx * across, y - ny * across, 1.0F, 0.8F, 0.5F, 0.0F);
-        plane(star, pose, x + tx * along, y + ty * along, 1.0F, 0.8F, 0.5F, 0.0F);
-        end(star);
+        float diag = a * 0.45F;
+        cell(b, pose, ix + 1, iy + 1, 1.0F, 0.8F, 0.5F, diag);
+        cell(b, pose, ix - 1, iy + 1, 1.0F, 0.8F, 0.5F, diag);
+        cell(b, pose, ix + 1, iy - 1, 1.0F, 0.8F, 0.5F, diag);
+        cell(b, pose, ix - 1, iy - 1, 1.0F, 0.8F, 0.5F, diag);
     }
 }

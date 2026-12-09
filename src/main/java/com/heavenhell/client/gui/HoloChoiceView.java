@@ -239,7 +239,7 @@ public class HoloChoiceView {
     }
 
     private Vec3 windowPos(double side, float t, float bobPhase) {
-        double spread = 1.0D + 0.25D * spreadAmt;
+        double spread = 1.0D;
         double bob = Math.sin(t * 1.25D + bobPhase) * 0.015D;
         return center.add(right.scale(side * SIDE_OFFSET * spread)).add(0.0D, bob, 0.0D);
     }
@@ -367,8 +367,8 @@ public class HoloChoiceView {
         place(darkGeo, windowPos(1.0D, t, 1.7F), appearDark, 1.0F + 0.04F * darkFocus);
         place(hubGeo, center, 1.0F, 1.0F);
         hubGeo.ready = hubGeo.sx > 0.0F && appearDark >= 0.9F;
-        Vec3 confirmPos = center.add(0.0D, Math.sin(t * 1.1D + 0.6D) * 0.025D, 0.0D)
-                .add(viewPoint.subtract(center).multiply(1.0D, 0.0D, 1.0D).normalize().scale(0.25D));
+        // La ventana de confirmación aparece en el centro, en el mismo plano: nada se acerca ni se aleja.
+        Vec3 confirmPos = center.add(0.0D, Math.sin(t * 1.1D + 0.6D) * 0.015D, 0.0D);
         place(confirmGeo, confirmPos, appearConfirm, 1.12F);
 
         // La mira (centro de la pantalla) es el "dedo".
