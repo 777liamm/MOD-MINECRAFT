@@ -20,9 +20,9 @@ public class SystemOverlay implements IGuiOverlay {
     @Override
     public void render(ForgeGui gui, GuiGraphics graphics, float partialTick, int screenWidth, int screenHeight) {
         if (HHConfig.CLIENT.awakeningOverlayEnabled.get()) {
-            if (ClientAwakeningState.isActive()) {
-                renderVignette(graphics, screenWidth, screenHeight);
-                renderLetterbox(graphics, screenWidth, screenHeight);
+            if (ClientAwakeningState.isCinematic()) {
+                renderVignette(graphics, screenWidth, screenHeight, partialTick);
+                renderLetterbox(graphics, screenWidth, screenHeight, partialTick);
             }
             float flash = ClientAwakeningState.flashAlpha();
             if (flash > 0.0F) {
@@ -36,13 +36,11 @@ public class SystemOverlay implements IGuiOverlay {
     }
 
     /** Barras de cine que se cierran poco a poco para marcar que algo importante está pasando. */
-    private static void renderLetterbox(GuiGraphics graphics, int width, int height) {
-        float progress = ClientAwakeningState.progress();
-        float t = Mth.clamp((progress - 0.35F) / 0.25F, 0.0F, 1.0F);
-        if (t <= 0.0F) {
+    private static void renderLetterbox(GuiGraphics graphics, int width, int height, float partialTick) {
+        float eased = ClientAwakeningState.bars(partialTick);
+        if (eased <= 0.0F) {
             return;
         }
-        float eased = t * t * (3.0F - 2.0F * t);
         int bar = (int) (height * 0.085F * eased);
         if (bar > 0) {
             graphics.fill(0, 0, width, bar, 0xFF000000);
@@ -50,8 +48,8 @@ public class SystemOverlay implements IGuiOverlay {
         }
     }
 
-    private static void renderVignette(GuiGraphics graphics, int width, int height) {
-        float progress = ClientAwakeningState.progress();
+    private static void renderVignette(GuiGraphics graphics, int width, int height, float partialTick) {
+        float progress = ClientAwakeningState.climax(partialTick);
 
         // Latido: se acelera conforme avanza la secuencia.
         double seconds = Util.getMillis() / 1000.0D;

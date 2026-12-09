@@ -33,7 +33,7 @@ public final class HHConfig {
     }
 
     public static final class Common {
-        public final ForgeConfigSpec.IntValue sequenceSeconds;
+        public final ForgeConfigSpec.IntValue sequenceDurationSeconds;
         public final ForgeConfigSpec.IntValue pendingOpenDelaySeconds;
         public final ForgeConfigSpec.BooleanValue announceAwakening;
         public final ForgeConfigSpec.BooleanValue changeWeather;
@@ -61,9 +61,9 @@ public final class HHConfig {
         Common(ForgeConfigSpec.Builder builder) {
             builder.push("awakening");
 
-            sequenceSeconds = builder
-                    .comment("Duración (en segundos) de la secuencia dramática (temblor, truenos) desde que se usa la llave hasta que todos pueden elegir.")
-                    .defineInRange("sequenceSeconds", 20, 5, 120);
+            sequenceDurationSeconds = builder
+                    .comment("Duración (en segundos) del desgarro del cielo, desde que se usa la llave hasta el clímax. Después vienen unos 12 segundos más de secuela antes de que todos puedan elegir.")
+                    .defineInRange("sequenceDurationSeconds", 75, 20, 300);
 
             pendingOpenDelaySeconds = builder
                     .comment("Segundos que esperan los jugadores que entran al servidor (con el despertar ya ocurrido) antes de que se les abra la elección.")

@@ -41,10 +41,10 @@ public final class ClientEvents {
     /** Durante el clímax el cine ocupa toda la pantalla: sin barra de objetos, vida ni mira. */
     @SubscribeEvent
     public static void onRenderGuiOverlay(RenderGuiOverlayEvent.Pre event) {
-        if (!ClientAwakeningState.isActive() || !HHConfig.CLIENT.awakeningOverlayEnabled.get()) {
+        if (!ClientAwakeningState.isCinematic() || !HHConfig.CLIENT.awakeningOverlayEnabled.get()) {
             return;
         }
-        if (ClientAwakeningState.progress((float) event.getPartialTick()) >= 0.35F
+        if (ClientAwakeningState.bars((float) event.getPartialTick()) > 0.02F
                 && CINEMATIC_HIDDEN.contains(event.getOverlay().id())) {
             event.setCanceled(true);
         }
@@ -80,7 +80,7 @@ public final class ClientEvents {
 
     @SubscribeEvent
     public static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
-        if (!ClientAwakeningState.isActive() || !HHConfig.CLIENT.cameraShakeEnabled.get()) {
+        if (!ClientAwakeningState.isCinematic() || !HHConfig.CLIENT.cameraShakeEnabled.get()) {
             return;
         }
         Minecraft minecraft = Minecraft.getInstance();
@@ -88,8 +88,12 @@ public final class ClientEvents {
             return;
         }
 
-        float progress = ClientAwakeningState.progress();
-        double intensity = (0.15D + 0.85D * Math.pow(progress, 1.4D)) * HHConfig.CLIENT.cameraShakeIntensity.get();
+        float climax = ClientAwakeningState.climax((float) event.getPartialTick());
+        double intensity = (0.15D + 0.85D * Math.pow(climax, 1.4D)) * HHConfig.CLIENT.cameraShakeIntensity.get();
+        if (!ClientAwakeningState.isActive()) {
+            // En la secuela el temblor se apaga con la secuela, sin el suelo mínimo de la secuencia.
+            intensity = climax * 0.9D * HHConfig.CLIENT.cameraShakeIntensity.get();
+        }
         double t = minecraft.player.tickCount + event.getPartialTick();
 
         float yaw = (float) ((Math.sin(t * 1.7D) * 1.2D + Math.sin(t * 3.9D) * 0.8D) * intensity);

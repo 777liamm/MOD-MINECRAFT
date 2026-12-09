@@ -12,11 +12,15 @@ public final class ClientAwakeningState {
     private static final int FLASH_DURATION_TICKS = 24;
     /** Tiempo que tarda el cielo en calmarse tras el clímax (30 s). */
     private static final int AFTERGLOW_TICKS = 600;
+    /** Secuela tras el clímax (12 s): las barras de cine siguen y el temblor se apaga poco a poco. Debe coincidir con el servidor. */
+    private static final int AFTERMATH_TICKS = 240;
+    private static final int BARS_OPEN_TICKS = 30;
 
     private static int total = 0;
     private static int remaining = 0;
     private static int flashTicks = 0;
     private static int afterglow = 0;
+    private static int aftermath = 0;
     private static boolean awakened = false;
 
     private ClientAwakeningState() {
@@ -29,6 +33,7 @@ public final class ClientAwakeningState {
             remaining = newRemaining;
             flashTicks = 0;
             afterglow = 0;
+            aftermath = 0;
             awakened = false;
         } else {
             boolean wasActive = remaining > 0;
@@ -38,8 +43,10 @@ public final class ClientAwakeningState {
             if (wasActive && newAwakened) {
                 flashTicks = FLASH_DURATION_TICKS;
                 afterglow = AFTERGLOW_TICKS;
+                aftermath = AFTERMATH_TICKS;
             } else if (!newAwakened) {
                 afterglow = 0;
+                aftermath = 0;
             }
         }
     }
@@ -49,6 +56,7 @@ public final class ClientAwakeningState {
         remaining = 0;
         flashTicks = 0;
         afterglow = 0;
+        aftermath = 0;
         awakened = false;
     }
 
@@ -63,6 +71,41 @@ public final class ClientAwakeningState {
         if (afterglow > 0) {
             afterglow--;
         }
+        if (aftermath > 0) {
+            aftermath--;
+        }
+    }
+
+    /** true mientras dura el cine: la secuencia en sí y su secuela. */
+    public static boolean isCinematic() {
+        return isActive() || aftermath > 0;
+    }
+
+    /**
+     * Intensidad del clímax (0..1): sube durante la secuencia y, en la secuela, baja poco a poco desde 1.
+     * Gobierna el temblor, el campo de visión y el borde oscuro, para que el final no corte en seco.
+     */
+    public static float climax(float partialTick) {
+        if (isActive()) {
+            return progress(partialTick);
+        }
+        if (aftermath > 0) {
+            float k = Mth.clamp((aftermath - partialTick) / AFTERMATH_TICKS, 0.0F, 1.0F);
+            return k * k;
+        }
+        return 0.0F;
+    }
+
+    /** Cuánto se han cerrado las barras de cine (0 = abiertas, 1 = cerradas). */
+    public static float bars(float partialTick) {
+        if (isActive()) {
+            float t = Mth.clamp((progress(partialTick) - 0.35F) / 0.25F, 0.0F, 1.0F);
+            return ease(t);
+        }
+        if (aftermath > 0) {
+            return ease(Mth.clamp((aftermath - partialTick) / BARS_OPEN_TICKS, 0.0F, 1.0F));
+        }
+        return 0.0F;
     }
 
     public static boolean isActive() {
@@ -98,7 +141,7 @@ public final class ClientAwakeningState {
             if (frac <= 0.0F && !HHConfig.CLIENT.persistentRift.get()) {
                 return 0.0F;
             }
-            return 0.12F + 0.88F * frac;
+            return 0.22F + 0.78F * frac;
         }
         return 0.0F;
     }

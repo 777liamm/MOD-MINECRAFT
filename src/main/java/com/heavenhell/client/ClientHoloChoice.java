@@ -14,6 +14,9 @@ import net.minecraft.world.level.Level;
  */
 public final class ClientHoloChoice {
 
+    /** Si el jugador se aleja más de esto del punto de invocación, las ventanas se vuelven a invocar frente a él. */
+    private static final double FOLLOW_DISTANCE = 7.0D;
+
     private static HoloChoiceView view;
     private static ResourceKey<Level> dimension;
 
@@ -66,6 +69,13 @@ public final class ClientHoloChoice {
                 || view.isCloseRequested()
                 || minecraft.level.dimension() != dimension) {
             close();
+            return;
+        }
+        net.minecraft.world.phys.Vec3 anchor = view.getViewPoint();
+        double dx = player.getX() - anchor.x;
+        double dz = player.getZ() - anchor.z;
+        if (dx * dx + dz * dz > FOLLOW_DISTANCE * FOLLOW_DISTANCE) {
+            forceSummon();
             return;
         }
         view.tick();

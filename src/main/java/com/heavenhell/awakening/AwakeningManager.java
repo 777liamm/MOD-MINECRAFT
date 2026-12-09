@@ -15,6 +15,8 @@ import com.heavenhell.network.packet.S2COpenChoicePacket;
 import com.heavenhell.network.packet.S2CSequencePacket;
 import com.heavenhell.network.packet.S2CSyncDataPacket;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -45,12 +47,18 @@ import java.util.UUID;
  */
 public final class AwakeningManager {
 
-    private static final int OPEN_DELAY_AFTER_CLIMAX_TICKS = 50;
+    /** Secuela tras el clímax: el cielo sigue abierto y retumba antes de que aparezca la elección. */
+    private static final int AFTERMATH_TICKS = 240;
+    private static final int OPEN_DELAY_AFTER_CLIMAX_TICKS = AFTERMATH_TICKS + 20;
+    /** Distancia a la que suenan los efectos de la grieta, en la dirección del cielo donde está. */
+    private static final double SKY_SOUND_DISTANCE = 24.0D;
 
     // Estado transitorio de la secuencia en curso (el estado persistente vive en AwakeningSavedData).
     private static boolean sequenceRunning = false;
     private static int sequenceTotal = 0;
     private static int sequenceTick = 0;
+    /** -1 si no hay secuela en curso. */
+    private static int aftermathTick = -1;
 
     /** Jugadores a los que hay que abrirles la elección dentro de N ticks. */
     private static final Map<UUID, Integer> OPEN_DELAYS = new HashMap<>();
@@ -78,6 +86,7 @@ public final class AwakeningManager {
         sequenceRunning = false;
         sequenceTotal = 0;
         sequenceTick = 0;
+        aftermathTick = -1;
         OPEN_DELAYS.clear();
     }
 
@@ -119,7 +128,7 @@ public final class AwakeningManager {
             return false;
         }
 
-        sequenceTotal = HHConfig.COMMON.sequenceSeconds.get() * 20;
+        sequenceTotal = HHConfig.COMMON.sequenceDurationSeconds.get() * 20;
         sequenceTick = 0;
         sequenceRunning = true;
         data.setPhase(Phase.SEQUENCE);
@@ -136,6 +145,9 @@ public final class AwakeningManager {
     public static void serverTick(MinecraftServer server) {
         if (sequenceRunning) {
             tickSequence(server);
+        }
+        if (aftermathTick >= 0) {
+            tickAftermath(server);
         }
         if (!OPEN_DELAYS.isEmpty()) {
             tickOpenDelays(server);
@@ -158,12 +170,8 @@ public final class AwakeningManager {
 
         if (t == total / 6) {
             setStorm(server, true);
-            playAll(players, SoundEvents.PORTAL_AMBIENT, SoundSource.AMBIENT, 1.0F, 0.5F);
-        } else if (t == (total * 2) / 5) {
-            playAll(players, SoundEvents.END_PORTAL_SPAWN, SoundSource.AMBIENT, 0.6F, 0.5F);
-        } else if (t == (total * 9) / 10) {
-            playAll(players, SoundEvents.BEACON_AMBIENT, SoundSource.AMBIENT, 1.0F, 0.5F);
         }
+        riftSounds(server, players, t, total, progress);
 
         if (t == total / 4) {
             notifyAll(server, NotificationStyle.WARNING, "notification.heavenhell.warn1.title", "notification.heavenhell.warn1.body");
@@ -196,17 +204,115 @@ public final class AwakeningManager {
 
         AwakeningSavedData.get(server).setPhase(Phase.AWAKENED);
         ModNetwork.sendToAll(new S2CSequencePacket(0, 0, true));
-        setStorm(server, false);
+        aftermathTick = 0;
 
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             player.playNotifySound(SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.WEATHER, 3.0F, 0.5F);
             player.playNotifySound(SoundEvents.END_PORTAL_SPAWN, SoundSource.AMBIENT, 0.7F, 0.8F);
+            playSky(player, SoundEvents.ENDER_DRAGON_GROWL, 4.0F, 0.5F);
+            playSky(player, SoundEvents.LIGHTNING_BOLT_IMPACT, 4.0F, 0.5F);
             spawnVisualLightning(player);
             spawnVisualLightning(player);
             markPending(player);
         }
-        notifyAll(server, NotificationStyle.SYSTEM, "notification.heavenhell.awakened.title", "notification.heavenhell.awakened.body");
         HeavenHellMod.LOGGER.info("Secuencia del despertar completada.");
+    }
+
+    /**
+     * Sonidos del desgarro, emitidos desde la dirección del cielo donde está la grieta:
+     * primero el tajo, luego crujidos que se aceleran mientras se extiende y se abre, y gruñidos graves.
+     */
+    private static void riftSounds(MinecraftServer server, List<ServerPlayer> players, int t, int total, float progress) {
+        if (t == (int) (total * 0.05F)) {
+            // El tajo.
+            for (ServerPlayer player : players) {
+                playSky(player, SoundEvents.PLAYER_ATTACK_SWEEP, 4.0F, 0.5F);
+                playSky(player, SoundEvents.GLASS_BREAK, 4.0F, 0.4F);
+                playSky(player, SoundEvents.LIGHTNING_BOLT_IMPACT, 3.0F, 0.6F);
+            }
+            return;
+        }
+        if (progress < 0.05F) {
+            return;
+        }
+
+        // Crujidos de cristal y amatista mientras el cielo se rasga; cada vez más seguidos.
+        int interval = Math.max(5, (int) (22.0F - 17.0F * progress));
+        if (t % interval == 0) {
+            for (ServerPlayer player : players) {
+                float pitch = 0.45F + player.getRandom().nextFloat() * 0.35F;
+                playSky(player, t % (interval * 2) == 0 ? SoundEvents.GLASS_BREAK : SoundEvents.AMETHYST_CLUSTER_BREAK,
+                        2.4F + 1.2F * progress, pitch);
+            }
+        }
+        // Zumbido grave de la abertura que sube de tono.
+        if (t % 50 == 0) {
+            for (ServerPlayer player : players) {
+                playSky(player, SoundEvents.PORTAL_AMBIENT, 3.5F, 0.5F + 0.5F * progress);
+            }
+        }
+        // Los grandes desgarros.
+        if (t == (int) (total * 0.30F) || t == (int) (total * 0.55F) || t == (int) (total * 0.75F) || t == (int) (total * 0.90F)) {
+            for (ServerPlayer player : players) {
+                playSky(player, SoundEvents.ENDER_DRAGON_GROWL, 4.0F, 0.45F + 0.2F * progress);
+                playSky(player, SoundEvents.GLASS_BREAK, 4.0F, 0.35F);
+            }
+        }
+        if (t == (int) (total * 0.45F) || t == (int) (total * 0.82F)) {
+            for (ServerPlayer player : players) {
+                playSky(player, SoundEvents.WITHER_AMBIENT, 4.0F, 0.5F);
+            }
+        }
+    }
+
+    /** La secuela: el cielo queda abierto, retumba y se va calmando antes de la elección. */
+    private static void tickAftermath(MinecraftServer server) {
+        int t = aftermathTick;
+        List<ServerPlayer> players = server.getPlayerList().getPlayers();
+
+        if (t == 30) {
+            for (ServerPlayer player : players) {
+                playSky(player, SoundEvents.ENDER_DRAGON_GROWL, 4.0F, 0.6F);
+            }
+        } else if (t == 70) {
+            notifyAll(server, NotificationStyle.SYSTEM, "notification.heavenhell.awakened.title", "notification.heavenhell.awakened.body");
+            for (ServerPlayer player : players) {
+                playSky(player, SoundEvents.BELL_RESONATE, 4.0F, 0.5F);
+            }
+        } else if (t == 120) {
+            for (ServerPlayer player : players) {
+                playSky(player, SoundEvents.AMETHYST_CLUSTER_BREAK, 3.0F, 0.5F);
+                playSky(player, SoundEvents.PORTAL_AMBIENT, 4.0F, 0.6F);
+            }
+        } else if (t == 170) {
+            for (ServerPlayer player : players) {
+                playSky(player, SoundEvents.BEACON_AMBIENT, 4.0F, 0.6F);
+            }
+        }
+        if (t % 40 == 20) {
+            for (ServerPlayer player : players) {
+                playSky(player, SoundEvents.GLASS_BREAK, 2.4F, 0.5F + player.getRandom().nextFloat() * 0.3F);
+            }
+        }
+        // Rayos que se van espaciando.
+        if (t < 150 && t % 45 == 15) {
+            for (ServerPlayer player : players) {
+                spawnVisualLightning(player);
+            }
+        }
+
+        aftermathTick++;
+        if (aftermathTick >= AFTERMATH_TICKS) {
+            aftermathTick = -1;
+            setStorm(server, false);
+        }
+    }
+
+    /** Sonido que viene de la dirección del cielo donde está la grieta (solo lo oye ese jugador). */
+    private static void playSky(ServerPlayer player, SoundEvent sound, float volume, float pitch) {
+        Vec3 pos = player.position().add(SkyRift.DIRECTION.scale(SKY_SOUND_DISTANCE));
+        player.connection.send(new ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound),
+                SoundSource.AMBIENT, pos.x, pos.y, pos.z, volume, pitch, player.serverLevel().random.nextLong()));
     }
 
     /** Tormenta eléctrica (o cielo despejado) en el Overworld. Respeta la opción changeWeather. */
@@ -354,6 +460,7 @@ public final class AwakeningManager {
     public static void adminResetWorld(MinecraftServer server) {
         sequenceRunning = false;
         sequenceTick = 0;
+        aftermathTick = -1;
         AwakeningSavedData.get(server).setPhase(Phase.DORMANT);
         ModNetwork.sendToAll(new S2CSequencePacket(0, 0, false));
         setStorm(server, false);
