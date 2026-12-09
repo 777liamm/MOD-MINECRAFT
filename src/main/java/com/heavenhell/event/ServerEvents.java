@@ -5,10 +5,8 @@ import com.heavenhell.awakening.AwakeningManager;
 import com.heavenhell.config.HHConfig;
 import com.heavenhell.data.ModCapabilities;
 import com.heavenhell.data.PlayerSystemData;
-import com.heavenhell.data.PlayerSystemData.AwakeningState;
 import com.heavenhell.data.PlayerSystemProvider;
 import com.heavenhell.registry.ModItems;
-import com.heavenhell.voice.SystemVoice;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -20,7 +18,6 @@ import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.minecraftforge.event.AttachCapabilitiesEvent;
 import net.minecraftforge.event.LootTableLoadEvent;
 import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
@@ -68,7 +65,6 @@ public final class ServerEvents {
     public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             AwakeningManager.onPlayerLogout(player);
-            SystemVoice.onLogout(player);
         }
     }
 
@@ -76,19 +72,6 @@ public final class ServerEvents {
     public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             AwakeningManager.sync(player);
-            // Si murió (no si volvió del End), su sistema comenta algo.
-            if (!event.isEndConquered() && ModCapabilities.get(player).getState() == AwakeningState.CHOSEN) {
-                SystemVoice.scheduleEvent(player, "respawn", 50);
-            }
-        }
-    }
-
-    /** Aviso de poca vida: se comprueba la vida que quedará después del golpe. */
-    @SubscribeEvent
-    public static void onLivingDamage(LivingDamageEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player
-                && ModCapabilities.get(player).getState() == AwakeningState.CHOSEN) {
-            SystemVoice.onDamaged(player, player.getHealth() - event.getAmount());
         }
     }
 
@@ -103,7 +86,6 @@ public final class ServerEvents {
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase == TickEvent.Phase.END) {
             AwakeningManager.serverTick(event.getServer());
-            SystemVoice.tick(event.getServer());
         }
     }
 
@@ -115,7 +97,6 @@ public final class ServerEvents {
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         AwakeningManager.onServerStopped();
-        SystemVoice.clearAll();
     }
 
     /** Añade la Llave del Despertar, con baja probabilidad, a los cofres configurados. */

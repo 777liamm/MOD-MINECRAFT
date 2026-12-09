@@ -29,8 +29,5 @@ Puedes abrir la carpeta en IntelliJ IDEA e importarla como proyecto Gradle.
 - Datos por jugador en una capability (se conservan al morir); estado global del despertar en `SavedData` del mundo.
 - Configuración cliente: notificaciones, temblor de cámara y overlay (por si molestan los destellos).
 
-## Fase 1c: diseño por facción y sistema "amigo"
+## Fase 1c: diseño por facción
 - **Diseño propio por facción**: sistema neutro (cian, con "!" y escuadras), Luz (placa dorada con filigrana y corona de alas) y Oscuridad (placa negra con espinas, gotas rojas y corona de cuernos). Afecta a las ventanas de elección, la de estado (tecla K) y las notificaciones.
-- **Tu sistema te habla**: **Aurea** (Luz: cálida, cariñosa, con humor) y **Nyx** (Oscuridad: sarcástico, burlón, leal). Después de elegir camino deja el tono formal y se presenta; además te saluda al entrar, comenta cuando revivís, te avisa si te queda poca vida (máx. 1 vez por minuto) y te dice una frase al abrir la tecla K.
-- Los textos están en `assets/heavenhell/lang/` (claves `voice.heavenhell.*`). Si agregás o quitás variantes, actualizá el conteo en `voice/VoiceLines.java`.
-- Config de cliente: `voiceEnabled` apaga los comentarios del sistema y deja solo los avisos formales.

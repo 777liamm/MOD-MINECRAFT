@@ -58,8 +58,8 @@ public record SystemTheme(
 
     public static SystemTheme forStyle(int style) {
         return switch (style) {
-            case NotificationStyle.LIGHT, NotificationStyle.VOICE_LIGHT -> LIGHT;
-            case NotificationStyle.DARK, NotificationStyle.VOICE_DARK -> DARK;
+            case NotificationStyle.LIGHT -> LIGHT;
+            case NotificationStyle.DARK -> DARK;
             case NotificationStyle.WARNING -> WARNING;
             default -> NEUTRAL;
         };

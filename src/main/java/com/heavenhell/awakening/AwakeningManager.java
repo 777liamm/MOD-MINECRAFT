@@ -14,7 +14,6 @@ import com.heavenhell.network.packet.S2CNotificationPacket;
 import com.heavenhell.network.packet.S2COpenChoicePacket;
 import com.heavenhell.network.packet.S2CSequencePacket;
 import com.heavenhell.network.packet.S2CSyncDataPacket;
-import com.heavenhell.voice.SystemVoice;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
@@ -85,11 +84,6 @@ public final class AwakeningManager {
     public static void onPlayerLogin(ServerPlayer player) {
         sync(player);
 
-        // Quien ya eligió camino recibe un saludo de su sistema al conectarse.
-        if (ModCapabilities.get(player).getState() == AwakeningState.CHOSEN) {
-            SystemVoice.scheduleEvent(player, "login", 80);
-        }
-
         MinecraftServer server = player.getServer();
         if (server == null) {
             return;
@@ -98,8 +92,9 @@ public final class AwakeningManager {
 
         if (phase == Phase.SEQUENCE && sequenceRunning) {
             int remaining = Math.max(1, sequenceTotal - sequenceTick);
-            ModNetwork.sendTo(player, new S2CSequencePacket(sequenceTotal, remaining));
+            ModNetwork.sendTo(player, new S2CSequencePacket(sequenceTotal, remaining, false));
         } else if (phase == Phase.AWAKENED) {
+            ModNetwork.sendTo(player, new S2CSequencePacket(0, 0, true));
             PlayerSystemData data = ModCapabilities.get(player);
             if (data.getState() == AwakeningState.NONE) {
                 data.setState(AwakeningState.PENDING);
@@ -129,7 +124,7 @@ public final class AwakeningManager {
         sequenceRunning = true;
         data.setPhase(Phase.SEQUENCE);
 
-        ModNetwork.sendToAll(new S2CSequencePacket(sequenceTotal, sequenceTotal));
+        ModNetwork.sendToAll(new S2CSequencePacket(sequenceTotal, sequenceTotal, false));
         notifyAll(server, NotificationStyle.SYSTEM, "notification.heavenhell.omen.title", "notification.heavenhell.omen.body");
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             player.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.AMBIENT, 1.0F, 0.7F);
@@ -159,6 +154,15 @@ public final class AwakeningManager {
             for (ServerPlayer player : players) {
                 player.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.AMBIENT, 1.0F, 0.7F + 0.5F * progress);
             }
+        }
+
+        if (t == total / 6) {
+            setStorm(server, true);
+            playAll(players, SoundEvents.PORTAL_AMBIENT, SoundSource.AMBIENT, 1.0F, 0.5F);
+        } else if (t == (total * 2) / 5) {
+            playAll(players, SoundEvents.END_PORTAL_SPAWN, SoundSource.AMBIENT, 0.6F, 0.5F);
+        } else if (t == (total * 9) / 10) {
+            playAll(players, SoundEvents.BEACON_AMBIENT, SoundSource.AMBIENT, 1.0F, 0.5F);
         }
 
         if (t == total / 4) {
@@ -191,7 +195,8 @@ public final class AwakeningManager {
         sequenceTick = 0;
 
         AwakeningSavedData.get(server).setPhase(Phase.AWAKENED);
-        ModNetwork.sendToAll(new S2CSequencePacket(0, 0));
+        ModNetwork.sendToAll(new S2CSequencePacket(0, 0, true));
+        setStorm(server, false);
 
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             player.playNotifySound(SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.WEATHER, 3.0F, 0.5F);
@@ -202,6 +207,19 @@ public final class AwakeningManager {
         }
         notifyAll(server, NotificationStyle.SYSTEM, "notification.heavenhell.awakened.title", "notification.heavenhell.awakened.body");
         HeavenHellMod.LOGGER.info("Secuencia del despertar completada.");
+    }
+
+    /** Tormenta eléctrica (o cielo despejado) en el Overworld. Respeta la opción changeWeather. */
+    private static void setStorm(MinecraftServer server, boolean storm) {
+        if (!HHConfig.COMMON.changeWeather.get()) {
+            return;
+        }
+        ServerLevel overworld = server.overworld();
+        if (storm) {
+            overworld.setWeatherParameters(0, sequenceTotal + 600, true, true);
+        } else {
+            overworld.setWeatherParameters(6000, 0, false, false);
+        }
     }
 
     private static void markPending(ServerPlayer player) {
@@ -267,9 +285,6 @@ public final class AwakeningManager {
                 "notification.heavenhell.chosen." + factionKey + ".body"));
         ModNetwork.sendTo(player, new S2CNotificationPacket(style,
                 "notification.heavenhell.stage.title", "stage.heavenhell.1"));
-
-        // Tras el aviso formal, el sistema deja el tono serio y se presenta como amigo.
-        SystemVoice.scheduleIntro(player);
 
         MinecraftServer server = player.getServer();
         if (server != null && HHConfig.COMMON.announceAwakening.get()) {
@@ -340,7 +355,8 @@ public final class AwakeningManager {
         sequenceRunning = false;
         sequenceTick = 0;
         AwakeningSavedData.get(server).setPhase(Phase.DORMANT);
-        ModNetwork.sendToAll(new S2CSequencePacket(0, 0));
+        ModNetwork.sendToAll(new S2CSequencePacket(0, 0, false));
+        setStorm(server, false);
     }
 
     public static Phase getPhase(MinecraftServer server) {

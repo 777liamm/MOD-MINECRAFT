@@ -1,6 +1,7 @@
 package com.heavenhell.client.gui;
 
 import com.heavenhell.client.ClientAwakeningState;
+import com.heavenhell.client.ClientHoloChoice;
 import com.heavenhell.config.HHConfig;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
@@ -21,6 +22,7 @@ public class SystemOverlay implements IGuiOverlay {
         if (HHConfig.CLIENT.awakeningOverlayEnabled.get()) {
             if (ClientAwakeningState.isActive()) {
                 renderVignette(graphics, screenWidth, screenHeight);
+                renderLetterbox(graphics, screenWidth, screenHeight);
             }
             float flash = ClientAwakeningState.flashAlpha();
             if (flash > 0.0F) {
@@ -29,7 +31,23 @@ public class SystemOverlay implements IGuiOverlay {
             }
         }
 
+        ClientHoloChoice.render(graphics, screenWidth, screenHeight, partialTick);
         SystemNotifications.render(graphics, screenWidth);
+    }
+
+    /** Barras de cine que se cierran poco a poco para marcar que algo importante está pasando. */
+    private static void renderLetterbox(GuiGraphics graphics, int width, int height) {
+        float progress = ClientAwakeningState.progress();
+        float t = Mth.clamp((progress - 0.35F) / 0.25F, 0.0F, 1.0F);
+        if (t <= 0.0F) {
+            return;
+        }
+        float eased = t * t * (3.0F - 2.0F * t);
+        int bar = (int) (height * 0.085F * eased);
+        if (bar > 0) {
+            graphics.fill(0, 0, width, bar, 0xFF000000);
+            graphics.fill(0, height - bar, width, height, 0xFF000000);
+        }
     }
 
     private static void renderVignette(GuiGraphics graphics, int width, int height) {

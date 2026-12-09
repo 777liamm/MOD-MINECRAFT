@@ -36,6 +36,7 @@ public final class HHConfig {
         public final ForgeConfigSpec.IntValue sequenceSeconds;
         public final ForgeConfigSpec.IntValue pendingOpenDelaySeconds;
         public final ForgeConfigSpec.BooleanValue announceAwakening;
+        public final ForgeConfigSpec.BooleanValue changeWeather;
         public final ForgeConfigSpec.DoubleValue keyLootChance;
         public final ForgeConfigSpec.ConfigValue<List<? extends String>> keyLootTables;
 
@@ -72,6 +73,10 @@ public final class HHConfig {
                     .comment("Si es true, cuando un jugador elige su camino el resto recibe un aviso de [SISTEMA] (sin revelar la facción).")
                     .define("announceAwakening", true);
 
+            changeWeather = builder
+                    .comment("Si es true, durante el despertar se desata una tormenta eléctrica en el Overworld y luego despeja.")
+                    .define("changeWeather", true);
+
             builder.pop();
 
             builder.push("awakeningKey");
@@ -92,10 +97,11 @@ public final class HHConfig {
         public final ForgeConfigSpec.BooleanValue notificationsEnabled;
         public final ForgeConfigSpec.IntValue notificationSeconds;
         public final ForgeConfigSpec.IntValue maxVisibleNotifications;
-        public final ForgeConfigSpec.BooleanValue voiceEnabled;
         public final ForgeConfigSpec.BooleanValue cameraShakeEnabled;
         public final ForgeConfigSpec.DoubleValue cameraShakeIntensity;
         public final ForgeConfigSpec.BooleanValue awakeningOverlayEnabled;
+        public final ForgeConfigSpec.BooleanValue skyEffectsEnabled;
+        public final ForgeConfigSpec.BooleanValue persistentRift;
 
         Client(ForgeConfigSpec.Builder builder) {
             builder.push("notifications");
@@ -112,10 +118,6 @@ public final class HHConfig {
                     .comment("Máximo de notificaciones visibles a la vez.")
                     .defineInRange("maxVisibleNotifications", 3, 1, 6);
 
-            voiceEnabled = builder
-                    .comment("Mostrar los comentarios de tu sistema (Aurea / Nyx). Desactívalo si prefieres solo los avisos formales.")
-                    .define("voiceEnabled", true);
-
             builder.pop();
 
             builder.push("awakeningEffects");
@@ -131,6 +133,14 @@ public final class HHConfig {
             awakeningOverlayEnabled = builder
                     .comment("Mostrar el oscurecimiento de bordes y el destello de la secuencia del despertar (desactívalo si eres sensible a los destellos).")
                     .define("awakeningOverlayEnabled", true);
+
+            skyEffectsEnabled = builder
+                    .comment("Dibujar el portal, el color del cielo y los rayos de luz durante el despertar (desactívalo si tu equipo va justo).")
+                    .define("skyEffectsEnabled", true);
+
+            persistentRift = builder
+                    .comment("Dejar una grieta tenue en el cielo del Overworld después del despertar.")
+                    .define("persistentRift", true);
 
             builder.pop();
         }

@@ -1,7 +1,6 @@
 package com.heavenhell.client.gui;
 
 import com.heavenhell.config.HHConfig;
-import com.heavenhell.network.NotificationStyle;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -17,7 +16,7 @@ import java.util.List;
 
 /**
  * Cola y dibujo de las ventanas [SISTEMA] (esquina superior derecha).
- * Cada tipo usa el diseño de su facción; los mensajes amistosos del sistema llevan avatar.
+ * Cada tipo usa el diseño de su facción.
  */
 public final class SystemNotifications {
 
@@ -46,9 +45,6 @@ public final class SystemNotifications {
 
     public static void push(int style, Component title, Component body) {
         if (!HHConfig.CLIENT.notificationsEnabled.get()) {
-            return;
-        }
-        if (NotificationStyle.isVoice(style) && !HHConfig.CLIENT.voiceEnabled.get()) {
             return;
         }
         QUEUE.add(new Entry(style, title, body));
@@ -84,9 +80,8 @@ public final class SystemNotifications {
             }
 
             SystemTheme theme = SystemTheme.forStyle(entry.style);
-            boolean voice = NotificationStyle.isVoice(entry.style);
             boolean tech = theme.kind() == SystemTheme.Kind.NEUTRAL || theme.kind() == SystemTheme.Kind.WARNING;
-            int gutter = voice ? 38 : (tech ? 28 : 14);
+            int gutter = tech ? 28 : 14;
             int textWidth = width - gutter - 12;
 
             float slide = Mth.clamp(age / (float) SLIDE_IN_MS, 0.0F, 1.0F);
@@ -98,15 +93,12 @@ public final class SystemNotifications {
             List<FormattedCharSequence> bodyLines = entry.body.getString().isEmpty() ? List.of() : font.split(entry.body, textWidth);
 
             int textHeight = titleLines.size() * 10 + (bodyLines.isEmpty() ? 0 : 3 + bodyLines.size() * 9);
-            int height = Math.max(voice ? 38 : 0, 16 + textHeight);
+            int height = 16 + textHeight;
             int x = screenWidth - width - MARGIN + (int) ((1.0F - eased) * (width + MARGIN * 2));
 
             UiUtil.drawPanel(graphics, x, y, width, height, theme, alpha * 0.96F, 0.6F + 0.4F * Mth.sin(age / 250.0F));
 
-            if (voice) {
-                // Avatar del sistema (el emblema de su facción).
-                UiUtil.drawTexture(graphics, UiUtil.emblemFor(theme), x + 8, y + (height - 24) / 2, 24, 24, 96, 96, alpha);
-            } else if (tech) {
+            if (tech) {
                 // Icono de aviso: "!" dentro de un cuadrado, como en las ventanas de los manhwas.
                 UiUtil.outline(graphics, x + 9, y + 8, 12, 12, UiUtil.withAlpha(theme.title(), alpha));
                 if (alpha > 0.06F) {

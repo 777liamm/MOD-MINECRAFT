@@ -9,15 +9,7 @@ public final class NotificationStyle {
     /** Ventana formal con el diseño de la Oscuridad. */
     public static final int DARK = 2;
     public static final int WARNING = 3;
-    /** El sistema de la Luz hablando como amigo (con avatar). */
-    public static final int VOICE_LIGHT = 4;
-    /** El sistema de la Oscuridad hablando como amigo (con avatar). */
-    public static final int VOICE_DARK = 5;
 
     private NotificationStyle() {
-    }
-
-    public static boolean isVoice(int style) {
-        return style == VOICE_LIGHT || style == VOICE_DARK;
     }
 }

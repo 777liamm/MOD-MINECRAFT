@@ -1,17 +1,18 @@
 package com.heavenhell.client.gui;
 
 import com.heavenhell.HeavenHellMod;
-import com.heavenhell.client.ClientPlayerData;
-import com.heavenhell.data.PlayerSystemData.AwakeningState;
 import com.heavenhell.faction.Faction;
 import com.heavenhell.network.ModNetwork;
 import com.heavenhell.network.packet.C2SChoosePathPacket;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.Util;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
@@ -20,17 +21,17 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 
 import java.util.List;
 
 /**
- * Elección del despertar con ventanas holográficas flotando en el aire, estilo manhwa:
- * las dos ventanas (Luz y Oscuridad) aparecen a la vez sobre el mundo (que sigue visible),
- * ligeramente inclinadas hacia el centro, flotando y reaccionando al cursor.
- * Se elige pulsando el botón de una de ellas; después aparece una tercera ventana de confirmación
- * porque la elección es permanente.
+ * Las ventanas de la elección, flotando EN el mundo: están ancladas a un punto del espacio frente al jugador,
+ * se proyectan en 3D (cambian de tamaño y de inclinación según dónde estés) y se "tocan" apuntando con la mira
+ * y haciendo clic. No es una pantalla (Screen): el jugador puede caminar y mirar alrededor mientras están abiertas.
  */
-public class AwakeningChoiceScreen extends Screen {
+public class HoloChoiceView {
 
     private enum Mode {
         CHOOSE, CONFIRM
@@ -46,7 +47,11 @@ public class AwakeningChoiceScreen extends Screen {
     private static final int CH = 178;
     private static final int EMBLEM = 40;
     private static final int BTN_H = 18;
-    private static final float TILT_COS = (float) Math.cos(Math.toRadians(22.0D));
+
+    /** Ancho de una ventana de elección en bloques. */
+    private static final float WINDOW_BLOCKS = 1.45F;
+    /** Separación horizontal del centro a cada ventana, en bloques. */
+    private static final double SIDE_OFFSET = 1.25D;
 
     // Botón de las ventanas de elección (coordenadas locales).
     private static final int BX = -(PW - 28) / 2;
@@ -59,8 +64,11 @@ public class AwakeningChoiceScreen extends Screen {
     private static final int CBX2 = CBX1 + CBW + 14;
     private static final int CBY = CH / 2 - 14 - BTN_H;
 
+    // Pastilla "rechazar" (coordenadas locales de la ventana central).
     private static final int REJECT_W = 160;
     private static final int REJECT_H = 16;
+    private static final int REJECT_X = -REJECT_W / 2;
+    private static final int REJECT_Y = PH / 2 + 16;
 
     private static final int H_NONE = 0;
     private static final int H_LIGHT_BTN = 1;
@@ -73,7 +81,7 @@ public class AwakeningChoiceScreen extends Screen {
     private static final long STAGGER_MS = 260L;
     private static final long CONTENT_DELAY_MS = 450L;
 
-    /** Posición/escala de una ventana en pantalla (se guarda para saber dónde se hace clic). */
+    /** Posición/escala de una ventana en pantalla (se guarda para saber dónde se toca). */
     private static final class Geo {
         float cx;
         float cy;
@@ -82,84 +90,96 @@ public class AwakeningChoiceScreen extends Screen {
         boolean ready;
     }
 
-    private final long openedAt;
-    private long modeAt;
+    private final Font font = Minecraft.getInstance().font;
+    private final long openedAt = Util.getMillis();
+    private long modeAt = openedAt;
     private Mode mode = Mode.CHOOSE;
     private Faction pending = Faction.NONE;
+
+    // Anclas en el mundo.
+    private final Vec3 center;
+    private final Vec3 right;
+    private final Vec3 viewPoint;
+
+    // Datos de cámara del fotograma actual.
+    private Vec3 camPos = Vec3.ZERO;
+    private Vector3f look = new Vector3f(0.0F, 0.0F, 1.0F);
+    private Vector3f left = new Vector3f(1.0F, 0.0F, 0.0F);
+    private Vector3f up = new Vector3f(0.0F, 1.0F, 0.0F);
+    private float focalPx = 400.0F;
+    private int screenW;
+    private int screenH;
 
     private final Geo lightGeo = new Geo();
     private final Geo darkGeo = new Geo();
     private final Geo confirmGeo = new Geo();
+    private final Geo hubGeo = new Geo();
 
-    private float scale = 1.0F;
     private float spreadAmt = 0.0F;
     private float lightFocus = 0.0F;
     private float darkFocus = 0.0F;
     private int hover = H_NONE;
-    private int rejectX;
-    private int rejectY;
     private boolean soundLight;
     private boolean soundDark;
     private boolean soundConfirm;
+    private long rippleAt = -10_000L;
+    private boolean closeRequested;
 
-    public AwakeningChoiceScreen() {
-        super(Component.translatable("screen.heavenhell.choice.title"));
-        this.openedAt = Util.getMillis();
-        this.modeAt = this.openedAt;
+    public HoloChoiceView(Vec3 center, Vec3 right, Vec3 viewPoint) {
+        this.center = center;
+        this.right = right;
+        this.viewPoint = viewPoint;
     }
 
-    @Override
-    public boolean isPauseScreen() {
-        return false;
+    public boolean isCloseRequested() {
+        return closeRequested;
     }
 
-    @Override
-    public void tick() {
-        // Si el servidor cambió el estado (por ejemplo, un administrador), esta pantalla ya no tiene sentido.
-        if (ClientPlayerData.getState() != AwakeningState.PENDING) {
-            onClose();
-        }
+    public Vec3 getViewPoint() {
+        return viewPoint;
+    }
+
+    public boolean isHoveringButton() {
+        return hover != H_NONE;
     }
 
     // ------------------------------------------------------------------ interacción
 
-    @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0) {
-            int target = computeHover(mouseX, mouseY);
-            switch (target) {
-                case H_LIGHT_BTN -> {
-                    ui(SoundEvents.AMETHYST_BLOCK_RESONATE, 1.4F, 0.8F);
-                    askConfirmation(Faction.LIGHT);
-                    return true;
-                }
-                case H_DARK_BTN -> {
-                    ui(SoundEvents.AMETHYST_BLOCK_RESONATE, 0.7F, 0.8F);
-                    askConfirmation(Faction.DARKNESS);
-                    return true;
-                }
-                case H_REJECT -> {
-                    ui(SoundEvents.AMETHYST_BLOCK_CHIME, 0.8F, 0.7F);
-                    rejectBoth();
-                    return true;
-                }
-                case H_CONFIRM -> {
-                    ui(SoundEvents.AMETHYST_BLOCK_RESONATE, pending == Faction.LIGHT ? 1.6F : 0.5F, 1.0F);
-                    confirmChoice();
-                    return true;
-                }
-                case H_BACK -> {
-                    ui(SoundEvents.AMETHYST_BLOCK_CHIME, 0.9F, 0.7F);
-                    mode = Mode.CHOOSE;
-                    modeAt = Util.getMillis();
-                    soundConfirm = false;
-                    return true;
-                }
-                default -> {
-                }
+    /** Clic con la mira sobre lo que se esté apuntando. @return true si el clic se usó (no debe atacar). */
+    public boolean click() {
+        rippleAt = Util.getMillis();
+        switch (hover) {
+            case H_LIGHT_BTN -> {
+                ui(SoundEvents.AMETHYST_BLOCK_RESONATE, 1.4F, 0.8F);
+                askConfirmation(Faction.LIGHT);
+                return true;
+            }
+            case H_DARK_BTN -> {
+                ui(SoundEvents.AMETHYST_BLOCK_RESONATE, 0.7F, 0.8F);
+                askConfirmation(Faction.DARKNESS);
+                return true;
+            }
+            case H_REJECT -> {
+                ui(SoundEvents.AMETHYST_BLOCK_CHIME, 0.8F, 0.7F);
+                rejectBoth();
+                return true;
+            }
+            case H_CONFIRM -> {
+                ui(SoundEvents.AMETHYST_BLOCK_RESONATE, pending == Faction.LIGHT ? 1.6F : 0.5F, 1.0F);
+                confirmChoice();
+                return true;
+            }
+            case H_BACK -> {
+                ui(SoundEvents.AMETHYST_BLOCK_CHIME, 0.9F, 0.7F);
+                mode = Mode.CHOOSE;
+                modeAt = Util.getMillis();
+                soundConfirm = false;
+                return true;
+            }
+            default -> {
+                return false;
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
     }
 
     private void askConfirmation(Faction faction) {
@@ -174,7 +194,7 @@ public class AwakeningChoiceScreen extends Screen {
             // Solo se envía la intención; el servidor valida y aplica la elección.
             ModNetwork.sendToServer(new C2SChoosePathPacket(pending));
         }
-        onClose();
+        closeRequested = true;
     }
 
     private void rejectBoth() {
@@ -182,14 +202,81 @@ public class AwakeningChoiceScreen extends Screen {
         if (minecraft.player != null) {
             minecraft.player.displayClientMessage(Component.translatable("message.heavenhell.declined_both"), true);
         }
-        onClose();
+        closeRequested = true;
     }
 
     private static void ui(SoundEvent sound, float pitch, float volume) {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, volume));
     }
 
-    // ------------------------------------------------------------------ geometría
+    // ------------------------------------------------------------------ mundo
+
+    /** Chispas alrededor de las ventanas mientras se materializan. */
+    public void tick() {
+        Minecraft minecraft = Minecraft.getInstance();
+        ClientLevel level = minecraft.level;
+        if (level == null) {
+            return;
+        }
+        long age = Util.getMillis() - openedAt;
+        if (age > 2500L) {
+            return;
+        }
+        Vec3 lightPos = windowPos(-1.0D, 0.0F, 0.0F);
+        Vec3 darkPos = windowPos(1.0D, 0.0F, 0.0F);
+        for (int i = 0; i < 2; i++) {
+            double ox = (level.random.nextDouble() - 0.5D) * 1.2D;
+            double oy = (level.random.nextDouble() - 0.5D) * 2.0D;
+            level.addParticle(ParticleTypes.END_ROD, lightPos.x + ox, lightPos.y + oy, lightPos.z + ox, 0.0D, 0.02D, 0.0D);
+            level.addParticle(ParticleTypes.SOUL_FIRE_FLAME, darkPos.x + ox, darkPos.y + oy, darkPos.z + ox, 0.0D, 0.02D, 0.0D);
+        }
+    }
+
+    private Vec3 windowPos(double side, float t, float bobPhase) {
+        double spread = 1.0D + 0.25D * spreadAmt;
+        double bob = Math.sin(t * 1.25D + bobPhase) * 0.03D;
+        return center.add(right.scale(side * SIDE_OFFSET * spread)).add(0.0D, bob, 0.0D);
+    }
+
+    /** Proyecta un punto del mundo a pantalla. out = {x, y, píxeles por bloque}. @return false si está detrás de la cámara. */
+    private boolean project(Vec3 p, float[] out) {
+        Vec3 v = p.subtract(camPos);
+        double z = v.x * look.x() + v.y * look.y() + v.z * look.z();
+        if (z < 0.35D) {
+            return false;
+        }
+        double xl = v.x * left.x() + v.y * left.y() + v.z * left.z();
+        double yu = v.x * up.x() + v.y * up.y() + v.z * up.z();
+        out[0] = (float) (screenW / 2.0D - xl / z * focalPx);
+        out[1] = (float) (screenH / 2.0D - yu / z * focalPx);
+        out[2] = (float) (focalPx / z);
+        return true;
+    }
+
+    /** Coloca una ventana: la normal apunta al punto desde el que se invocó; se estrecha al verla de lado. */
+    private void place(Geo geo, Vec3 worldPos, float appear, float sizeFactor) {
+        float[] p = new float[3];
+        if (!project(worldPos, p)) {
+            geo.sx = 0.0F;
+            geo.sy = 0.0F;
+            geo.ready = false;
+            return;
+        }
+        Vec3 normal = new Vec3(viewPoint.x - worldPos.x, 0.0D, viewPoint.z - worldPos.z);
+        Vec3 view = new Vec3(worldPos.x - camPos.x, 0.0D, worldPos.z - camPos.z);
+        double facing = 1.0D;
+        if (normal.lengthSqr() > 1.0E-6D && view.lengthSqr() > 1.0E-6D) {
+            facing = Math.abs(normal.normalize().dot(view.normalize()));
+        }
+        float widthFactor = Mth.clamp((float) facing, 0.25F, 1.0F);
+        float s = Mth.clamp(p[2] * WINDOW_BLOCKS / PW * sizeFactor, 0.25F, 2.4F);
+        float e = easeOut(appear);
+        geo.cx = p[0];
+        geo.cy = p[1];
+        geo.sx = s * widthFactor * (0.55F + 0.45F * e);
+        geo.sy = s * (0.03F + 0.97F * e);
+        geo.ready = appear >= 0.9F;
+    }
 
     /** Convierte coordenadas de pantalla a las locales de una ventana (inversa de traslación + escala). */
     private static float[] local(Geo geo, double mx, double my) {
@@ -211,7 +298,7 @@ public class AwakeningChoiceScreen extends Screen {
             if (darkGeo.ready && inRect(local(darkGeo, mx, my), BX, BY, BW, BTN_H)) {
                 return H_DARK_BTN;
             }
-            if (darkGeo.ready && mx >= rejectX && mx <= rejectX + REJECT_W && my >= rejectY && my <= rejectY + REJECT_H) {
+            if (hubGeo.ready && inRect(local(hubGeo, mx, my), REJECT_X, REJECT_Y, REJECT_W, REJECT_H)) {
                 return H_REJECT;
             }
         } else if (confirmGeo.ready) {
@@ -235,39 +322,17 @@ public class AwakeningChoiceScreen extends Screen {
         return 1.0F - k * k * k;
     }
 
-    private void layout(float t, float appearLight, float appearDark, float appearConfirm, int mouseX, int mouseY) {
-        scale = Mth.clamp(Math.min((height - 140.0F) / PH, (width - 30.0F) / (2.0F * PW * TILT_COS + 18.0F)), 0.45F, 1.15F);
-
-        float parallaxX = (mouseX - width / 2.0F) * 0.015F;
-        float parallaxY = (mouseY - height / 2.0F) * 0.010F;
-        float offset = PW * TILT_COS * scale / 2.0F + 6.0F * scale;
-        float spread = spreadAmt * 34.0F * scale;
-        float baseY = height / 2.0F + parallaxY;
-
-        place(lightGeo, width / 2.0F - offset - spread + parallaxX * 0.8F,
-                baseY + (float) Math.sin(t * 1.25D) * 2.5F * scale, scale * (1.0F + 0.04F * lightFocus), TILT_COS, appearLight);
-        place(darkGeo, width / 2.0F + offset + spread + parallaxX * 1.2F,
-                baseY + (float) Math.sin(t * 1.25D + 1.7D) * 2.5F * scale, scale * (1.0F + 0.04F * darkFocus), TILT_COS, appearDark);
-        place(confirmGeo, width / 2.0F + parallaxX,
-                baseY + (float) Math.sin(t * 1.1D + 0.6D) * 2.0F * scale, Math.min(1.2F, scale * 1.08F), 1.0F, appearConfirm);
-
-        rejectX = width / 2 - REJECT_W / 2;
-        rejectY = (int) (lightGeo.cy + PH * scale / 2.0F + 12.0F);
-    }
-
-    private static void place(Geo geo, float cx, float cy, float s, float widthFactor, float appear) {
-        float e = easeOut(appear);
-        geo.cx = cx;
-        geo.cy = cy;
-        geo.sx = s * widthFactor * (0.55F + 0.45F * e);
-        geo.sy = s * (0.03F + 0.97F * e);
-        geo.ready = appear >= 0.9F;
-    }
-
     // ------------------------------------------------------------------ dibujo
 
-    @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    public void render(GuiGraphics g, int width, int height, float partialTick, Camera camera, double fovDegrees) {
+        this.screenW = width;
+        this.screenH = height;
+        this.camPos = camera.getPosition();
+        this.look = camera.getLookVector();
+        this.left = camera.getLeftVector();
+        this.up = camera.getUpVector();
+        this.focalPx = (float) (height / 2.0D / Math.tan(Math.toRadians(fovDegrees) / 2.0D));
+
         long now = Util.getMillis();
         float t = (now - openedAt) / 1000.0F;
 
@@ -290,25 +355,28 @@ public class AwakeningChoiceScreen extends Screen {
 
         spreadAmt += ((mode == Mode.CONFIRM ? 1.0F : 0.0F) - spreadAmt) * 0.15F;
 
-        layout(t, appearLight, appearDark, appearConfirm, mouseX, mouseY);
+        place(lightGeo, windowPos(-1.0D, t, 0.0F), appearLight, 1.0F + 0.04F * lightFocus);
+        place(darkGeo, windowPos(1.0D, t, 1.7F), appearDark, 1.0F + 0.04F * darkFocus);
+        place(hubGeo, center, 1.0F, 1.0F);
+        hubGeo.ready = hubGeo.sx > 0.0F && appearDark >= 0.9F;
+        Vec3 confirmPos = center.add(0.0D, Math.sin(t * 1.1D + 0.6D) * 0.025D, 0.0D)
+                .add(viewPoint.subtract(center).multiply(1.0D, 0.0D, 1.0D).normalize().scale(0.25D));
+        place(confirmGeo, confirmPos, appearConfirm, 1.12F);
 
-        // Foco al pasar el cursor sobre una ventana de elección.
-        boolean overLight = mode == Mode.CHOOSE && lightGeo.ready && inRect(local(lightGeo, mouseX, mouseY), -PW / 2.0F, -PH / 2.0F, PW, PH);
-        boolean overDark = mode == Mode.CHOOSE && darkGeo.ready && inRect(local(darkGeo, mouseX, mouseY), -PW / 2.0F, -PH / 2.0F, PW, PH);
+        // La mira (centro de la pantalla) es el "dedo".
+        double aimX = width / 2.0D;
+        double aimY = height / 2.0D;
+
+        boolean overLight = mode == Mode.CHOOSE && lightGeo.ready && inRect(local(lightGeo, aimX, aimY), -PW / 2.0F, -PH / 2.0F, PW, PH);
+        boolean overDark = mode == Mode.CHOOSE && darkGeo.ready && inRect(local(darkGeo, aimX, aimY), -PW / 2.0F, -PH / 2.0F, PW, PH);
         lightFocus += ((overLight ? 1.0F : 0.0F) - lightFocus) * 0.2F;
         darkFocus += ((overDark ? 1.0F : 0.0F) - darkFocus) * 0.2F;
 
-        int newHover = computeHover(mouseX, mouseY);
+        int newHover = computeHover(aimX, aimY);
         if (newHover != H_NONE && newHover != hover) {
             ui(SoundEvents.AMETHYST_BLOCK_CHIME, 1.7F, 0.35F);
         }
         hover = newHover;
-
-        // Degradados suaves arriba y abajo para que el texto se lea sobre cualquier mundo.
-        g.fillGradient(0, 0, width, height / 3, 0x70000000, 0x00000000);
-        g.fillGradient(0, height * 2 / 3, width, height, 0x00000000, 0x70000000);
-
-        drawHeader(g, t, Math.min(appearLight, 1.0F) * (1.0F - 0.5F * spreadAmt));
 
         drawChoicePanel(g, Faction.LIGHT, lightGeo, appearLight, spreadAmt, lightFocus, t, 0.0F,
                 now - openedAt - APPEAR_DELAY_MS - CONTENT_DELAY_MS);
@@ -319,11 +387,48 @@ public class AwakeningChoiceScreen extends Screen {
             drawConfirmPanel(g, appearConfirm, t, now - modeAt - 350L);
         }
 
-        if (mode == Mode.CHOOSE && appearDark >= 0.9F) {
-            drawRejectPill(g, t);
+        if (hubGeo.sx > 0.0F) {
+            g.pose().pushPose();
+            g.pose().translate(hubGeo.cx, hubGeo.cy, 0.0F);
+            g.pose().scale(hubGeo.sx, hubGeo.sy, 1.0F);
+            drawHeader(g, t, Math.min(appearLight, 1.0F) * (1.0F - 0.6F * spreadAmt));
+            if (mode == Mode.CHOOSE && appearDark >= 0.9F) {
+                drawRejectPill(g);
+            }
+            g.pose().popPose();
         }
 
-        super.render(g, mouseX, mouseY, partialTick);
+        drawPointer(g, width, height, now);
+    }
+
+    /** Puntero de la mira: un marco tecnológico que se cierra y brilla al apuntar a un botón, con onda al tocar. */
+    private void drawPointer(GuiGraphics g, int width, int height, long now) {
+        int cx = width / 2;
+        int cy = height / 2;
+        boolean over = hover != H_NONE;
+        SystemTheme theme = mode == Mode.CONFIRM ? SystemTheme.forFaction(pending) : SystemTheme.NEUTRAL;
+        int half = over ? 6 : 9;
+        int color = UiUtil.withAlpha(over ? theme.title() : 0xFFFFFFFF, over ? 0.95F : 0.55F);
+        // Cuatro esquinas.
+        int len = 3;
+        g.fill(cx - half, cy - half, cx - half + len, cy - half + 1, color);
+        g.fill(cx - half, cy - half, cx - half + 1, cy - half + len, color);
+        g.fill(cx + half - len + 1, cy - half, cx + half + 1, cy - half + 1, color);
+        g.fill(cx + half, cy - half, cx + half + 1, cy - half + len, color);
+        g.fill(cx - half, cy + half, cx - half + len, cy + half + 1, color);
+        g.fill(cx - half, cy + half - len + 1, cx - half + 1, cy + half + 1, color);
+        g.fill(cx + half - len + 1, cy + half, cx + half + 1, cy + half + 1, color);
+        g.fill(cx + half, cy + half - len + 1, cx + half + 1, cy + half + 1, color);
+        if (over) {
+            g.fill(cx, cy, cx + 1, cy + 1, color);
+        }
+
+        long since = now - rippleAt;
+        if (since >= 0L && since < 450L) {
+            float k = since / 450.0F;
+            int r = 6 + (int) (k * 26.0F);
+            UiUtil.outline(g, cx - r, cy - r, r * 2 + 1, r * 2 + 1, UiUtil.withAlpha(theme.glow(), (1.0F - k) * 0.8F));
+        }
     }
 
     private void drawHeader(GuiGraphics g, float t, float alpha) {
@@ -331,31 +436,29 @@ public class AwakeningChoiceScreen extends Screen {
             return;
         }
         SystemTheme theme = SystemTheme.NEUTRAL;
-        float top = lightGeo.cy - PH * scale / 2.0F;
-        int cx = width / 2;
         float pulse = 0.85F + 0.15F * (float) Math.sin(t * 2.2D);
 
-        // Las coronas sobresalen 28 unidades por encima de las ventanas; el encabezado va más arriba.
-        float crestTop = top - 28.0F * scale;
-        drawScaledCentered(g, Component.translatable("screen.heavenhell.choice.title"), cx, (int) (crestTop - 36.0F), 1.6F,
+        // Coordenadas locales de la ventana central: las coronas sobresalen 28 unidades por encima de las ventanas.
+        int crestTop = -PH / 2 - 28;
+        drawScaledCentered(g, Component.translatable("screen.heavenhell.choice.title"), 0, crestTop - 36, 1.6F,
                 UiUtil.withAlpha(theme.title(), alpha * pulse));
         if (alpha > 0.06F) {
-            g.drawCenteredString(font, Component.translatable("screen.heavenhell.choice.subtitle"), cx, (int) (crestTop - 19.0F),
+            g.drawCenteredString(font, Component.translatable("screen.heavenhell.choice.subtitle"), 0, crestTop - 19,
                     UiUtil.withAlpha(theme.accent(), alpha));
         }
     }
 
-    private void drawRejectPill(GuiGraphics g, float t) {
+    private void drawRejectPill(GuiGraphics g) {
         SystemTheme theme = SystemTheme.NEUTRAL;
         boolean hov = hover == H_REJECT;
         int bg = hov ? theme.buttonHover() : theme.buttonBg();
 
-        g.fillGradient(rejectX, rejectY, rejectX + REJECT_W, rejectY + REJECT_H,
+        g.fillGradient(REJECT_X, REJECT_Y, REJECT_X + REJECT_W, REJECT_Y + REJECT_H,
                 UiUtil.withAlpha(bg, 0.85F), UiUtil.withAlpha(UiUtil.lerpColor(bg, 0xFF000000, 0.3F), 0.85F));
-        UiUtil.outline(g, rejectX, rejectY, REJECT_W, REJECT_H, UiUtil.withAlpha(hov ? theme.title() : theme.border(), 0.8F));
-        g.drawCenteredString(font, Component.translatable("screen.heavenhell.reject_both"), width / 2, rejectY + 4,
+        UiUtil.outline(g, REJECT_X, REJECT_Y, REJECT_W, REJECT_H, UiUtil.withAlpha(hov ? theme.title() : theme.border(), 0.8F));
+        g.drawCenteredString(font, Component.translatable("screen.heavenhell.reject_both"), 0, REJECT_Y + 4,
                 hov ? theme.title() : theme.text());
-        g.drawCenteredString(font, Component.translatable("screen.heavenhell.hint"), width / 2, rejectY + REJECT_H + 6,
+        g.drawCenteredString(font, Component.translatable("screen.heavenhell.hint"), 0, REJECT_Y + REJECT_H + 6,
                 UiUtil.withAlpha(0xFFB8B8C8, 0.7F));
     }
 

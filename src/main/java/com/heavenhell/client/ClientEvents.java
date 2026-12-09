@@ -1,7 +1,6 @@
 package com.heavenhell.client;
 
 import com.heavenhell.HeavenHellMod;
-import com.heavenhell.client.gui.AwakeningChoiceScreen;
 import com.heavenhell.client.gui.SystemNotifications;
 import com.heavenhell.client.gui.SystemStatusScreen;
 import com.heavenhell.config.HHConfig;
@@ -9,6 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -33,6 +33,8 @@ public final class ClientEvents {
         }
         if (!minecraft.isPaused()) {
             ClientAwakeningState.clientTick();
+            SkyRiftRenderer.spawnAmbientParticles(minecraft);
+            ClientHoloChoice.tick(minecraft);
         }
 
         while (ModKeybinds.OPEN_SYSTEM.consumeClick()) {
@@ -40,7 +42,7 @@ public final class ClientEvents {
                 continue;
             }
             switch (ClientPlayerData.getState()) {
-                case PENDING -> minecraft.setScreen(new AwakeningChoiceScreen());
+                case PENDING -> ClientHoloChoice.toggle();
                 case CHOSEN -> minecraft.setScreen(new SystemStatusScreen());
                 default -> minecraft.player.displayClientMessage(Component.translatable("message.heavenhell.not_recognized"), true);
             }
@@ -70,10 +72,26 @@ public final class ClientEvents {
         event.setRoll(event.getRoll() + roll);
     }
 
+    /** Tocar una ventana flotante con la mira: el clic sobre un botón no debe golpear. */
+    @SubscribeEvent
+    public static void onMouseButton(InputEvent.MouseButton.Pre event) {
+        if (event.getButton() != 0 || event.getAction() != 1) {
+            return;
+        }
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.screen != null || !ClientHoloChoice.isActive() || !minecraft.mouseHandler.isMouseGrabbed()) {
+            return;
+        }
+        if (ClientHoloChoice.onClick()) {
+            event.setCanceled(true);
+        }
+    }
+
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         ClientPlayerData.reset();
         ClientAwakeningState.reset();
+        ClientHoloChoice.close();
         SystemNotifications.clear();
     }
 }
