@@ -7,18 +7,12 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
 
 /**
  * Gestiona las ventanas flotantes de la elección: invocarlas frente al jugador, mantenerlas mientras
  * la elección esté pendiente y cerrarlas al terminar. Se dibujan desde el overlay del HUD (no son una Screen).
  */
 public final class ClientHoloChoice {
-
-    /** Distancia (bloques) a la que se materializan frente al jugador. */
-    private static final double SUMMON_DISTANCE = 3.2D;
-    /** Si el jugador se aleja más de esto del punto de invocación, las ventanas lo siguen. */
-    private static final double FOLLOW_DISTANCE = 7.0D;
 
     private static HoloChoiceView view;
     private static ResourceKey<Level> dimension;
@@ -44,12 +38,7 @@ public final class ClientHoloChoice {
         if (player == null || minecraft.level == null) {
             return;
         }
-        double yaw = Math.toRadians(player.getYRot());
-        Vec3 forward = new Vec3(-Math.sin(yaw), 0.0D, Math.cos(yaw));
-        Vec3 right = new Vec3(-Math.cos(yaw), 0.0D, -Math.sin(yaw));
-        Vec3 eye = player.getEyePosition();
-        Vec3 center = eye.add(forward.scale(SUMMON_DISTANCE)).add(0.0D, 0.15D, 0.0D);
-        view = new HoloChoiceView(center, right, eye);
+        view = new HoloChoiceView(player.getEyePosition(), Math.toRadians(player.getYRot()));
         dimension = minecraft.level.dimension();
     }
 
@@ -77,13 +66,6 @@ public final class ClientHoloChoice {
                 || view.isCloseRequested()
                 || minecraft.level.dimension() != dimension) {
             close();
-            return;
-        }
-        Vec3 anchor = view.getViewPoint();
-        double dx = player.getX() - anchor.x;
-        double dz = player.getZ() - anchor.z;
-        if (dx * dx + dz * dz > FOLLOW_DISTANCE * FOLLOW_DISTANCE) {
-            forceSummon();
             return;
         }
         view.tick();

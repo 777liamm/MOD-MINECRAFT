@@ -9,6 +9,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.client.event.RenderGuiOverlayEvent;
+import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
+import net.minecraft.resources.ResourceLocation;
+import java.util.Set;
 import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -18,7 +22,32 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = HeavenHellMod.MODID, value = Dist.CLIENT)
 public final class ClientEvents {
 
+    /** Elementos del HUD de Minecraft que se ocultan mientras las barras de cine están cerradas. */
+    private static final Set<ResourceLocation> CINEMATIC_HIDDEN = Set.of(
+            VanillaGuiOverlay.HOTBAR.id(),
+            VanillaGuiOverlay.PLAYER_HEALTH.id(),
+            VanillaGuiOverlay.ARMOR_LEVEL.id(),
+            VanillaGuiOverlay.FOOD_LEVEL.id(),
+            VanillaGuiOverlay.AIR_LEVEL.id(),
+            VanillaGuiOverlay.MOUNT_HEALTH.id(),
+            VanillaGuiOverlay.JUMP_BAR.id(),
+            VanillaGuiOverlay.EXPERIENCE_BAR.id(),
+            VanillaGuiOverlay.ITEM_NAME.id(),
+            VanillaGuiOverlay.CROSSHAIR.id());
+
     private ClientEvents() {
+    }
+
+    /** Durante el clímax el cine ocupa toda la pantalla: sin barra de objetos, vida ni mira. */
+    @SubscribeEvent
+    public static void onRenderGuiOverlay(RenderGuiOverlayEvent.Pre event) {
+        if (!ClientAwakeningState.isActive() || !HHConfig.CLIENT.awakeningOverlayEnabled.get()) {
+            return;
+        }
+        if (ClientAwakeningState.progress((float) event.getPartialTick()) >= 0.35F
+                && CINEMATIC_HIDDEN.contains(event.getOverlay().id())) {
+            event.setCanceled(true);
+        }
     }
 
     @SubscribeEvent

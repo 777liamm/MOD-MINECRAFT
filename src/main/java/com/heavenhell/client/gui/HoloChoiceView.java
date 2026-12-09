@@ -49,9 +49,21 @@ public class HoloChoiceView {
     private static final int BTN_H = 18;
 
     /** Ancho de una ventana de elección en bloques. */
-    private static final float WINDOW_BLOCKS = 1.45F;
+    private static final float WINDOW_BLOCKS = 1.15F;
     /** Separación horizontal del centro a cada ventana, en bloques. */
-    private static final double SIDE_OFFSET = 1.25D;
+    private static final double SIDE_OFFSET = 0.88D;
+    /** Distancia a la que flotan frente al jugador: a un brazo y medio, como un sistema pegado a la cara. */
+    private static final double DISTANCE = 2.2D;
+    /** Al materializarse vienen desde un poco más lejos y se acercan hasta DISTANCE. */
+    private static final double APPEAR_PUSH = 0.35D;
+    /** Qué tan por debajo de los ojos queda el centro (para que el título entre en pantalla). */
+    private static final double EYE_DROP = 0.10D;
+    /** Qué rápido se recentran las ventanas cuando giras la cámara (por segundo). Más bajo = más peso. */
+    private static final double FOLLOW_RATE = 3.0D;
+    /** Máximo desfase angular respecto a donde miras: nunca se quedan atrás del todo. */
+    private static final double MAX_LAG = Math.toRadians(30.0D);
+    /** Qué rápido siguen tu posición al caminar (por segundo). */
+    private static final double POSITION_RATE = 7.0D;
 
     // Botón de las ventanas de elección (coordenadas locales).
     private static final int BX = -(PW - 28) / 2;
@@ -96,10 +108,13 @@ public class HoloChoiceView {
     private Mode mode = Mode.CHOOSE;
     private Faction pending = Faction.NONE;
 
-    // Anclas en el mundo.
-    private final Vec3 center;
-    private final Vec3 right;
-    private final Vec3 viewPoint;
+    // Anclas en el mundo: siguen al jugador con suavidad, para que floten con peso y no salgan disparadas al girar.
+    private Vec3 center;
+    private Vec3 right;
+    private Vec3 viewPoint;
+    private double yaw;
+    private Vec3 smoothEye;
+    private long lastFrameMs = -1L;
 
     // Datos de cámara del fotograma actual.
     private Vec3 camPos = Vec3.ZERO;
@@ -125,18 +140,44 @@ public class HoloChoiceView {
     private long rippleAt = -10_000L;
     private boolean closeRequested;
 
-    public HoloChoiceView(Vec3 center, Vec3 right, Vec3 viewPoint) {
-        this.center = center;
-        this.right = right;
-        this.viewPoint = viewPoint;
+    public HoloChoiceView(Vec3 eye, double yawRadians) {
+        this.yaw = yawRadians;
+        this.smoothEye = eye;
+        updateAnchors(DISTANCE + APPEAR_PUSH);
+    }
+
+    private static double wrap(double angle) {
+        while (angle > Math.PI) {
+            angle -= Math.PI * 2.0D;
+        }
+        while (angle < -Math.PI) {
+            angle += Math.PI * 2.0D;
+        }
+        return angle;
+    }
+
+    private void updateAnchors(double distance) {
+        Vec3 forward = new Vec3(-Math.sin(yaw), 0.0D, Math.cos(yaw));
+        this.right = new Vec3(-Math.cos(yaw), 0.0D, -Math.sin(yaw));
+        this.viewPoint = smoothEye;
+        this.center = smoothEye.add(forward.scale(distance)).add(0.0D, -EYE_DROP, 0.0D);
+    }
+
+    /** Las ventanas se quedan un poco atrás al girar y luego se recentran; así se mueven, pero con peso. */
+    private void follow(double playerYawDegrees, double dt, double distance) {
+        double target = Math.toRadians(playerYawDegrees);
+        yaw += wrap(target - yaw) * (1.0D - Math.exp(-dt * FOLLOW_RATE));
+        double lag = wrap(target - yaw);
+        if (Math.abs(lag) > MAX_LAG) {
+            yaw = target - Math.signum(lag) * MAX_LAG;
+        }
+        double k = 1.0D - Math.exp(-dt * POSITION_RATE);
+        smoothEye = smoothEye.add(camPos.subtract(smoothEye).scale(k));
+        updateAnchors(distance);
     }
 
     public boolean isCloseRequested() {
         return closeRequested;
-    }
-
-    public Vec3 getViewPoint() {
-        return viewPoint;
     }
 
     public boolean isHoveringButton() {
@@ -337,6 +378,13 @@ public class HoloChoiceView {
         float t = (now - openedAt) / 1000.0F;
 
         float appearLight = appearOf(now - openedAt - APPEAR_DELAY_MS);
+
+        double dt = lastFrameMs < 0L ? 0.0D : Mth.clamp((now - lastFrameMs) / 1000.0D, 0.0D, 0.1D);
+        lastFrameMs = now;
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player != null) {
+            follow(minecraft.player.getViewYRot(partialTick), dt, DISTANCE + APPEAR_PUSH * (1.0D - easeOut(appearLight)));
+        }
         float appearDark = appearOf(now - openedAt - APPEAR_DELAY_MS - STAGGER_MS);
         float appearConfirm = mode == Mode.CONFIRM ? Mth.clamp((now - modeAt) / 550.0F, 0.0F, 1.0F) : 0.0F;
 

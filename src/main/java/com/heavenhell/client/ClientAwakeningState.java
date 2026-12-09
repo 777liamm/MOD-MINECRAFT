@@ -103,17 +103,17 @@ public final class ClientAwakeningState {
         return 0.0F;
     }
 
-    /** Apertura del portal (0 = cerrado, 1 = abierto del todo). */
+    /** Cuánto se ha desgarrado el cielo (0 = intacto, 1 = abierto del todo). El renderizador da la forma. */
     public static float portal(float partialTick) {
         if (isActive()) {
-            return ease(Mth.clamp((progress(partialTick) - 0.08F) / 0.55F, 0.0F, 1.0F));
+            return Mth.clamp((progress(partialTick) - 0.05F) / 0.92F, 0.0F, 1.0F);
         }
         if (awakened) {
             float frac = afterglow / (float) AFTERGLOW_TICKS;
             if (frac <= 0.0F && !HHConfig.CLIENT.persistentRift.get()) {
                 return 0.0F;
             }
-            return 0.38F + 0.62F * frac;
+            return 0.62F + 0.38F * frac;
         }
         return 0.0F;
     }
