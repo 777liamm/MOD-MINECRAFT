@@ -9,6 +9,7 @@ import com.heavenhell.data.PlayerSystemData;
 import com.heavenhell.data.PlayerSystemData.AwakeningState;
 import com.heavenhell.faction.Faction;
 import com.heavenhell.network.ModNetwork;
+import com.heavenhell.progression.Progression;
 import com.heavenhell.network.NotificationStyle;
 import com.heavenhell.network.packet.S2CNotificationPacket;
 import com.heavenhell.network.packet.S2COpenChoicePacket;
@@ -376,8 +377,8 @@ public final class AwakeningManager {
         }
 
         data.setFaction(faction);
-        data.setStage(1);
         data.setState(AwakeningState.CHOSEN);
+        data.startProgression();
         OPEN_DELAYS.remove(player.getUUID());
         sync(player);
 
@@ -450,8 +451,8 @@ public final class AwakeningManager {
     public static void adminSetFaction(ServerPlayer player, Faction faction) {
         PlayerSystemData data = ModCapabilities.get(player);
         data.setFaction(faction);
-        data.setStage(1);
         data.setState(AwakeningState.CHOSEN);
+        data.startProgression();
         OPEN_DELAYS.remove(player.getUUID());
         sync(player);
     }
@@ -474,7 +475,8 @@ public final class AwakeningManager {
 
     public static void sync(ServerPlayer player) {
         PlayerSystemData data = ModCapabilities.get(player);
-        ModNetwork.sendTo(player, new S2CSyncDataPacket(data.getState(), data.getFaction(), data.getStage()));
+        Progression.applyAttributes(player);
+        ModNetwork.sendTo(player, new S2CSyncDataPacket(data));
     }
 
     private static void notifyAll(MinecraftServer server, int style, String titleKey, String bodyKey) {

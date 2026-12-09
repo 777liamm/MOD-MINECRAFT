@@ -126,5 +126,6 @@ public final class ClientEvents {
         ClientAwakeningState.reset();
         ClientHoloChoice.close();
         SystemNotifications.clear();
+        SystemHud.clear();
     }
 }

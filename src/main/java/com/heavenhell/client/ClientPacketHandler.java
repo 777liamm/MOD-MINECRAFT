@@ -2,9 +2,11 @@ package com.heavenhell.client;
 
 import com.heavenhell.client.gui.SystemNotifications;
 import com.heavenhell.data.PlayerSystemData.AwakeningState;
+import com.heavenhell.network.packet.S2CLevelUpPacket;
 import com.heavenhell.network.packet.S2CNotificationPacket;
 import com.heavenhell.network.packet.S2CSequencePacket;
 import com.heavenhell.network.packet.S2CSyncDataPacket;
+import com.heavenhell.network.packet.S2CXpGainPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
@@ -15,7 +17,15 @@ public final class ClientPacketHandler {
     }
 
     public static void handleSync(S2CSyncDataPacket msg) {
-        ClientPlayerData.set(msg.state, msg.faction, msg.stage);
+        ClientPlayerData.set(msg);
+    }
+
+    public static void handleXpGain(S2CXpGainPacket msg) {
+        SystemHud.pushXp(msg.amount);
+    }
+
+    public static void handleLevelUp(S2CLevelUpPacket msg) {
+        SystemHud.levelUp(msg.level, msg.points);
     }
 
     public static void handleSequence(S2CSequencePacket msg) {

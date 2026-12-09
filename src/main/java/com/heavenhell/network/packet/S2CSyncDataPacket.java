@@ -1,8 +1,10 @@
 package com.heavenhell.network.packet;
 
 import com.heavenhell.client.ClientPacketHandler;
+import com.heavenhell.data.PlayerSystemData;
 import com.heavenhell.data.PlayerSystemData.AwakeningState;
 import com.heavenhell.faction.Faction;
+import com.heavenhell.progression.SystemAttribute;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
@@ -16,24 +18,50 @@ public class S2CSyncDataPacket {
     public final AwakeningState state;
     public final Faction faction;
     public final int stage;
+    public final int level;
+    public final int xp;
+    public final int points;
+    public final int[] attributes;
 
-    public S2CSyncDataPacket(AwakeningState state, Faction faction, int stage) {
+    public S2CSyncDataPacket(PlayerSystemData data) {
+        this(data.getState(), data.getFaction(), data.getStage(), data.getLevel(), data.getXp(), data.getPoints(),
+                data.getAttributesCopy());
+    }
+
+    private S2CSyncDataPacket(AwakeningState state, Faction faction, int stage, int level, int xp, int points, int[] attributes) {
         this.state = state;
         this.faction = faction;
         this.stage = stage;
+        this.level = level;
+        this.xp = xp;
+        this.points = points;
+        this.attributes = attributes;
     }
 
     public void encode(FriendlyByteBuf buf) {
         buf.writeEnum(state);
         buf.writeEnum(faction);
         buf.writeVarInt(stage);
+        buf.writeVarInt(level);
+        buf.writeVarInt(xp);
+        buf.writeVarInt(points);
+        for (int value : attributes) {
+            buf.writeVarInt(value);
+        }
     }
 
     public static S2CSyncDataPacket decode(FriendlyByteBuf buf) {
         AwakeningState state = buf.readEnum(AwakeningState.class);
         Faction faction = buf.readEnum(Faction.class);
         int stage = buf.readVarInt();
-        return new S2CSyncDataPacket(state, faction, stage);
+        int level = buf.readVarInt();
+        int xp = buf.readVarInt();
+        int points = buf.readVarInt();
+        int[] attributes = new int[SystemAttribute.values().length];
+        for (int i = 0; i < attributes.length; i++) {
+            attributes[i] = buf.readVarInt();
+        }
+        return new S2CSyncDataPacket(state, faction, stage, level, xp, points, attributes);
     }
 
     public static void handle(S2CSyncDataPacket msg, Supplier<NetworkEvent.Context> ctx) {

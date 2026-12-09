@@ -2,6 +2,7 @@ package com.heavenhell.client.gui;
 
 import com.heavenhell.client.ClientAwakeningState;
 import com.heavenhell.client.ClientHoloChoice;
+import com.heavenhell.client.SystemHud;
 import com.heavenhell.config.HHConfig;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
@@ -31,6 +32,9 @@ public class SystemOverlay implements IGuiOverlay {
             }
         }
 
+        if (HHConfig.CLIENT.hudEnabled.get()) {
+            SystemHud.render(graphics, screenWidth, screenHeight);
+        }
         ClientHoloChoice.render(graphics, screenWidth, screenHeight, partialTick);
         SystemNotifications.render(graphics, screenWidth);
     }

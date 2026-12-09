@@ -2,6 +2,9 @@ package com.heavenhell.network;
 
 import com.heavenhell.HeavenHellMod;
 import com.heavenhell.network.packet.C2SChoosePathPacket;
+import com.heavenhell.network.packet.C2SSpendPointPacket;
+import com.heavenhell.network.packet.S2CLevelUpPacket;
+import com.heavenhell.network.packet.S2CXpGainPacket;
 import com.heavenhell.network.packet.S2CNotificationPacket;
 import com.heavenhell.network.packet.S2COpenChoicePacket;
 import com.heavenhell.network.packet.S2CSequencePacket;
@@ -17,7 +20,7 @@ import java.util.Optional;
 
 public final class ModNetwork {
 
-    private static final String PROTOCOL_VERSION = "1";
+    private static final String PROTOCOL_VERSION = "2";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(HeavenHellMod.MODID, "main"),
@@ -47,6 +50,18 @@ public final class ModNetwork {
         CHANNEL.registerMessage(nextId++, S2CNotificationPacket.class,
                 S2CNotificationPacket::encode, S2CNotificationPacket::decode, S2CNotificationPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
+        CHANNEL.registerMessage(nextId++, S2CXpGainPacket.class,
+                S2CXpGainPacket::encode, S2CXpGainPacket::decode, S2CXpGainPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
+        CHANNEL.registerMessage(nextId++, S2CLevelUpPacket.class,
+                S2CLevelUpPacket::encode, S2CLevelUpPacket::decode, S2CLevelUpPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
+        CHANNEL.registerMessage(nextId++, C2SSpendPointPacket.class,
+                C2SSpendPointPacket::encode, C2SSpendPointPacket::decode, C2SSpendPointPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
 
         CHANNEL.registerMessage(nextId++, C2SChoosePathPacket.class,
                 C2SChoosePathPacket::encode, C2SChoosePathPacket::decode, C2SChoosePathPacket::handle,

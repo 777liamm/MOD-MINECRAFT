@@ -5,7 +5,9 @@ import com.heavenhell.awakening.AwakeningManager;
 import com.heavenhell.data.ModCapabilities;
 import com.heavenhell.data.PlayerSystemData;
 import com.heavenhell.faction.Faction;
+import com.heavenhell.progression.Progression;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import net.minecraft.commands.CommandSourceStack;
@@ -27,6 +29,10 @@ import net.minecraftforge.fml.common.Mod;
  *   /heavenhell reset <jugador>              reinicia el sistema de un jugador
  *   /heavenhell setfaction <jugador> <light|darkness>
  *   /heavenhell give_key [jugador]           entrega una Llave del Despertar
+ *   /heavenhell xp <jugador> <cantidad>      da experiencia del Sistema (con bonificaciones)
+ *   /heavenhell level <jugador> <nivel>      fija el nivel
+ *   /heavenhell points <jugador> <cantidad>  da puntos de atributo
+ *   /heavenhell respec <jugador>             devuelve los puntos gastados
  *
  * Alias: /hh
  */
@@ -63,6 +69,24 @@ public final class HHCommands {
                                                 .executes(ctx -> setFaction(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), Faction.LIGHT)))
                                         .then(Commands.literal("darkness")
                                                 .executes(ctx -> setFaction(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), Faction.DARKNESS)))))
+                        .then(Commands.literal("xp")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("amount", IntegerArgumentType.integer(1, 1000000))
+                                                .executes(ctx -> addXp(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
+                                                        IntegerArgumentType.getInteger(ctx, "amount"))))))
+                        .then(Commands.literal("level")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("level", IntegerArgumentType.integer(1, 200))
+                                                .executes(ctx -> setLevel(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
+                                                        IntegerArgumentType.getInteger(ctx, "level"))))))
+                        .then(Commands.literal("points")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("amount", IntegerArgumentType.integer(1, 10000))
+                                                .executes(ctx -> addPoints(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
+                                                        IntegerArgumentType.getInteger(ctx, "amount"))))))
+                        .then(Commands.literal("respec")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> respec(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("give_key")
                                 .executes(ctx -> giveKey(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.player())
@@ -94,7 +118,8 @@ public final class HHCommands {
         PlayerSystemData data = ModCapabilities.get(target);
         Component phase = Component.literal(AwakeningManager.getPhase(source.getServer()).name());
         source.sendSuccess(() -> Component.translatable("command.heavenhell.status",
-                target.getDisplayName(), phase, data.getState().name(), data.getFaction().getDisplayName(), data.getStage()), false);
+                target.getDisplayName(), phase, data.getState().name(), data.getFaction().getDisplayName(), data.getStage(),
+                data.getLevel(), data.getXp(), data.getPoints()), false);
         return 1;
     }
 
@@ -116,6 +141,52 @@ public final class HHCommands {
     private static int setFaction(CommandSourceStack source, ServerPlayer target, Faction faction) {
         AwakeningManager.adminSetFaction(target, faction);
         source.sendSuccess(() -> Component.translatable("command.heavenhell.setfaction", target.getDisplayName(), faction.getDisplayName()), true);
+        return 1;
+    }
+
+    private static boolean requireChosen(CommandSourceStack source, ServerPlayer target) {
+        if (ModCapabilities.get(target).getState() != PlayerSystemData.AwakeningState.CHOSEN) {
+            source.sendFailure(Component.translatable("command.heavenhell.not_chosen", target.getDisplayName()));
+            return false;
+        }
+        return true;
+    }
+
+    private static int addXp(CommandSourceStack source, ServerPlayer target, int amount) {
+        if (!requireChosen(source, target)) {
+            return 0;
+        }
+        Progression.addXp(target, amount);
+        source.sendSuccess(() -> Component.translatable("command.heavenhell.xp", amount, target.getDisplayName()), true);
+        return 1;
+    }
+
+    private static int setLevel(CommandSourceStack source, ServerPlayer target, int level) {
+        if (!requireChosen(source, target)) {
+            return 0;
+        }
+        Progression.setLevel(target, level);
+        source.sendSuccess(() -> Component.translatable("command.heavenhell.level", target.getDisplayName(), ModCapabilities.get(target).getLevel()), true);
+        return 1;
+    }
+
+    private static int addPoints(CommandSourceStack source, ServerPlayer target, int amount) {
+        if (!requireChosen(source, target)) {
+            return 0;
+        }
+        PlayerSystemData data = ModCapabilities.get(target);
+        data.setPoints(data.getPoints() + amount);
+        AwakeningManager.sync(target);
+        source.sendSuccess(() -> Component.translatable("command.heavenhell.points", amount, target.getDisplayName()), true);
+        return 1;
+    }
+
+    private static int respec(CommandSourceStack source, ServerPlayer target) {
+        if (!requireChosen(source, target)) {
+            return 0;
+        }
+        Progression.respec(target);
+        source.sendSuccess(() -> Component.translatable("command.heavenhell.respec", target.getDisplayName()), true);
         return 1;
     }
 

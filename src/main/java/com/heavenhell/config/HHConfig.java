@@ -37,6 +37,8 @@ public final class HHConfig {
         public final ForgeConfigSpec.IntValue pendingOpenDelaySeconds;
         public final ForgeConfigSpec.BooleanValue announceAwakening;
         public final ForgeConfigSpec.BooleanValue changeWeather;
+        public final ForgeConfigSpec.IntValue maxLevel;
+        public final ForgeConfigSpec.DoubleValue xpMultiplier;
         public final ForgeConfigSpec.DoubleValue keyLootChance;
         public final ForgeConfigSpec.ConfigValue<List<? extends String>> keyLootTables;
 
@@ -73,6 +75,14 @@ public final class HHConfig {
                     .comment("Si es true, cuando un jugador elige su camino el resto recibe un aviso de [SISTEMA] (sin revelar la facción).")
                     .define("announceAwakening", true);
 
+            maxLevel = builder
+                    .comment("Nivel máximo del Sistema.")
+                    .defineInRange("maxLevel", 100, 10, 200);
+
+            xpMultiplier = builder
+                    .comment("Multiplicador de la experiencia del Sistema que se gana al matar enemigos y minar minerales.")
+                    .defineInRange("xpMultiplier", 1.0D, 0.1D, 10.0D);
+
             changeWeather = builder
                     .comment("Si es true, durante el despertar se desata una tormenta eléctrica en el Overworld y luego despeja.")
                     .define("changeWeather", true);
@@ -102,6 +112,7 @@ public final class HHConfig {
         public final ForgeConfigSpec.BooleanValue awakeningOverlayEnabled;
         public final ForgeConfigSpec.BooleanValue skyEffectsEnabled;
         public final ForgeConfigSpec.BooleanValue persistentRift;
+        public final ForgeConfigSpec.BooleanValue hudEnabled;
 
         Client(ForgeConfigSpec.Builder builder) {
             builder.push("notifications");
@@ -137,6 +148,10 @@ public final class HHConfig {
             skyEffectsEnabled = builder
                     .comment("Dibujar el portal, el color del cielo y los rayos de luz durante el despertar (desactívalo si tu equipo va justo).")
                     .define("skyEffectsEnabled", true);
+
+            hudEnabled = builder
+                    .comment("Mostrar en pantalla tu nivel, tu experiencia y los puntos sin gastar.")
+                    .define("hudEnabled", true);
 
             persistentRift = builder
                     .comment("Dejar una grieta tenue en el cielo del Overworld después del despertar.")

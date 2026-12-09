@@ -1,6 +1,8 @@
 package com.heavenhell.data;
 
 import com.heavenhell.faction.Faction;
+import com.heavenhell.progression.Progression;
+import com.heavenhell.progression.SystemAttribute;
 import net.minecraft.nbt.CompoundTag;
 
 /**
@@ -18,12 +20,16 @@ public class PlayerSystemData {
         CHOSEN
     }
 
-    private static final int DATA_VERSION = 1;
+    private static final int DATA_VERSION = 2;
 
     private AwakeningState state = AwakeningState.NONE;
     private Faction faction = Faction.NONE;
     /** 0 = sin sistema, 1 = Despertar, 2 = Iniciado, ... 5 = Trascendencia. */
     private int stage = 0;
+    private int level = 0;
+    private int xp = 0;
+    private int points = 0;
+    private final int[] attributes = new int[SystemAttribute.values().length];
 
     public AwakeningState getState() {
         return state;
@@ -49,16 +55,73 @@ public class PlayerSystemData {
         this.stage = stage;
     }
 
+    public int getLevel() {
+        return level;
+    }
+
+    public void setLevel(int level) {
+        this.level = Math.max(0, level);
+    }
+
+    public int getXp() {
+        return xp;
+    }
+
+    public void setXp(int xp) {
+        this.xp = Math.max(0, xp);
+    }
+
+    public int getPoints() {
+        return points;
+    }
+
+    public void setPoints(int points) {
+        this.points = Math.max(0, points);
+    }
+
+    public int getAttribute(SystemAttribute attribute) {
+        return attributes[attribute.ordinal()];
+    }
+
+    public int[] getAttributesCopy() {
+        return attributes.clone();
+    }
+
+    public void addAttribute(SystemAttribute attribute, int amount) {
+        attributes[attribute.ordinal()] = Math.max(0, Math.min(Progression.MAX_ATTRIBUTE, attributes[attribute.ordinal()] + amount));
+    }
+
+    public void clearAttributes() {
+        java.util.Arrays.fill(attributes, 0);
+    }
+
+    /** Empieza la progresión: nivel 1, sin experiencia y con los puntos iniciales. */
+    public void startProgression() {
+        this.level = 1;
+        this.xp = 0;
+        this.points = Progression.INITIAL_POINTS;
+        clearAttributes();
+        this.stage = Progression.stageForLevel(1);
+    }
+
     public void copyFrom(PlayerSystemData other) {
         this.state = other.state;
         this.faction = other.faction;
         this.stage = other.stage;
+        this.level = other.level;
+        this.xp = other.xp;
+        this.points = other.points;
+        System.arraycopy(other.attributes, 0, this.attributes, 0, this.attributes.length);
     }
 
     public void reset() {
         this.state = AwakeningState.NONE;
         this.faction = Faction.NONE;
         this.stage = 0;
+        this.level = 0;
+        this.xp = 0;
+        this.points = 0;
+        clearAttributes();
     }
 
     public CompoundTag save() {
@@ -67,6 +130,10 @@ public class PlayerSystemData {
         tag.putString("State", state.name());
         tag.putString("Faction", faction.name());
         tag.putInt("Stage", stage);
+        tag.putInt("Level", level);
+        tag.putInt("Xp", xp);
+        tag.putInt("Points", points);
+        tag.putIntArray("Attributes", attributes);
         return tag;
     }
 
@@ -74,6 +141,14 @@ public class PlayerSystemData {
         this.state = readEnum(AwakeningState.class, tag.getString("State"), AwakeningState.NONE);
         this.faction = readEnum(Faction.class, tag.getString("Faction"), Faction.NONE);
         this.stage = Math.max(0, tag.getInt("Stage"));
+        this.level = Math.max(0, tag.getInt("Level"));
+        this.xp = Math.max(0, tag.getInt("Xp"));
+        this.points = Math.max(0, tag.getInt("Points"));
+        int[] saved = tag.getIntArray("Attributes");
+        clearAttributes();
+        for (int i = 0; i < Math.min(saved.length, attributes.length); i++) {
+            attributes[i] = Math.max(0, Math.min(Progression.MAX_ATTRIBUTE, saved[i]));
+        }
 
         // Coherencia: sin elección completada no puede haber facción ni etapa.
         if (this.state != AwakeningState.CHOSEN || this.faction == Faction.NONE) {
@@ -82,6 +157,13 @@ public class PlayerSystemData {
             }
             this.faction = Faction.NONE;
             this.stage = 0;
+            this.level = 0;
+            this.xp = 0;
+            this.points = 0;
+            clearAttributes();
+        } else if (this.level < 1) {
+            // Partida de una versión anterior (sin niveles): empieza la progresión ahora.
+            startProgression();
         }
     }
 

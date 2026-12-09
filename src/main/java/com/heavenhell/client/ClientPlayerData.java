@@ -2,6 +2,9 @@ package com.heavenhell.client;
 
 import com.heavenhell.data.PlayerSystemData.AwakeningState;
 import com.heavenhell.faction.Faction;
+import com.heavenhell.network.packet.S2CSyncDataPacket;
+import com.heavenhell.progression.Progression;
+import com.heavenhell.progression.SystemAttribute;
 
 /** Copia local (solo lectura para la UI) de los datos del sistema del jugador; el servidor es la fuente de verdad. */
 public final class ClientPlayerData {
@@ -9,18 +12,36 @@ public final class ClientPlayerData {
     private static AwakeningState state = AwakeningState.NONE;
     private static Faction faction = Faction.NONE;
     private static int stage = 0;
+    private static int level = 0;
+    private static int xp = 0;
+    private static int points = 0;
+    private static int[] attributes = new int[SystemAttribute.values().length];
 
     private ClientPlayerData() {
     }
 
-    public static void set(AwakeningState newState, Faction newFaction, int newStage) {
-        state = newState;
-        faction = newFaction;
-        stage = newStage;
+    public static void set(S2CSyncDataPacket msg) {
+        state = msg.state;
+        faction = msg.faction;
+        stage = msg.stage;
+        level = msg.level;
+        xp = msg.xp;
+        points = msg.points;
+        int[] copy = new int[SystemAttribute.values().length];
+        if (msg.attributes != null) {
+            System.arraycopy(msg.attributes, 0, copy, 0, Math.min(copy.length, msg.attributes.length));
+        }
+        attributes = copy;
     }
 
     public static void reset() {
-        set(AwakeningState.NONE, Faction.NONE, 0);
+        state = AwakeningState.NONE;
+        faction = Faction.NONE;
+        stage = 0;
+        level = 0;
+        xp = 0;
+        points = 0;
+        attributes = new int[SystemAttribute.values().length];
     }
 
     public static AwakeningState getState() {
@@ -33,5 +54,30 @@ public final class ClientPlayerData {
 
     public static int getStage() {
         return stage;
+    }
+
+    public static int getLevel() {
+        return level;
+    }
+
+    public static int getXp() {
+        return xp;
+    }
+
+    public static int getPoints() {
+        return points;
+    }
+
+    public static int getAttribute(SystemAttribute attribute) {
+        return attributes[attribute.ordinal()];
+    }
+
+    /** Experiencia necesaria para pasar al siguiente nivel. */
+    public static int xpNeeded() {
+        return Progression.xpForLevel(Math.max(1, level));
+    }
+
+    public static boolean isActive() {
+        return state == AwakeningState.CHOSEN && level >= 1;
     }
 }
