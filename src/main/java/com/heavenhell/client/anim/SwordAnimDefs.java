@@ -1,0 +1,208 @@
+package com.heavenhell.client.anim;
+
+import com.heavenhell.skill.SwordAnim;
+
+import java.util.EnumMap;
+import java.util.Map;
+
+/**
+ * Definición de cada animación de espada: fotogramas clave de la mano en primera persona, del
+ * cuerpo en tercera persona y de la estela. Los tiempos están en ticks desde que empieza y
+ * coinciden con los del servidor en KnightSkills (momento del golpe).
+ */
+final class SwordAnimDefs {
+
+    /** Una estela de espada: un arco que recorre el aire. Ángulos en grados dentro del plano inclinado. */
+    record Trail(float start, float end, float tilt, float a0, float a1, float radius, float width,
+                 boolean light, float height) {
+    }
+
+    /**
+     * hand: {t, x, y, z, rotX, rotY, rotZ}. body: {t, giro (+ = a la derecha), inclinación adelante, avance}.
+     * strikes: ticks del golpe (para la sacudida de cámara). shake: intensidad.
+     */
+    record Def(float duration, double[][] hand, double[][] body, Trail[] trails, float[] strikes, float shake) {
+    }
+
+    private static final Map<SwordAnim, Def> DEFS = new EnumMap<>(SwordAnim.class);
+
+    private SwordAnimDefs() {
+    }
+
+    static Def get(SwordAnim anim) {
+        return DEFS.get(anim);
+    }
+
+    private static double[] k(double... v) {
+        return v;
+    }
+
+    private static Trail trail(float start, float end, float tilt, float a0, float a1, float radius, float width,
+                               boolean light, float height) {
+        return new Trail(start, end, tilt, a0, a1, radius, width, light, height);
+    }
+
+    static {
+        // ---- Caballero oscuro --------------------------------------------------------------
+        DEFS.put(SwordAnim.ABYSS_SLASH, new Def(18.0F,
+                new double[][] {
+                        k(0, 0, 0, 0, 0, 0, 0),
+                        k(3, 0.06, 0.10, 0.10, 6, -4, -22),
+                        k(7, 0.14, 0.30, 0.14, 14, -8, -58),
+                        k(8.5, 0.02, 0.10, -0.12, -8, 2, 6),
+                        k(11, -0.32, -0.06, -0.40, -38, 18, 74),
+                        k(18, 0, 0, 0, 0, 0, 0)},
+                new double[][] {
+                        k(0, 0, 0, 0),
+                        k(7, 24, 6, -0.10),
+                        k(11, -30, 12, 0.35),
+                        k(18, 0, 0, 0)},
+                new Trail[] {trail(7.0F, 11.0F, 22.0F, 0.0F, 180.0F, 1.9F, 0.55F, false, 1.2F)},
+                new float[] {8.0F}, 1.0F));
+
+        DEFS.put(SwordAnim.SLASH_FLURRY, new Def(22.0F,
+                new double[][] {
+                        k(0, 0, 0, 0, 0, 0, 0),
+                        k(2, 0.12, 0.18, 0.10, 8, -4, -45),
+                        k(5.5, -0.30, 0.00, -0.36, -30, 14, 62),
+                        k(7, -0.18, 0.12, 0.05, 8, 8, 48),
+                        k(10.5, 0.32, -0.06, -0.36, -30, -14, -64),
+                        k(13, 0.10, 0.42, 0.10, 24, 0, -8),
+                        k(16.5, 0.00, -0.24, -0.46, -58, 0, 8),
+                        k(22, 0, 0, 0, 0, 0, 0)},
+                new double[][] {
+                        k(0, 0, 0, 0),
+                        k(2, 18, 4, 0),
+                        k(5.5, -26, 8, 0.25),
+                        k(7, -18, 4, 0.1),
+                        k(10.5, 26, 8, 0.3),
+                        k(13, 0, -4, 0.1),
+                        k(16.5, 0, 16, 0.45),
+                        k(22, 0, 0, 0)},
+                new Trail[] {
+                        trail(2.0F, 5.5F, -25.0F, 0.0F, 180.0F, 1.8F, 0.45F, false, 1.15F),
+                        trail(7.0F, 10.5F, -30.0F, 180.0F, 0.0F, 1.8F, 0.45F, false, 1.2F),
+                        trail(13.0F, 16.5F, 90.0F, 0.0F, 180.0F, 2.0F, 0.55F, false, 1.2F)},
+                new float[] {4.0F, 9.0F, 15.0F}, 0.7F));
+
+        DEFS.put(SwordAnim.DARK_EDGE, new Def(20.0F,
+                new double[][] {
+                        k(0, 0, 0, 0, 0, 0, 0),
+                        k(5, 0.00, 0.30, 0.02, 12, 0, -14),
+                        k(8, 0.02, 0.46, -0.06, 16, 0, -4),
+                        k(14, 0.02, 0.46, -0.06, 16, 0, -4),
+                        k(20, 0, 0, 0, 0, 0, 0)},
+                new double[][] {
+                        k(0, 0, 0, 0),
+                        k(8, 0, -6, 0),
+                        k(14, 0, -6, 0),
+                        k(20, 0, 0, 0)},
+                new Trail[] {trail(5.0F, 9.0F, 90.0F, 0.0F, 120.0F, 1.2F, 0.4F, false, 1.3F)},
+                new float[] {8.0F}, 0.4F));
+
+        DEFS.put(SwordAnim.ABYSS_CLEAVE, new Def(34.0F,
+                new double[][] {
+                        k(0, 0, 0, 0, 0, 0, 0),
+                        k(8, 0.04, 0.34, 0.14, 22, 0, -8),
+                        k(16, 0.02, 0.58, 0.20, 36, 0, 0),
+                        k(18, 0.00, 0.60, 0.20, 38, 0, 0),
+                        k(21, 0.00, -0.38, -0.52, -72, 0, 0),
+                        k(34, 0, 0, 0, 0, 0, 0)},
+                new double[][] {
+                        k(0, 0, 0, 0),
+                        k(16, 0, -14, -0.15),
+                        k(18, 0, -16, -0.15),
+                        k(21, 0, 26, 0.55),
+                        k(34, 0, 0, 0)},
+                new Trail[] {trail(18.0F, 21.0F, 90.0F, 0.0F, 180.0F, 2.3F, 1.0F, false, 1.25F)},
+                new float[] {20.0F}, 2.4F));
+
+        // ---- Caballero divino --------------------------------------------------------------
+        DEFS.put(SwordAnim.LIGHT_STEP, new Def(12.0F,
+                new double[][] {
+                        k(0, 0, 0, 0, 0, 0, 0),
+                        k(3, 0.10, 0.06, 0.22, 16, -10, -26),
+                        k(5, -0.04, -0.06, -0.58, -62, 0, 0),
+                        k(12, 0, 0, 0, 0, 0, 0)},
+                new double[][] {
+                        k(0, 0, 0, 0),
+                        k(3, 10, -8, -0.2),
+                        k(5, -10, 22, 0.6),
+                        k(12, 0, 0, 0)},
+                new Trail[] {},
+                new float[] {4.0F}, 0.8F));
+
+        DEFS.put(SwordAnim.LIGHT_WAVE, new Def(16.0F,
+                new double[][] {
+                        k(0, 0, 0, 0, 0, 0, 0),
+                        k(4, 0.20, -0.26, 0.10, 20, 0, -42),
+                        k(7, -0.26, 0.26, -0.36, -26, 10, 62),
+                        k(16, 0, 0, 0, 0, 0, 0)},
+                new double[][] {
+                        k(0, 0, 0, 0),
+                        k(4, 16, -4, 0),
+                        k(7, -20, 10, 0.3),
+                        k(16, 0, 0, 0)},
+                new Trail[] {trail(4.0F, 7.5F, -35.0F, 0.0F, 180.0F, 1.9F, 0.5F, true, 1.15F)},
+                new float[] {6.0F}, 0.6F));
+
+        DEFS.put(SwordAnim.RADIANT_COUNTER, new Def(20.0F,
+                new double[][] {
+                        k(0, 0, 0, 0, 0, 0, 0),
+                        k(4, -0.16, 0.10, -0.10, 6, 22, 22),
+                        k(15, -0.16, 0.10, -0.10, 6, 22, 22),
+                        k(20, 0, 0, 0, 0, 0, 0)},
+                new double[][] {
+                        k(0, 0, 0, 0),
+                        k(4, -12, 3, 0),
+                        k(15, -12, 3, 0),
+                        k(20, 0, 0, 0)},
+                new Trail[] {},
+                new float[] {}, 0.0F));
+
+        DEFS.put(SwordAnim.COUNTER_STRIKE, new Def(12.0F,
+                new double[][] {
+                        k(0, 0, 0, 0, 0, 0, 0),
+                        k(2, 0.14, 0.12, 0.06, 8, -6, -48),
+                        k(5, -0.30, -0.02, -0.40, -30, 14, 82),
+                        k(12, 0, 0, 0, 0, 0, 0)},
+                new double[][] {
+                        k(0, 0, 0, 0),
+                        k(2, 28, 4, 0),
+                        k(5, -46, 12, 0.3),
+                        k(12, 0, 0, 0)},
+                new Trail[] {trail(2.0F, 5.0F, 8.0F, 0.0F, 180.0F, 1.7F, 0.6F, true, 1.2F)},
+                new float[] {3.0F}, 1.1F));
+
+        DEFS.put(SwordAnim.FLASH_STRIKE, new Def(10.0F,
+                new double[][] {
+                        k(0, 0, 0, 0, 0, 0, 0),
+                        k(1, 0.14, 0.12, 0.06, 8, -6, -46),
+                        k(3.5, -0.28, -0.02, -0.38, -28, 12, 70),
+                        k(10, 0, 0, 0, 0, 0, 0)},
+                new double[][] {
+                        k(0, 0, 0, 0),
+                        k(1, 20, 3, 0),
+                        k(3.5, -28, 10, 0.25),
+                        k(10, 0, 0, 0)},
+                new Trail[] {trail(1.0F, 3.5F, 14.0F, 0.0F, 180.0F, 1.6F, 0.5F, true, 1.2F)},
+                new float[] {2.0F}, 0.5F));
+
+        DEFS.put(SwordAnim.CELESTIAL_BLADE, new Def(34.0F,
+                new double[][] {
+                        k(0, 0, 0, 0, 0, 0, 0),
+                        k(10, 0.02, 0.44, 0.12, 20, 0, -4),
+                        k(16, 0.00, 0.60, 0.16, 32, 0, 0),
+                        k(18, 0.00, 0.60, 0.16, 34, 0, 0),
+                        k(21, 0.00, -0.36, -0.52, -70, 0, 0),
+                        k(34, 0, 0, 0, 0, 0, 0)},
+                new double[][] {
+                        k(0, 0, 0, 0),
+                        k(16, 0, -12, -0.1),
+                        k(18, 0, -14, -0.1),
+                        k(21, 0, 24, 0.5),
+                        k(34, 0, 0, 0)},
+                new Trail[] {trail(18.0F, 21.0F, 90.0F, 0.0F, 180.0F, 2.4F, 1.0F, true, 1.25F)},
+                new float[] {19.0F}, 2.2F));
+    }
+}

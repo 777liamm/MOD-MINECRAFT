@@ -185,6 +185,7 @@
   "screen.heavenhell.status.choose_class": "Choose class",
   "hud.heavenhell.mana": "MP %1$s / %2$s",
   "message.heavenhell.no_mana": "Not enough mana.",
+  "message.heavenhell.need_sword": "You need a sword in your main hand.",
   "message.heavenhell.cannot_cast": "Cannot be used right now.",
   "message.heavenhell.class_unavailable": "That class is still in development.",
   "notification.heavenhell.class.title": "[SYSTEM] Class chosen",

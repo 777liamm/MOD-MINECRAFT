@@ -42,8 +42,11 @@ public class AuraSlashRenderer extends EntityRenderer<AuraSlashEntity> {
         pose.mulPose(Axis.ZP.rotationDegrees(entity.getRoll()));
 
         float scale = entity.getSlashScale();
-        float halfWidth = 1.6F * scale;
-        float halfHeight = 1.0F * scale;
+        // El tajo se despliega: nace delgado en el arco de la espada y se abre en sus primeros ticks.
+        float grow = Mth.clamp((entity.tickCount + partialTick) / 4.0F, 0.0F, 1.0F);
+        grow = 0.3F + 0.7F * grow * (2.0F - grow);
+        float halfWidth = 1.6F * scale * grow;
+        float halfHeight = 1.0F * scale * (0.45F + 0.55F * grow);
         float alpha = 0.85F + 0.15F * Mth.sin((entity.tickCount + partialTick) * 0.9F);
         int a = Mth.clamp((int) (alpha * 255.0F), 0, 255);
 

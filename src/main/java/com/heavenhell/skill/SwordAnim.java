@@ -1,0 +1,35 @@
+package com.heavenhell.skill;
+
+import com.heavenhell.network.ModNetwork;
+import com.heavenhell.network.packet.S2CSkillAnimPacket;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.network.PacketDistributor;
+
+/**
+ * Animaciones de espada. El servidor solo avisa cuál empieza; el cliente dibuja el cuerpo, la mano
+ * y la estela. Los tiempos del servidor (cuándo sale el golpe) están en {@link KnightSkills} y
+ * coinciden con los fotogramas clave de {@code SwordAnimDefs}.
+ */
+public enum SwordAnim {
+    ABYSS_SLASH,
+    SLASH_FLURRY,
+    DARK_EDGE,
+    ABYSS_CLEAVE,
+    LIGHT_STEP,
+    LIGHT_WAVE,
+    RADIANT_COUNTER,
+    COUNTER_STRIKE,
+    FLASH_STRIKE,
+    CELESTIAL_BLADE;
+
+    public static SwordAnim byOrdinal(int ordinal) {
+        SwordAnim[] all = values();
+        return ordinal >= 0 && ordinal < all.length ? all[ordinal] : null;
+    }
+
+    /** Avisa a quien lo ve (y al propio jugador) de que empieza la animación. */
+    public void play(ServerPlayer player) {
+        ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
+                new S2CSkillAnimPacket(player.getId(), ordinal()));
+    }
+}

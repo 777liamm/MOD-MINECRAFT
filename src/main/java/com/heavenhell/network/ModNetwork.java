@@ -86,6 +86,12 @@ public final class ModNetwork {
         CHANNEL.registerMessage(nextId++, S2CSkillStatePacket.class,
                 S2CSkillStatePacket::encode, S2CSkillStatePacket::decode, S2CSkillStatePacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
+        CHANNEL.registerMessage(nextId++, com.heavenhell.network.packet.S2CSkillAnimPacket.class,
+                com.heavenhell.network.packet.S2CSkillAnimPacket::encode,
+                com.heavenhell.network.packet.S2CSkillAnimPacket::decode,
+                com.heavenhell.network.packet.S2CSkillAnimPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     public static void sendTo(ServerPlayer player, Object message) {

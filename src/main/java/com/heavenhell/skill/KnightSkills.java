@@ -5,6 +5,9 @@ import com.heavenhell.data.PlayerSystemData;
 import com.heavenhell.entity.AuraSlashEntity;
 import com.heavenhell.skill.Skill.Kind;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.SwordItem;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -78,9 +81,42 @@ final class KnightSkills {
         return player.isAlive() && !player.isRemoved();
     }
 
+    /** Las habilidades de espada solo funcionan con una espada en la mano principal. */
+    private static boolean armed(ServerPlayer player) {
+        if (player.getMainHandItem().getItem() instanceof SwordItem) {
+            return true;
+        }
+        player.displayClientMessage(Component.translatable("message.heavenhell.need_sword"), true);
+        return false;
+    }
+
+    /** Sonido de preparación: el metal de la espada y el aura que se carga. */
+    private static void windup(ServerPlayer player, boolean light) {
+        sound(player, SoundEvents.ARMOR_EQUIP_NETHERITE, 0.9F, light ? 1.5F : 0.7F);
+        if (light) {
+            sound(player, SoundEvents.AMETHYST_BLOCK_CHIME, 0.7F, 1.9F);
+        } else {
+            sound(player, SoundEvents.SOUL_ESCAPE, 0.8F, 0.6F);
+        }
+    }
+
+    /** Momento del golpe: el brazo se balancea para quien mira. */
+    private static void strikeSwing(ServerPlayer player) {
+        player.swing(InteractionHand.MAIN_HAND, true);
+    }
+
+    /** Punto del arco de la espada donde nace un tajo: delante del jugador, a la altura del hombro. */
+    private static Vec3 bladeOrigin(ServerPlayer player, float roll) {
+        Vec3 dir = player.getLookAngle();
+        Vec3 right = new Vec3(-dir.z, 0.0D, dir.x);
+        right = right.lengthSqr() < 1.0E-4D ? new Vec3(1.0D, 0.0D, 0.0D) : right.normalize();
+        double side = -Math.sin(Math.toRadians(roll)) * 0.25D;
+        return player.getEyePosition().add(0.0D, -0.32D, 0.0D).add(dir.scale(1.35D)).add(right.scale(side));
+    }
+
     static void fireSlash(ServerPlayer player, int variant, float roll, float scale, float damage, float range, float speed) {
         Vec3 dir = player.getLookAngle();
-        Vec3 origin = player.getEyePosition().add(0.0D, -0.4D, 0.0D).add(dir.scale(0.9D));
+        Vec3 origin = bladeOrigin(player, roll);
         AuraSlashEntity.fire(player.level(), player, origin, dir, variant, roll, scale, damage, range, speed);
     }
 
@@ -93,51 +129,96 @@ final class KnightSkills {
     }
 
     private static boolean abyssSlash(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
+        if (!armed(player)) {
+            return false;
+        }
         int stacks = consumeAura(state, now(player));
-        float damage = (float) (3.0D + 0.9D * weapon(player) + 1.5D * stacks);
-        fireSlash(player, AuraSlashEntity.DARK, 0.0F, 1.0F + 0.12F * stacks, damage, 14.0F, 1.1F);
-        sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.6F);
-        sound(player, SoundEvents.WITHER_SHOOT, 0.3F, 1.7F);
+        SwordAnim.ABYSS_SLASH.play(player);
+        windup(player, false);
+        SkillManager.schedule(8, () -> {
+            if (!valid(player)) {
+                return;
+            }
+            float damage = (float) (3.0D + 0.9D * weapon(player) + 1.5D * stacks);
+            strikeSwing(player);
+            fireSlash(player, AuraSlashEntity.DARK, 22.0F, 1.0F + 0.12F * stacks, damage, 14.0F, 1.1F);
+            sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.6F);
+            sound(player, SoundEvents.PLAYER_ATTACK_STRONG, 0.8F, 0.7F);
+            sound(player, SoundEvents.WITHER_SHOOT, 0.25F, 1.8F);
+        });
         return true;
     }
 
     private static boolean slashFlurry(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
+        if (!armed(player)) {
+            return false;
+        }
         float damage = (float) (2.0D + 0.45D * weapon(player));
-        for (int i = 0; i < FLURRY_ROLLS.length; i++) {
-            final float roll = FLURRY_ROLLS[i];
-            SkillManager.schedule(i * 4, () -> {
+        SwordAnim.SLASH_FLURRY.play(player);
+        windup(player, false);
+        final int[] ticks = {4, 9, 15};
+        final float[] rolls = {-25.0F, -30.0F, 90.0F};
+        final float[] scales = {0.8F, 0.8F, 1.1F};
+        for (int i = 0; i < ticks.length; i++) {
+            final int index = i;
+            SkillManager.schedule(ticks[i], () -> {
                 if (!valid(player)) {
                     return;
                 }
-                fireSlash(player, AuraSlashEntity.DARK, roll, 0.8F, damage, 10.0F, 1.2F);
-                sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.9F, 0.8F + roll * 0.004F);
+                strikeSwing(player);
+                fireSlash(player, AuraSlashEntity.DARK, rolls[index], scales[index], damage, 10.0F, 1.2F);
+                sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.9F, 0.8F + 0.12F * index);
+                sound(player, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 0.5F, 1.2F + 0.1F * index);
             });
         }
         return true;
     }
 
     private static boolean darkEdge(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
-        state.edgeUntil = now(player) + 160L;
-        sound(player, SoundEvents.WITHER_SPAWN, 0.25F, 1.8F);
-        sound(player, SoundEvents.SOUL_ESCAPE, 1.0F, 0.7F);
-        player.serverLevel().sendParticles(ParticleTypes.SOUL_FIRE_FLAME, player.getX(), player.getY() + 1.0D, player.getZ(),
-                25, 0.4D, 0.8D, 0.4D, 0.05D);
+        if (!armed(player)) {
+            return false;
+        }
+        SwordAnim.DARK_EDGE.play(player);
+        windup(player, false);
+        SkillManager.schedule(8, () -> {
+            if (!valid(player)) {
+                return;
+            }
+            state.edgeUntil = now(player) + 160L;
+            sound(player, SoundEvents.WITHER_SPAWN, 0.25F, 1.8F);
+            sound(player, SoundEvents.SOUL_ESCAPE, 1.0F, 0.7F);
+            player.serverLevel().sendParticles(ParticleTypes.SOUL_FIRE_FLAME, player.getX(), player.getY() + 1.0D,
+                    player.getZ(), 25, 0.4D, 0.8D, 0.4D, 0.05D);
+        });
         return true;
     }
 
     private static boolean abyssCleave(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
+        if (!armed(player)) {
+            return false;
+        }
         int stacks = consumeAura(state, now(player));
-        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 14, 3, false, false, false));
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 22, 3, false, false, false));
+        SwordAnim.ABYSS_CLEAVE.play(player);
+        windup(player, false);
         sound(player, SoundEvents.WARDEN_SONIC_CHARGE, 0.8F, 1.0F);
-        player.serverLevel().sendParticles(ParticleTypes.SOUL_FIRE_FLAME, player.getX(), player.getY() + 1.0D, player.getZ(),
-                30, 0.6D, 0.9D, 0.6D, 0.08D);
-        SkillManager.schedule(14, () -> {
+        for (int i = 0; i < 4; i++) {
+            SkillManager.schedule(4 + i * 4, () -> {
+                if (valid(player)) {
+                    player.serverLevel().sendParticles(ParticleTypes.SOUL_FIRE_FLAME, player.getX(), player.getY() + 1.8D,
+                            player.getZ(), 8, 0.35D, 0.5D, 0.35D, 0.06D);
+                }
+            });
+        }
+        SkillManager.schedule(20, () -> {
             if (!valid(player)) {
                 return;
             }
             float damage = (float) (8.0D + 1.6D * weapon(player) + 2.0D * stacks);
+            strikeSwing(player);
             fireSlash(player, AuraSlashEntity.DARK, 90.0F, 3.0F, damage, 20.0F, 1.4F);
             sound(player, SoundEvents.WITHER_BREAK_BLOCK, 0.8F, 0.6F);
+            sound(player, SoundEvents.PLAYER_ATTACK_STRONG, 1.0F, 0.5F);
             sound(player, SoundEvents.LIGHTNING_BOLT_THUNDER, 0.5F, 1.6F);
         });
         return true;
@@ -146,6 +227,9 @@ final class KnightSkills {
     // ------------------------------------------------------------------ Caballero divino
 
     private static boolean lightStep(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
+        if (!armed(player)) {
+            return false;
+        }
         ServerLevel level = player.serverLevel();
         Vec3 dir = player.getLookAngle();
         Vec3 eye = player.getEyePosition();
@@ -165,14 +249,26 @@ final class KnightSkills {
             return false;
         }
 
-        Vec3 from = player.position();
-        float damage = (float) (3.0D + 0.4D * weapon(player));
-        damagePath(player, from, destination, damage);
-        trail(level, from.add(0.0D, 1.0D, 0.0D), destination.add(0.0D, 1.0D, 0.0D));
-        sound(player, SoundEvents.ENDERMAN_TELEPORT, 0.8F, 1.7F);
-        player.connection.teleport(destination.x, destination.y, destination.z, player.getYRot(), player.getXRot());
-        player.fallDistance = 0.0F;
-        sound(player, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8F, 1.8F);
+        final Vec3 target = destination;
+        SwordAnim.LIGHT_STEP.play(player);
+        windup(player, true);
+        SkillManager.schedule(4, () -> {
+            if (!valid(player)) {
+                return;
+            }
+            Vec3 from = player.position();
+            float damage = (float) (3.0D + 0.4D * weapon(player));
+            strikeSwing(player);
+            damagePath(player, from, target, damage);
+            trail(level, from.add(0.0D, 1.0D, 0.0D), target.add(0.0D, 1.0D, 0.0D));
+            level.sendParticles(ParticleTypes.FLASH, from.x, from.y + 1.0D, from.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+            sound(player, SoundEvents.ENDERMAN_TELEPORT, 0.8F, 1.7F);
+            player.connection.teleport(target.x, target.y, target.z, player.getYRot(), player.getXRot());
+            player.fallDistance = 0.0F;
+            level.sendParticles(ParticleTypes.FLASH, target.x, target.y + 1.0D, target.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+            sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.9F, 1.7F);
+            sound(player, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8F, 1.8F);
+        });
         return true;
     }
 
@@ -204,15 +300,32 @@ final class KnightSkills {
     }
 
     private static boolean lightWave(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
+        if (!armed(player)) {
+            return false;
+        }
         float damage = (float) (2.0D + 0.7D * weapon(player));
-        fireSlash(player, AuraSlashEntity.LIGHT, 0.0F, 1.0F, damage, 12.0F, 1.3F);
-        sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.5F);
-        sound(player, SoundEvents.AMETHYST_BLOCK_CHIME, 0.8F, 1.6F);
+        SwordAnim.LIGHT_WAVE.play(player);
+        windup(player, true);
+        SkillManager.schedule(6, () -> {
+            if (!valid(player)) {
+                return;
+            }
+            strikeSwing(player);
+            fireSlash(player, AuraSlashEntity.LIGHT, -35.0F, 1.0F, damage, 12.0F, 1.3F);
+            sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.5F);
+            sound(player, SoundEvents.PLAYER_ATTACK_STRONG, 0.7F, 1.4F);
+            sound(player, SoundEvents.AMETHYST_BLOCK_CHIME, 0.8F, 1.6F);
+        });
         return true;
     }
 
     private static boolean radiantCounter(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
+        if (!armed(player)) {
+            return false;
+        }
         state.counterUntil = now(player) + 16L;
+        SwordAnim.RADIANT_COUNTER.play(player);
+        sound(player, SoundEvents.ARMOR_EQUIP_NETHERITE, 1.0F, 1.4F);
         sound(player, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0F, 1.2F);
         player.serverLevel().sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.0D, player.getZ(),
                 18, 0.5D, 0.9D, 0.5D, 0.02D);
@@ -232,17 +345,29 @@ final class KnightSkills {
 
         trail(level, player.position().add(0.0D, 1.0D, 0.0D), destination.add(0.0D, 1.0D, 0.0D));
         player.connection.teleport(destination.x, destination.y, destination.z, yaw, 0.0F);
-        attacker.invulnerableTime = 0;
-        attacker.hurt(player.damageSources().playerAttack(player), (float) (6.0D + 0.6D * weapon(player)));
-        attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20, 2));
-        level.sendParticles(ParticleTypes.FLASH, attacker.getX(), attacker.getY() + 1.0D, attacker.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
-        sound(player, SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 1.3F);
         sound(player, SoundEvents.ENDERMAN_TELEPORT, 0.7F, 1.9F);
+        SwordAnim.COUNTER_STRIKE.play(player);
         state.momentum = Math.min(5, (state.momentumExpire >= now(player) ? state.momentum : 0) + 1);
         state.momentumExpire = now(player) + 60L;
+
+        SkillManager.schedule(3, () -> {
+            if (!valid(player) || !attacker.isAlive()) {
+                return;
+            }
+            strikeSwing(player);
+            attacker.invulnerableTime = 0;
+            attacker.hurt(player.damageSources().playerAttack(player), (float) (6.0D + 0.6D * weapon(player)));
+            attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20, 2));
+            level.sendParticles(ParticleTypes.FLASH, attacker.getX(), attacker.getY() + 1.0D, attacker.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
+            sound(player, SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 1.3F);
+            sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.9F, 1.6F);
+        });
     }
 
     private static boolean flashCombo(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
+        if (!armed(player)) {
+            return false;
+        }
         ServerLevel level = player.serverLevel();
         List<LivingEntity> targets = new ArrayList<>(level.getEntitiesOfClass(LivingEntity.class,
                 player.getBoundingBox().inflate(12.0D),
@@ -252,18 +377,27 @@ final class KnightSkills {
         }
         targets.sort(Comparator.comparingDouble(player::distanceToSqr));
         float damage = (float) (3.0D + 0.5D * weapon(player));
+        windup(player, true);
         for (int i = 0; i < 3; i++) {
             final LivingEntity target = targets.get(i % targets.size());
             final int index = i;
-            SkillManager.schedule(i * 6, () -> {
+            SkillManager.schedule(2 + i * 8, () -> {
                 if (!valid(player) || !target.isAlive()) {
                     return;
                 }
                 blinkBeside(player, target, index);
-                target.invulnerableTime = 0;
-                target.hurt(player.damageSources().playerAttack(player), damage);
-                level.sendParticles(ParticleTypes.FLASH, target.getX(), target.getY() + 1.0D, target.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
-                sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.6F);
+                SwordAnim.FLASH_STRIKE.play(player);
+                SkillManager.schedule(2, () -> {
+                    if (!valid(player) || !target.isAlive()) {
+                        return;
+                    }
+                    strikeSwing(player);
+                    target.invulnerableTime = 0;
+                    target.hurt(player.damageSources().playerAttack(player), damage);
+                    level.sendParticles(ParticleTypes.FLASH, target.getX(), target.getY() + 1.0D, target.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
+                    sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.5F + 0.15F * index);
+                    sound(player, SoundEvents.PLAYER_ATTACK_CRIT, 0.7F, 1.4F);
+                });
             });
         }
         return true;
@@ -291,17 +425,30 @@ final class KnightSkills {
     }
 
     private static boolean celestialBlade(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
-        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 12, 3, false, false, false));
+        if (!armed(player)) {
+            return false;
+        }
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 21, 3, false, false, false));
+        SwordAnim.CELESTIAL_BLADE.play(player);
+        windup(player, true);
         sound(player, SoundEvents.BEACON_ACTIVATE, 1.0F, 1.6F);
-        player.serverLevel().sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.0D, player.getZ(),
-                40, 0.5D, 1.0D, 0.5D, 0.12D);
-        SkillManager.schedule(12, () -> {
+        for (int i = 0; i < 4; i++) {
+            SkillManager.schedule(3 + i * 4, () -> {
+                if (valid(player)) {
+                    player.serverLevel().sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.9D,
+                            player.getZ(), 10, 0.3D, 0.6D, 0.3D, 0.08D);
+                }
+            });
+        }
+        SkillManager.schedule(19, () -> {
             if (!valid(player)) {
                 return;
             }
             float damage = (float) (6.0D + 1.8D * weapon(player));
+            strikeSwing(player);
             fireSlash(player, AuraSlashEntity.LIGHT, 90.0F, 3.2F, damage, 20.0F, 1.4F);
             sound(player, SoundEvents.TRIDENT_THUNDER, 0.9F, 1.4F);
+            sound(player, SoundEvents.PLAYER_ATTACK_STRONG, 1.0F, 0.6F);
             sound(player, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0F, 0.6F);
         });
         return true;

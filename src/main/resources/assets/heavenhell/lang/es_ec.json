@@ -185,6 +185,7 @@
   "screen.heavenhell.status.choose_class": "Elegir clase",
   "hud.heavenhell.mana": "MP %1$s / %2$s",
   "message.heavenhell.no_mana": "No tienes suficiente maná.",
+  "message.heavenhell.need_sword": "Necesitas una espada en la mano principal.",
   "message.heavenhell.cannot_cast": "No se puede usar ahora.",
   "message.heavenhell.class_unavailable": "Esa clase todavía está en desarrollo.",
   "notification.heavenhell.class.title": "[SISTEMA] Clase elegida",
