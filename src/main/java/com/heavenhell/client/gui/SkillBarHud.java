@@ -5,6 +5,7 @@ import com.heavenhell.classes.SystemClass;
 import com.heavenhell.client.ClientPlayerData;
 import com.heavenhell.client.ClientSkillState;
 import com.heavenhell.client.ModKeybinds;
+import com.heavenhell.client.SystemHud;
 import com.heavenhell.skill.Skill;
 import com.heavenhell.skill.SkillManager;
 import com.heavenhell.skill.Skills;
