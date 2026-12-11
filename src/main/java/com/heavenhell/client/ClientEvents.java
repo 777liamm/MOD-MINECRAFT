@@ -1,7 +1,11 @@
 package com.heavenhell.client;
 
 import com.heavenhell.HeavenHellMod;
+import com.heavenhell.client.gui.SkillsScreen;
 import com.heavenhell.client.gui.SystemNotifications;
+import com.heavenhell.classes.SystemClass;
+import com.heavenhell.network.ModNetwork;
+import com.heavenhell.network.packet.C2SCastSkillPacket;
 import com.heavenhell.client.gui.SystemStatusScreen;
 import com.heavenhell.config.HHConfig;
 import net.minecraft.client.Minecraft;
@@ -64,6 +68,8 @@ public final class ClientEvents {
             ClientAwakeningState.clientTick();
             SkyRiftRenderer.spawnAmbientParticles(minecraft);
             ClientHoloChoice.tick(minecraft);
+            ClientHoloClass.tick(minecraft);
+            ClientSkillState.clientTick();
         }
 
         while (ModKeybinds.OPEN_SYSTEM.consumeClick()) {
@@ -72,8 +78,30 @@ public final class ClientEvents {
             }
             switch (ClientPlayerData.getState()) {
                 case PENDING -> ClientHoloChoice.toggle();
-                case CHOSEN -> minecraft.setScreen(new SystemStatusScreen());
+                case CHOSEN -> {
+                    if (ClientHoloClass.needsClass()) {
+                        ClientHoloClass.toggle();
+                    } else {
+                        minecraft.setScreen(new SystemStatusScreen());
+                    }
+                }
                 default -> minecraft.player.displayClientMessage(Component.translatable("message.heavenhell.not_recognized"), true);
+            }
+        }
+
+        while (ModKeybinds.OPEN_SKILLS.consumeClick()) {
+            if (minecraft.screen == null && ClientPlayerData.isActive()
+                    && ClientPlayerData.getSystemClass() != SystemClass.NONE) {
+                minecraft.setScreen(new SkillsScreen());
+            }
+        }
+
+        for (int i = 0; i < ModKeybinds.SKILL_SLOTS.length; i++) {
+            while (ModKeybinds.SKILL_SLOTS[i].consumeClick()) {
+                if (minecraft.screen == null && ClientPlayerData.isActive()
+                        && ClientPlayerData.getSystemClass() != SystemClass.NONE && !ClientAwakeningState.isCinematic()) {
+                    ModNetwork.sendToServer(new C2SCastSkillPacket(i));
+                }
             }
         }
     }
@@ -112,10 +140,11 @@ public final class ClientEvents {
             return;
         }
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.screen != null || !ClientHoloChoice.isActive() || !minecraft.mouseHandler.isMouseGrabbed()) {
+        if (minecraft.screen != null || !(ClientHoloChoice.isActive() || ClientHoloClass.isActive())
+                || !minecraft.mouseHandler.isMouseGrabbed()) {
             return;
         }
-        if (ClientHoloChoice.onClick()) {
+        if (ClientHoloChoice.onClick() || ClientHoloClass.onClick()) {
             event.setCanceled(true);
         }
     }
@@ -125,6 +154,8 @@ public final class ClientEvents {
         ClientPlayerData.reset();
         ClientAwakeningState.reset();
         ClientHoloChoice.close();
+        ClientHoloClass.reset();
+        ClientSkillState.reset();
         SystemNotifications.clear();
         SystemHud.clear();
     }

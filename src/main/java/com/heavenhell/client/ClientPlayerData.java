@@ -1,5 +1,7 @@
 package com.heavenhell.client;
 
+import com.heavenhell.classes.SystemClass;
+import com.heavenhell.data.PlayerSystemData;
 import com.heavenhell.data.PlayerSystemData.AwakeningState;
 import com.heavenhell.faction.Faction;
 import com.heavenhell.network.packet.S2CSyncDataPacket;
@@ -16,6 +18,8 @@ public final class ClientPlayerData {
     private static int xp = 0;
     private static int points = 0;
     private static int[] attributes = new int[SystemAttribute.values().length];
+    private static SystemClass systemClass = SystemClass.NONE;
+    private static String[] equipped = emptySlots();
 
     private ClientPlayerData() {
     }
@@ -32,6 +36,18 @@ public final class ClientPlayerData {
             System.arraycopy(msg.attributes, 0, copy, 0, Math.min(copy.length, msg.attributes.length));
         }
         attributes = copy;
+        systemClass = msg.systemClass == null ? SystemClass.NONE : msg.systemClass;
+        String[] slots = emptySlots();
+        if (msg.equipped != null) {
+            System.arraycopy(msg.equipped, 0, slots, 0, Math.min(slots.length, msg.equipped.length));
+        }
+        equipped = slots;
+    }
+
+    private static String[] emptySlots() {
+        String[] slots = new String[PlayerSystemData.SKILL_SLOTS];
+        java.util.Arrays.fill(slots, "");
+        return slots;
     }
 
     public static void reset() {
@@ -42,6 +58,16 @@ public final class ClientPlayerData {
         xp = 0;
         points = 0;
         attributes = new int[SystemAttribute.values().length];
+        systemClass = SystemClass.NONE;
+        equipped = emptySlots();
+    }
+
+    public static SystemClass getSystemClass() {
+        return systemClass;
+    }
+
+    public static String getEquipped(int slot) {
+        return slot >= 0 && slot < equipped.length ? equipped[slot] : "";
     }
 
     public static AwakeningState getState() {

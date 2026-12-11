@@ -1,5 +1,6 @@
 package com.heavenhell.client.gui;
 
+import com.heavenhell.classes.SystemClass;
 import com.heavenhell.client.ClientPlayerData;
 import com.heavenhell.network.ModNetwork;
 import com.heavenhell.network.packet.C2SSpendPointPacket;
@@ -22,7 +23,7 @@ import net.minecraft.util.Mth;
 public class SystemStatusScreen extends Screen {
 
     private static final int PW = 300;
-    private static final int PH = 232;
+    private static final int PH = 246;
     private static final int ROW_H = 20;
     private static final int BTN = 14;
 
@@ -31,6 +32,7 @@ public class SystemStatusScreen extends Screen {
 
     // Zonas clicables calculadas en cada render: {x, y, w, h, atributo}
     private final java.util.List<int[]> buttons = new java.util.ArrayList<>();
+    private int[] skillsButton;
 
     public SystemStatusScreen() {
         super(Component.translatable("screen.heavenhell.status.title"));
@@ -60,15 +62,34 @@ public class SystemStatusScreen extends Screen {
 
         UiUtil.drawPanel(g, x, y, pw, PH, theme, fade, 0.6F + 0.4F * (float) Math.sin(now / 500.0D), true);
         buttons.clear();
+        skillsButton = null;
 
         if (showText) {
             Component header = Component.translatable("screen.heavenhell.status.title").withStyle(Style.EMPTY.withBold(true));
             g.drawCenteredString(font, header, cx, y + 16, UiUtil.withAlpha(theme.title(), fade));
             UiUtil.drawDivider(g, cx, y + 29, pw / 2 - 20, UiUtil.withAlpha(theme.border(), fade));
 
+            // Botón que abre las habilidades (o la elección de clase si todavía falta).
+            Component skillsLabel = ClientPlayerData.getSystemClass() == SystemClass.NONE
+                    ? Component.translatable("screen.heavenhell.status.choose_class")
+                    : Component.translatable("screen.heavenhell.status.skills");
+            int sbw = font.width(skillsLabel) + 14;
+            int sbx = x + pw - 14 - sbw;
+            int sby = y + 36;
+            boolean sbHover = mouseX >= sbx && mouseX < sbx + sbw && mouseY >= sby && mouseY < sby + 14;
+            g.fill(sbx, sby, sbx + sbw, sby + 14, UiUtil.withAlpha(sbHover ? theme.buttonHover() : theme.buttonBg(), fade));
+            UiUtil.outline(g, sbx, sby, sbw, 14, UiUtil.withAlpha(sbHover ? theme.glow() : theme.border(), fade));
+            g.drawCenteredString(font, skillsLabel, sbx + sbw / 2, sby + 3,
+                    UiUtil.withAlpha(sbHover ? theme.buttonTextHover() : theme.buttonText(), fade));
+            skillsButton = new int[]{sbx, sby, sbw, 14};
+
             int textY = y + 38;
             textY = drawRow(g, theme, "screen.heavenhell.status.faction", faction.getDisplayName(), tx, textY, fade);
             textY = drawRow(g, theme, "screen.heavenhell.status.stage", stageName(ClientPlayerData.getStage()), tx, textY, fade);
+            Component className = ClientPlayerData.getSystemClass() == SystemClass.NONE
+                    ? Component.translatable("screen.heavenhell.status.no_class")
+                    : ClientPlayerData.getSystemClass().getDisplayName();
+            textY = drawRow(g, theme, "screen.heavenhell.status.class", className, tx, textY, fade);
             textY = drawRow(g, theme, "screen.heavenhell.status.level", Component.literal(String.valueOf(ClientPlayerData.getLevel())), tx, textY, fade);
 
             // Barra de XP
@@ -137,6 +158,16 @@ public class SystemStatusScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0 && skillsButton != null && mouseX >= skillsButton[0] && mouseX < skillsButton[0] + skillsButton[2]
+                && mouseY >= skillsButton[1] && mouseY < skillsButton[1] + skillsButton[3]) {
+            if (ClientPlayerData.getSystemClass() == SystemClass.NONE) {
+                onClose();
+                com.heavenhell.client.ClientHoloClass.toggle();
+            } else {
+                minecraft.setScreen(new SkillsScreen());
+            }
+            return true;
+        }
         if (button == 0) {
             for (int[] b : buttons) {
                 if (mouseX >= b[0] && mouseX < b[0] + b[2] && mouseY >= b[1] && mouseY < b[1] + b[3]) {

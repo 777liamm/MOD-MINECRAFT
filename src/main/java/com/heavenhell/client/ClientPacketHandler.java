@@ -5,6 +5,7 @@ import com.heavenhell.data.PlayerSystemData.AwakeningState;
 import com.heavenhell.network.packet.S2CLevelUpPacket;
 import com.heavenhell.network.packet.S2CNotificationPacket;
 import com.heavenhell.network.packet.S2CSequencePacket;
+import com.heavenhell.network.packet.S2CSkillStatePacket;
 import com.heavenhell.network.packet.S2CSyncDataPacket;
 import com.heavenhell.network.packet.S2CXpGainPacket;
 import net.minecraft.client.Minecraft;
@@ -18,6 +19,10 @@ public final class ClientPacketHandler {
 
     public static void handleSync(S2CSyncDataPacket msg) {
         ClientPlayerData.set(msg);
+    }
+
+    public static void handleSkillState(S2CSkillStatePacket msg) {
+        ClientSkillState.apply(msg);
     }
 
     public static void handleXpGain(S2CXpGainPacket msg) {

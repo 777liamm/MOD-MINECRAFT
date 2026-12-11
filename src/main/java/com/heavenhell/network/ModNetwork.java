@@ -1,7 +1,11 @@
 package com.heavenhell.network;
 
 import com.heavenhell.HeavenHellMod;
+import com.heavenhell.network.packet.C2SCastSkillPacket;
+import com.heavenhell.network.packet.C2SChooseClassPacket;
 import com.heavenhell.network.packet.C2SChoosePathPacket;
+import com.heavenhell.network.packet.C2SEquipSkillPacket;
+import com.heavenhell.network.packet.S2CSkillStatePacket;
 import com.heavenhell.network.packet.C2SSpendPointPacket;
 import com.heavenhell.network.packet.S2CLevelUpPacket;
 import com.heavenhell.network.packet.S2CXpGainPacket;
@@ -20,7 +24,7 @@ import java.util.Optional;
 
 public final class ModNetwork {
 
-    private static final String PROTOCOL_VERSION = "2";
+    private static final String PROTOCOL_VERSION = "3";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(HeavenHellMod.MODID, "main"),
@@ -66,6 +70,22 @@ public final class ModNetwork {
         CHANNEL.registerMessage(nextId++, C2SChoosePathPacket.class,
                 C2SChoosePathPacket::encode, C2SChoosePathPacket::decode, C2SChoosePathPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
+
+        CHANNEL.registerMessage(nextId++, C2SChooseClassPacket.class,
+                C2SChooseClassPacket::encode, C2SChooseClassPacket::decode, C2SChooseClassPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+
+        CHANNEL.registerMessage(nextId++, C2SCastSkillPacket.class,
+                C2SCastSkillPacket::encode, C2SCastSkillPacket::decode, C2SCastSkillPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+
+        CHANNEL.registerMessage(nextId++, C2SEquipSkillPacket.class,
+                C2SEquipSkillPacket::encode, C2SEquipSkillPacket::decode, C2SEquipSkillPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+
+        CHANNEL.registerMessage(nextId++, S2CSkillStatePacket.class,
+                S2CSkillStatePacket::encode, S2CSkillStatePacket::decode, S2CSkillStatePacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     public static void sendTo(ServerPlayer player, Object message) {

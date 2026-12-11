@@ -5,7 +5,10 @@ import com.heavenhell.awakening.AwakeningManager;
 import com.heavenhell.data.ModCapabilities;
 import com.heavenhell.data.PlayerSystemData;
 import com.heavenhell.faction.Faction;
+import com.heavenhell.classes.ClassManager;
+import com.heavenhell.classes.SystemClass;
 import com.heavenhell.progression.Progression;
+import com.heavenhell.skill.Skills;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -33,6 +36,8 @@ import net.minecraftforge.fml.common.Mod;
  *   /heavenhell level <jugador> <nivel>      fija el nivel
  *   /heavenhell points <jugador> <cantidad>  da puntos de atributo
  *   /heavenhell respec <jugador>             devuelve los puntos gastados
+ *   /heavenhell setclass <jugador> <clase>   fija la clase (debe ser de su facción)
+ *   /heavenhell resetclass <jugador>         quita la clase para poder elegir otra
  *
  * Alias: /hh
  */
@@ -87,6 +92,17 @@ public final class HHCommands {
                         .then(Commands.literal("respec")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> respec(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
+                        .then(Commands.literal("setclass")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("class", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                                .suggests((ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                                        java.util.Arrays.stream(SystemClass.values())
+                                                                .filter(c -> c != SystemClass.NONE).map(SystemClass::getId), builder))
+                                                .executes(ctx -> setClass(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
+                                                        com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "class"))))))
+                        .then(Commands.literal("resetclass")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> resetClass(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("give_key")
                                 .executes(ctx -> giveKey(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.player())
@@ -119,7 +135,7 @@ public final class HHCommands {
         Component phase = Component.literal(AwakeningManager.getPhase(source.getServer()).name());
         source.sendSuccess(() -> Component.translatable("command.heavenhell.status",
                 target.getDisplayName(), phase, data.getState().name(), data.getFaction().getDisplayName(), data.getStage(),
-                data.getLevel(), data.getXp(), data.getPoints()), false);
+                data.getLevel(), data.getXp(), data.getPoints(), data.getSystemClass().getDisplayName()), false);
         return 1;
     }
 
@@ -187,6 +203,38 @@ public final class HHCommands {
         }
         Progression.respec(target);
         source.sendSuccess(() -> Component.translatable("command.heavenhell.respec", target.getDisplayName()), true);
+        return 1;
+    }
+
+    private static int setClass(CommandSourceStack source, ServerPlayer target, String id) {
+        SystemClass chosen = SystemClass.byId(id);
+        PlayerSystemData data = ModCapabilities.get(target);
+        if (chosen == SystemClass.NONE) {
+            source.sendFailure(Component.translatable("command.heavenhell.class.unknown", id));
+            return 0;
+        }
+        if (!requireChosen(source, target)) {
+            return 0;
+        }
+        if (chosen.getFaction() != data.getFaction()) {
+            source.sendFailure(Component.translatable("command.heavenhell.class.wrong_faction", target.getDisplayName(), chosen.getDisplayName()));
+            return 0;
+        }
+        if (!Skills.isImplemented(chosen)) {
+            source.sendFailure(Component.translatable("command.heavenhell.class.not_ready", chosen.getDisplayName()));
+            return 0;
+        }
+        ClassManager.apply(target, data, chosen);
+        source.sendSuccess(() -> Component.translatable("command.heavenhell.class.set", target.getDisplayName(), chosen.getDisplayName()), true);
+        return 1;
+    }
+
+    private static int resetClass(CommandSourceStack source, ServerPlayer target) {
+        if (!requireChosen(source, target)) {
+            return 0;
+        }
+        ClassManager.clear(target);
+        source.sendSuccess(() -> Component.translatable("command.heavenhell.class.reset", target.getDisplayName()), true);
         return 1;
     }
 

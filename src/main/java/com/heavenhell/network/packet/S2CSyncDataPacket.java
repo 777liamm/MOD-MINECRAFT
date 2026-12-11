@@ -1,5 +1,6 @@
 package com.heavenhell.network.packet;
 
+import com.heavenhell.classes.SystemClass;
 import com.heavenhell.client.ClientPacketHandler;
 import com.heavenhell.data.PlayerSystemData;
 import com.heavenhell.data.PlayerSystemData.AwakeningState;
@@ -22,13 +23,16 @@ public class S2CSyncDataPacket {
     public final int xp;
     public final int points;
     public final int[] attributes;
+    public final SystemClass systemClass;
+    public final String[] equipped;
 
     public S2CSyncDataPacket(PlayerSystemData data) {
         this(data.getState(), data.getFaction(), data.getStage(), data.getLevel(), data.getXp(), data.getPoints(),
-                data.getAttributesCopy());
+                data.getAttributesCopy(), data.getSystemClass(), data.getEquippedCopy());
     }
 
-    private S2CSyncDataPacket(AwakeningState state, Faction faction, int stage, int level, int xp, int points, int[] attributes) {
+    private S2CSyncDataPacket(AwakeningState state, Faction faction, int stage, int level, int xp, int points, int[] attributes,
+                                SystemClass systemClass, String[] equipped) {
         this.state = state;
         this.faction = faction;
         this.stage = stage;
@@ -36,6 +40,8 @@ public class S2CSyncDataPacket {
         this.xp = xp;
         this.points = points;
         this.attributes = attributes;
+        this.systemClass = systemClass;
+        this.equipped = equipped;
     }
 
     public void encode(FriendlyByteBuf buf) {
@@ -47,6 +53,10 @@ public class S2CSyncDataPacket {
         buf.writeVarInt(points);
         for (int value : attributes) {
             buf.writeVarInt(value);
+        }
+        buf.writeEnum(systemClass);
+        for (String id : equipped) {
+            buf.writeUtf(id, 64);
         }
     }
 
@@ -61,7 +71,12 @@ public class S2CSyncDataPacket {
         for (int i = 0; i < attributes.length; i++) {
             attributes[i] = buf.readVarInt();
         }
-        return new S2CSyncDataPacket(state, faction, stage, level, xp, points, attributes);
+        SystemClass systemClass = buf.readEnum(SystemClass.class);
+        String[] equipped = new String[PlayerSystemData.SKILL_SLOTS];
+        for (int i = 0; i < equipped.length; i++) {
+            equipped[i] = buf.readUtf(64);
+        }
+        return new S2CSyncDataPacket(state, faction, stage, level, xp, points, attributes, systemClass, equipped);
     }
 
     public static void handle(S2CSyncDataPacket msg, Supplier<NetworkEvent.Context> ctx) {

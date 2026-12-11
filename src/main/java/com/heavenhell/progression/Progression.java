@@ -8,6 +8,7 @@ import com.heavenhell.faction.Faction;
 import com.heavenhell.awakening.AwakeningManager;
 import com.heavenhell.network.ModNetwork;
 import com.heavenhell.network.NotificationStyle;
+import com.heavenhell.skill.SkillManager;
 import com.heavenhell.network.packet.S2CLevelUpPacket;
 import com.heavenhell.network.packet.S2CNotificationPacket;
 import com.heavenhell.network.packet.S2CXpGainPacket;
@@ -152,6 +153,7 @@ public final class Progression {
         int amount = (int) Math.max(1L, Math.round(baseAmount * HHConfig.COMMON.xpMultiplier.get() * (1.0D + spirit / 100.0D)));
 
         data.setXp(data.getXp() + amount);
+        int oldLevel = data.getLevel();
         int gained = 0;
         while (data.getLevel() < maxLevel() && data.getXp() >= xpForLevel(data.getLevel())) {
             data.setXp(data.getXp() - xpForLevel(data.getLevel()));
@@ -166,6 +168,7 @@ public final class Progression {
         ModNetwork.sendTo(player, new S2CXpGainPacket(amount));
         if (gained > 0) {
             onLevelUp(player, data, gained);
+            SkillManager.onLevelChanged(player, oldLevel);
         }
         AwakeningManager.sync(player);
     }
@@ -176,6 +179,7 @@ public final class Progression {
         if (data.getState() != AwakeningState.CHOSEN) {
             return;
         }
+        int oldLevel = data.getLevel();
         int target = Math.max(1, Math.min(level, maxLevel()));
         int spent = 0;
         for (SystemAttribute attribute : SystemAttribute.values()) {
@@ -185,6 +189,7 @@ public final class Progression {
         data.setXp(0);
         data.setPoints(Math.max(0, INITIAL_POINTS + POINTS_PER_LEVEL * (target - 1) - spent));
         data.setStage(stageForLevel(target));
+        SkillManager.onLevelChanged(player, oldLevel);
         AwakeningManager.sync(player);
     }
 

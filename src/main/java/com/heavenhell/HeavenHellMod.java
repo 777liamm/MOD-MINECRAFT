@@ -4,6 +4,7 @@ import com.heavenhell.config.HHConfig;
 import com.heavenhell.data.ModCapabilities;
 import com.heavenhell.network.ModNetwork;
 import com.heavenhell.registry.ModCreativeTabs;
+import com.heavenhell.registry.ModEntities;
 import com.heavenhell.registry.ModItems;
 import com.mojang.logging.LogUtils;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -23,6 +24,7 @@ public class HeavenHellMod {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
 
         ModItems.ITEMS.register(modBus);
+        ModEntities.ENTITIES.register(modBus);
         ModCreativeTabs.TABS.register(modBus);
 
         modBus.addListener(this::commonSetup);

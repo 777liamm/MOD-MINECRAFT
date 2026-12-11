@@ -1,5 +1,6 @@
 package com.heavenhell.data;
 
+import com.heavenhell.classes.SystemClass;
 import com.heavenhell.faction.Faction;
 import com.heavenhell.progression.Progression;
 import com.heavenhell.progression.SystemAttribute;
@@ -20,7 +21,8 @@ public class PlayerSystemData {
         CHOSEN
     }
 
-    private static final int DATA_VERSION = 2;
+    private static final int DATA_VERSION = 3;
+    public static final int SKILL_SLOTS = 6;
 
     private AwakeningState state = AwakeningState.NONE;
     private Faction faction = Faction.NONE;
@@ -30,6 +32,38 @@ public class PlayerSystemData {
     private int xp = 0;
     private int points = 0;
     private final int[] attributes = new int[SystemAttribute.values().length];
+    private SystemClass systemClass = SystemClass.NONE;
+    private final String[] equipped = new String[SKILL_SLOTS];
+
+    public PlayerSystemData() {
+        java.util.Arrays.fill(equipped, "");
+    }
+
+    public SystemClass getSystemClass() {
+        return systemClass;
+    }
+
+    public void setSystemClass(SystemClass systemClass) {
+        this.systemClass = systemClass == null ? SystemClass.NONE : systemClass;
+    }
+
+    public String getEquipped(int slot) {
+        return slot >= 0 && slot < SKILL_SLOTS ? equipped[slot] : "";
+    }
+
+    public void setEquipped(int slot, String skillId) {
+        if (slot >= 0 && slot < SKILL_SLOTS) {
+            equipped[slot] = skillId == null ? "" : skillId;
+        }
+    }
+
+    public String[] getEquippedCopy() {
+        return equipped.clone();
+    }
+
+    public void clearEquipped() {
+        java.util.Arrays.fill(equipped, "");
+    }
 
     public AwakeningState getState() {
         return state;
@@ -112,6 +146,8 @@ public class PlayerSystemData {
         this.xp = other.xp;
         this.points = other.points;
         System.arraycopy(other.attributes, 0, this.attributes, 0, this.attributes.length);
+        this.systemClass = other.systemClass;
+        System.arraycopy(other.equipped, 0, this.equipped, 0, this.equipped.length);
     }
 
     public void reset() {
@@ -122,6 +158,8 @@ public class PlayerSystemData {
         this.xp = 0;
         this.points = 0;
         clearAttributes();
+        this.systemClass = SystemClass.NONE;
+        clearEquipped();
     }
 
     public CompoundTag save() {
@@ -134,6 +172,12 @@ public class PlayerSystemData {
         tag.putInt("Xp", xp);
         tag.putInt("Points", points);
         tag.putIntArray("Attributes", attributes);
+        tag.putString("Class", systemClass.getId());
+        net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+        for (String id : equipped) {
+            list.add(net.minecraft.nbt.StringTag.valueOf(id));
+        }
+        tag.put("Equipped", list);
         return tag;
     }
 
@@ -150,6 +194,13 @@ public class PlayerSystemData {
             attributes[i] = Math.max(0, Math.min(Progression.MAX_ATTRIBUTE, saved[i]));
         }
 
+        this.systemClass = SystemClass.byId(tag.getString("Class"));
+        clearEquipped();
+        net.minecraft.nbt.ListTag list = tag.getList("Equipped", net.minecraft.nbt.Tag.TAG_STRING);
+        for (int i = 0; i < Math.min(list.size(), SKILL_SLOTS); i++) {
+            equipped[i] = list.getString(i);
+        }
+
         // Coherencia: sin elección completada no puede haber facción ni etapa.
         if (this.state != AwakeningState.CHOSEN || this.faction == Faction.NONE) {
             if (this.state == AwakeningState.CHOSEN) {
@@ -161,6 +212,11 @@ public class PlayerSystemData {
             this.xp = 0;
             this.points = 0;
             clearAttributes();
+            this.systemClass = SystemClass.NONE;
+            clearEquipped();
+        } else if (this.systemClass != SystemClass.NONE && this.systemClass.getFaction() != this.faction) {
+            this.systemClass = SystemClass.NONE;
+            clearEquipped();
         } else if (this.level < 1) {
             // Partida de una versión anterior (sin niveles): empieza la progresión ahora.
             startProgression();

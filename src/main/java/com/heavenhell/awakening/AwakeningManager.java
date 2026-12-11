@@ -379,6 +379,8 @@ public final class AwakeningManager {
         data.setFaction(faction);
         data.setState(AwakeningState.CHOSEN);
         data.startProgression();
+        data.setSystemClass(com.heavenhell.classes.SystemClass.NONE);
+        data.clearEquipped();
         OPEN_DELAYS.remove(player.getUUID());
         sync(player);
 
@@ -453,6 +455,8 @@ public final class AwakeningManager {
         data.setFaction(faction);
         data.setState(AwakeningState.CHOSEN);
         data.startProgression();
+        data.setSystemClass(com.heavenhell.classes.SystemClass.NONE);
+        data.clearEquipped();
         OPEN_DELAYS.remove(player.getUUID());
         sync(player);
     }
@@ -477,6 +481,7 @@ public final class AwakeningManager {
         PlayerSystemData data = ModCapabilities.get(player);
         Progression.applyAttributes(player);
         ModNetwork.sendTo(player, new S2CSyncDataPacket(data));
+        com.heavenhell.skill.SkillManager.sendState(player);
     }
 
     private static void notifyAll(MinecraftServer server, int style, String titleKey, String bodyKey) {

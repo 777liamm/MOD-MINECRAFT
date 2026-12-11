@@ -2,6 +2,7 @@ package com.heavenhell.client.gui;
 
 import com.heavenhell.client.ClientAwakeningState;
 import com.heavenhell.client.ClientHoloChoice;
+import com.heavenhell.client.ClientHoloClass;
 import com.heavenhell.client.SystemHud;
 import com.heavenhell.config.HHConfig;
 import net.minecraft.Util;
@@ -35,7 +36,11 @@ public class SystemOverlay implements IGuiOverlay {
         if (HHConfig.CLIENT.hudEnabled.get()) {
             SystemHud.render(graphics, screenWidth, screenHeight);
         }
+        if (HHConfig.CLIENT.hudEnabled.get() && !ClientAwakeningState.isCinematic()) {
+            SkillBarHud.render(graphics, screenWidth, screenHeight);
+        }
         ClientHoloChoice.render(graphics, screenWidth, screenHeight, partialTick);
+        ClientHoloClass.render(graphics, screenWidth, screenHeight, partialTick);
         SystemNotifications.render(graphics, screenWidth);
     }
 

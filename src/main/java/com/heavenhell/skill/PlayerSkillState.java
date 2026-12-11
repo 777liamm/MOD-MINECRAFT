@@ -1,0 +1,31 @@
+package com.heavenhell.skill;
+
+/** Estado transitorio (no se guarda) de las habilidades de un jugador: maná, enfriamientos y efectos activos. */
+public final class PlayerSkillState {
+
+    public double mana = -1.0D;
+    public final long[] cooldownEnd = new long[SkillManager.SLOTS];
+    public long globalCooldownEnd;
+
+    // Caballero oscuro
+    public int auraStacks;
+    public long auraExpire;
+    public long edgeUntil;
+
+    // Caballero divino
+    public int momentum;
+    public long momentumExpire;
+    public long counterUntil;
+
+    // Último valor enviado al cliente (para no repetir paquetes).
+    public int sentMana = -1;
+    public int sentStacks = -1;
+
+    /** Cargas visibles del pasivo de la clase (0..5). */
+    public int visibleStacks(long now, boolean darkKnight) {
+        if (darkKnight) {
+            return auraExpire >= now ? auraStacks : 0;
+        }
+        return momentumExpire >= now ? momentum : 0;
+    }
+}

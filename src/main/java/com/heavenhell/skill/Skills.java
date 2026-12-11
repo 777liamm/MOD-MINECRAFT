@@ -1,0 +1,44 @@
+package com.heavenhell.skill;
+
+import com.heavenhell.classes.SystemClass;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Registro de todas las habilidades, en el orden en que se muestran dentro de cada clase. */
+public final class Skills {
+
+    private static final Map<String, Skill> BY_ID = new LinkedHashMap<>();
+
+    static {
+        KnightSkills.register();
+    }
+
+    private Skills() {
+    }
+
+    static void add(Skill skill) {
+        BY_ID.put(skill.getId(), skill);
+    }
+
+    public static Skill get(String id) {
+        return id == null ? null : BY_ID.get(id);
+    }
+
+    public static List<Skill> forClass(SystemClass systemClass) {
+        List<Skill> list = new ArrayList<>();
+        for (Skill skill : BY_ID.values()) {
+            if (skill.getSystemClass() == systemClass) {
+                list.add(skill);
+            }
+        }
+        return list;
+    }
+
+    /** Una clase solo se puede elegir si ya tiene habilidades programadas. */
+    public static boolean isImplemented(SystemClass systemClass) {
+        return !forClass(systemClass).isEmpty();
+    }
+}
