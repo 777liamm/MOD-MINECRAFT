@@ -19,10 +19,10 @@ import net.minecraft.util.Mth;
 /** Ventana del Sistema en la esquina inferior derecha: barra de maná, cargas del pasivo y los 6 espacios de habilidad. */
 public final class SkillBarHud {
 
-    private static final int SLOT = 22;
-    private static final int GAP = 2;
-    private static final int PAD = 8;
-    private static final int PANEL_H = 56;
+    private static final int SLOT = 20;
+    private static final int GAP = 3;
+    private static final int[] PREV_COOLDOWN = new int[SkillManager.SLOTS];
+    private static final long[] READY_FLASH = new long[SkillManager.SLOTS];
 
     private SkillBarHud() {
     }
@@ -46,72 +46,82 @@ public final class SkillBarHud {
         Minecraft mc = Minecraft.getInstance();
         Font font = mc.font;
         SystemTheme theme = SystemTheme.forFaction(ClientPlayerData.getFaction());
+        long now = net.minecraft.Util.getMillis();
         int slots = SkillManager.SLOTS;
-        int panelW = slots * SLOT + (slots - 1) * GAP + PAD * 2;
-        int x = width - panelW - 10;
-        int y = height - PANEL_H - 8;
 
-        UiUtil.drawPanel(g, x, y, panelW, PANEL_H, theme, 0.80F, 0.35F);
+        int rowW = slots * SLOT + (slots - 1) * GAP;
+        int x0 = SystemHud.orbCenterX(width) - SystemHud.ORB_R - 14 - rowW;
+        int y0 = SystemHud.orbCenterY(height) + SystemHud.ORB_R - SLOT - 8;
 
-        // Barra de maná
-        float mana = ClientSkillState.getMana();
-        float max = ClientSkillState.getMaxMana();
-        float frac = Mth.clamp(mana / max, 0.0F, 1.0F);
-        int bx = x + PAD;
-        int by = y + 7;
-        int bw = panelW - PAD * 2;
-        g.fill(bx, by, bx + bw, by + 10, 0xCC0A0A12);
-        g.fill(bx, by, bx + Math.round(bw * frac), by + 10, 0xFF000000 | manaColor(theme));
-        UiUtil.outline(g, bx, by, bw, 10, UiUtil.withAlpha(theme.border(), 0.9F));
-        Component label = Component.translatable("hud.heavenhell.mana", (int) mana, (int) max);
-        g.drawString(font, label, bx + (bw - font.width(label)) / 2, by + 1, 0xFFFFFFFF, true);
-
-        // Cargas del pasivo
+        // Cargas del pasivo: rombos pequeños sobre la fila, sin recuadro.
         int stacks = ClientSkillState.getStacks();
-        for (int i = 0; i < 5; i++) {
-            int px = bx + i * 7;
-            int py = y + 20;
-            g.fill(px, py, px + 5, py + 4, i < stacks ? (0xFF000000 | theme.border()) : 0x88000000);
-            UiUtil.outline(g, px, py, 5, 4, UiUtil.withAlpha(theme.border(), 0.6F));
-        }
-
-        // Espacios
-        int sy = y + 28;
-        for (int i = 0; i < slots; i++) {
-            int sx = x + PAD + i * (SLOT + GAP);
-            drawSlot(g, font, theme, i, sx, sy);
-        }
-    }
-
-    private static int manaColor(SystemTheme theme) {
-        return theme.kind() == SystemTheme.Kind.DARK ? 0x7A2CE0 : 0x3C8CFF;
-    }
-
-    private static void drawSlot(GuiGraphics g, Font font, SystemTheme theme, int slot, int x, int y) {
-        g.fill(x, y, x + SLOT, y + SLOT, 0xB0000000);
-        UiUtil.outline(g, x, y, SLOT, SLOT, UiUtil.withAlpha(theme.border(), 0.85F));
-
-        Skill skill = Skills.get(ClientPlayerData.getEquipped(slot));
-        if (skill != null) {
-            blitIcon(g, skill.getId(), x + 3, y + 3, 16, 1.0F);
-            int remaining = ClientSkillState.getCooldown(slot);
-            if (remaining > 0 && skill.getCooldownTicks() > 0) {
-                float frac = Mth.clamp(remaining / (float) skill.getCooldownTicks(), 0.0F, 1.0F);
-                int h = Math.round((SLOT - 2) * frac);
-                g.fill(x + 1, y + 1, x + SLOT - 1, y + 1 + h, 0xB0000000);
-                String text = remaining >= 20 ? String.valueOf((remaining + 19) / 20) : String.format(java.util.Locale.ROOT, "%.1f", remaining / 20.0F);
-                g.drawCenteredString(font, text, x + SLOT / 2, y + SLOT / 2 - 4, 0xFFFFFFFF);
-            } else if (ClientSkillState.getMana() < skill.getManaCost()) {
-                g.fill(x + 1, y + 1, x + SLOT - 1, y + SLOT - 1, 0x80101040);
+        if (stacks > 0) {
+            for (int i = 0; i < 5; i++) {
+                int px = x0 + i * 6;
+                int py = y0 - 7;
+                int color = i < stacks ? (0xFF000000 | theme.glow()) : 0x55FFFFFF;
+                g.fill(px + 1, py, px + 2, py + 1, color);
+                g.fill(px, py + 1, px + 3, py + 2, color);
+                g.fill(px + 1, py + 2, px + 2, py + 3, color);
             }
         }
 
-        // Tecla
+        for (int i = 0; i < slots; i++) {
+            int cd = ClientSkillState.getCooldown(i);
+            if (PREV_COOLDOWN[i] > 0 && cd <= 0 && ClientPlayerData.getEquipped(i) != null) {
+                READY_FLASH[i] = now;
+            }
+            PREV_COOLDOWN[i] = cd;
+            drawSlot(g, font, theme, i, x0 + i * (SLOT + GAP), y0, now);
+        }
+    }
+
+    private static void drawSlot(GuiGraphics g, Font font, SystemTheme theme, int slot, int x, int y, long now) {
+        Skill skill = Skills.get(ClientPlayerData.getEquipped(slot));
+        int remaining = ClientSkillState.getCooldown(slot);
+        boolean cooling = skill != null && remaining > 0 && skill.getCooldownTicks() > 0;
+        boolean noMana = skill != null && !cooling && ClientSkillState.getMana() < skill.getManaCost();
+
+        int border = skill == null ? 0x44FFFFFF
+                : cooling ? 0x66FFFFFF
+                : noMana ? 0xAA5070C0
+                : (0xFF000000 | theme.border());
+
+        // Marco con las esquinas cortadas (una "gema") en lugar de un cuadrado plano.
+        g.fill(x + 1, y, x + SLOT - 1, y + SLOT, 0x99000000);
+        g.fill(x, y + 1, x + SLOT, y + SLOT - 1, 0x99000000);
+        g.fill(x + 2, y, x + SLOT - 2, y + 1, border);
+        g.fill(x + 2, y + SLOT - 1, x + SLOT - 2, y + SLOT, border);
+        g.fill(x, y + 2, x + 1, y + SLOT - 2, border);
+        g.fill(x + SLOT - 1, y + 2, x + SLOT, y + SLOT - 2, border);
+        g.fill(x + 1, y + 1, x + 2, y + 2, border);
+        g.fill(x + SLOT - 2, y + 1, x + SLOT - 1, y + 2, border);
+        g.fill(x + 1, y + SLOT - 2, x + 2, y + SLOT - 1, border);
+        g.fill(x + SLOT - 2, y + SLOT - 2, x + SLOT - 1, y + SLOT - 1, border);
+
+        if (skill != null) {
+            blitIcon(g, skill.getId(), x + 2, y + 2, 16, cooling ? 0.45F : noMana ? 0.6F : 1.0F);
+            if (cooling) {
+                float frac = Mth.clamp(remaining / (float) skill.getCooldownTicks(), 0.0F, 1.0F);
+                int h = Math.round((SLOT - 2) * frac);
+                g.fill(x + 1, y + 1, x + SLOT - 1, y + 1 + h, 0x99000000);
+                String text = remaining >= 20 ? String.valueOf((remaining + 19) / 20)
+                        : String.format(java.util.Locale.ROOT, "%.1f", remaining / 20.0F);
+                g.drawCenteredString(font, text, x + SLOT / 2, y + SLOT / 2 - 4, 0xFFFFFFFF);
+            }
+        }
+
+        // Destello cuando la habilidad vuelve a estar lista.
+        float since = (now - READY_FLASH[slot]) / 320.0F;
+        if (since >= 0.0F && since < 1.0F) {
+            g.fill(x, y, x + SLOT, y + SLOT, UiUtil.withAlpha(0xFFFFFFFF, (1.0F - since) * 0.55F));
+        }
+
         Component key = ModKeybinds.SKILL_SLOTS[slot].getTranslatedKeyMessage();
         g.pose().pushPose();
-        g.pose().translate(x + 2, y + SLOT - 7, 0.0F);
+        g.pose().translate(x + SLOT / 2.0F - font.width(key) * 0.3F, y + SLOT + 2, 0.0F);
         g.pose().scale(0.6F, 0.6F, 1.0F);
-        g.drawString(font, key, 0, 0, 0xFFFFFFFF, true);
+        g.drawString(font, key, 0, 0, 0xB0FFFFFF, false);
         g.pose().popPose();
     }
 }
