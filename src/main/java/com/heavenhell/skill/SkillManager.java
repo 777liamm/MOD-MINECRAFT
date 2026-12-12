@@ -123,7 +123,11 @@ public final class SkillManager {
                             player.getX(), player.getY() + 1.9D, player.getZ(), 3, 0.2D, 0.1D, 0.2D, 0.01D);
                 }
             } else {
-                state.mana = Math.min(max, state.mana + (1.5D + max * 0.015D) / 20.0D);
+                double regen = (1.5D + max * 0.015D) / 20.0D;
+                if (data.getSystemClass() == SystemClass.SHADOW_MONARCH && SpellUtil.light(player) <= 7) {
+                    regen *= 1.5D;
+                }
+                state.mana = Math.min(max, state.mana + regen);
             }
         }
         long now = player.level().getGameTime();

@@ -5,6 +5,12 @@ public final class PlayerSkillState {
 
     /** La habilidad ya explicó por qué no se pudo usar (no mostrar el aviso genérico). */
     boolean customRefusal;
+    /** Santo: Penitencia acumulada (decae 1 por segundo) y cuándo se actualizó. Mago divino: último hechizo. */
+    float penance;
+    long penanceTime;
+    long lastSpell;
+    /** Santo: escudo de dolor activo hasta. */
+    long consecrateUntil;
     public double mana = -1.0D;
     public final long[] cooldownEnd = new long[SkillManager.SLOTS];
     public long globalCooldownEnd;

@@ -3,6 +3,7 @@ package com.heavenhell.registry;
 import com.heavenhell.HeavenHellMod;
 import com.heavenhell.entity.AuraSlashEntity;
 import com.heavenhell.entity.BloodLanceEntity;
+import com.heavenhell.entity.SpellBoltEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.registries.DeferredRegister;
@@ -33,6 +34,16 @@ public final class ModEntities {
                     .fireImmune()
                     .noSave()
                     .build("blood_lance"));
+
+    /** Proyectil de hechizo genérico (orbe abisal, talismán, lanza de luz, lanza celestial). */
+    public static final RegistryObject<EntityType<SpellBoltEntity>> SPELL_BOLT = ENTITIES.register("spell_bolt",
+            () -> EntityType.Builder.<SpellBoltEntity>of(SpellBoltEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 0.6F)
+                    .clientTrackingRange(10)
+                    .updateInterval(1)
+                    .fireImmune()
+                    .noSave()
+                    .build("spell_bolt"));
 
     private ModEntities() {
     }

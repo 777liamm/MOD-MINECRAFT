@@ -15,6 +15,8 @@ public final class Skills {
     static {
         KnightSkills.register();
         VampireSkills.register();
+        DarkSkills.register();
+        LightSkills.register();
     }
 
     private Skills() {

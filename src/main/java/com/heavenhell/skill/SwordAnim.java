@@ -23,7 +23,11 @@ public enum SwordAnim {
     CELESTIAL_BLADE,
     CAST_LANCE,
     BITE,
-    BLOOD_STEP;
+    BLOOD_STEP,
+    CAST_BOLT,
+    CAST_GROUND,
+    CAST_HOLD,
+    CAST_LEAP;
 
     public static SwordAnim byOrdinal(int ordinal) {
         SwordAnim[] all = values();

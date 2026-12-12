@@ -249,5 +249,66 @@ final class SwordAnimDefs {
                         k(14, 0, 0, 0)},
                 new Trail[] {},
                 new float[] {4.0F}, 0.7F));
+        // ---- Hechizos genéricos (sin espada) -----------------------------------------------------
+        // Proyectil: la mano sube, el hechizo se condensa (hasta el tick 10) y se empuja hacia adelante.
+        DEFS.put(SwordAnim.CAST_BOLT, new Def(20.0F,
+                new double[][] {
+                        k(0, 0, 0, 0, 0, 0, 0),
+                        k(5, -0.10, 0.28, 0.02, 20, 0, 12),
+                        k(9, -0.12, 0.32, 0.04, 26, 0, 14),
+                        k(11, -0.16, 0.24, -0.34, -16, 0, 8),
+                        k(20, 0, 0, 0, 0, 0, 0)},
+                new double[][] {
+                        k(0, 0, 0, 0),
+                        k(8, 0, -5, -0.04),
+                        k(11, 0, 12, 0.25),
+                        k(20, 0, 0, 0)},
+                new Trail[] {},
+                new float[] {10.0F}, 0.9F));
+
+        // Golpe al suelo: la mano cae sobre el piso y el hechizo surge del punto marcado (tick 8).
+        DEFS.put(SwordAnim.CAST_GROUND, new Def(22.0F,
+                new double[][] {
+                        k(0, 0, 0, 0, 0, 0, 0),
+                        k(5, -0.08, 0.34, 0.04, 28, 0, 10),
+                        k(8, -0.10, -0.18, -0.30, -48, 0, 6),
+                        k(22, 0, 0, 0, 0, 0, 0)},
+                new double[][] {
+                        k(0, 0, 0, 0),
+                        k(5, 0, -8, -0.04),
+                        k(8, 0, 24, 0.30),
+                        k(22, 0, 0, 0)},
+                new Trail[] {},
+                new float[] {8.0F}, 1.1F));
+
+        // Plegaria / bendición: la mano se eleva y se queda arriba mientras el hechizo se completa.
+        DEFS.put(SwordAnim.CAST_HOLD, new Def(24.0F,
+                new double[][] {
+                        k(0, 0, 0, 0, 0, 0, 0),
+                        k(6, -0.06, 0.40, 0.04, 20, 0, 8),
+                        k(16, -0.06, 0.44, 0.04, 22, 0, 8),
+                        k(24, 0, 0, 0, 0, 0, 0)},
+                new double[][] {
+                        k(0, 0, 0, 0),
+                        k(6, 0, -10, 0),
+                        k(16, 0, -10, 0),
+                        k(24, 0, 0, 0)},
+                new Trail[] {},
+                new float[] {12.0F}, 0.6F));
+
+        // Salto: el cuerpo se agacha y se lanza hacia adelante y arriba.
+        DEFS.put(SwordAnim.CAST_LEAP, new Def(18.0F,
+                new double[][] {
+                        k(0, 0, 0, 0, 0, 0, 0),
+                        k(3, 0.00, -0.10, 0.06, 14, 0, 0),
+                        k(6, 0.00, 0.12, -0.20, -26, 0, 0),
+                        k(18, 0, 0, 0, 0, 0, 0)},
+                new double[][] {
+                        k(0, 0, 0, 0),
+                        k(3, 0, 22, -0.1),
+                        k(6, 0, -14, 0.5),
+                        k(18, 0, 0, 0)},
+                new Trail[] {},
+                new float[] {5.0F}, 0.8F));
     }
 }

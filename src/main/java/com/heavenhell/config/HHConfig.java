@@ -39,6 +39,7 @@ public final class HHConfig {
         public final ForgeConfigSpec.BooleanValue changeWeather;
         public final ForgeConfigSpec.IntValue maxLevel;
         public final ForgeConfigSpec.DoubleValue xpMultiplier;
+        public final ForgeConfigSpec.DoubleValue soulLossOnDeath;
         public final ForgeConfigSpec.DoubleValue keyLootChance;
         public final ForgeConfigSpec.ConfigValue<List<? extends String>> keyLootTables;
 
@@ -82,6 +83,10 @@ public final class HHConfig {
             xpMultiplier = builder
                     .comment("Multiplicador de la experiencia del Sistema que se gana al matar enemigos y minar minerales.")
                     .defineInRange("xpMultiplier", 1.0D, 0.1D, 10.0D);
+
+            soulLossOnDeath = builder
+                    .comment("Fracción de las almas del Devoraalmas que se pierde al morir (0.20 = 20%). Configurable por servidor.")
+                    .defineInRange("soulLossOnDeath", 0.20D, 0.0D, 1.0D);
 
             changeWeather = builder
                     .comment("Si es true, durante el despertar se desata una tormenta eléctrica en el Overworld y luego despeja.")

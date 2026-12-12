@@ -56,11 +56,44 @@ public final class SkillEvents {
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         SkillManager.clearAll();
+        Marks.clear();
+    }
+
+    /** Devoraalmas: mata y guarda el alma; al morir pierde una parte. */
+    @SubscribeEvent
+    public static void onDeath(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
+        if (event.getEntity().level().isClientSide) {
+            return;
+        }
+        if (event.getEntity() instanceof ServerPlayer dead) {
+            PlayerSystemData d = ModCapabilities.get(dead);
+            if (SkillManager.isActive(d) && d.getSystemClass() == SystemClass.SOUL_DEVOURER) {
+                DarkSkills.onDeath(dead, d);
+            }
+        }
+        if (event.getSource().getEntity() instanceof ServerPlayer killer && killer != event.getEntity()) {
+            PlayerSystemData d = ModCapabilities.get(killer);
+            if (SkillManager.isActive(d) && d.getSystemClass() == SystemClass.SOUL_DEVOURER) {
+                DarkSkills.onKill(killer, d, event.getEntity());
+            }
+        }
+    }
+
+    /** Gracia de la Valquiria: no sufre daño por caídas. */
+    @SubscribeEvent
+    public static void onFall(net.minecraftforge.event.entity.living.LivingFallEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p) {
+            PlayerSystemData d = ModCapabilities.get(p);
+            if (SkillManager.isActive(d) && d.getSystemClass() == SystemClass.VALKYRIE) {
+                event.setDamageMultiplier(0.0F);
+            }
+        }
     }
 
     /** Pasivas: el aura del Caballero oscuro y el impulso sagrado del Caballero divino crecen con cada golpe. */
     @SubscribeEvent
     public static void onHurt(LivingHurtEvent event) {
+        SpellHooks.onAnyHurt(event);
         DamageSource source = event.getSource();
         if (!(source.getEntity() instanceof ServerPlayer player) || source.getDirectEntity() != player) {
             return;

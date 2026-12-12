@@ -34,6 +34,8 @@ public class PlayerSystemData {
     private final int[] attributes = new int[SystemAttribute.values().length];
     private SystemClass systemClass = SystemClass.NONE;
     private final String[] equipped = new String[SKILL_SLOTS];
+    /** Almas del Devoraalmas por grado: 0 bajo, 1 medio, 2 alto. */
+    private final int[] souls = new int[3];
 
     public PlayerSystemData() {
         java.util.Arrays.fill(equipped, "");
@@ -54,6 +56,16 @@ public class PlayerSystemData {
     public void setEquipped(int slot, String skillId) {
         if (slot >= 0 && slot < SKILL_SLOTS) {
             equipped[slot] = skillId == null ? "" : skillId;
+        }
+    }
+
+    public int getSouls(int grade) {
+        return grade >= 0 && grade < souls.length ? souls[grade] : 0;
+    }
+
+    public void setSouls(int grade, int amount) {
+        if (grade >= 0 && grade < souls.length) {
+            souls[grade] = Math.max(0, amount);
         }
     }
 
@@ -148,6 +160,7 @@ public class PlayerSystemData {
         System.arraycopy(other.attributes, 0, this.attributes, 0, this.attributes.length);
         this.systemClass = other.systemClass;
         System.arraycopy(other.equipped, 0, this.equipped, 0, this.equipped.length);
+        System.arraycopy(other.souls, 0, this.souls, 0, this.souls.length);
     }
 
     public void reset() {
@@ -160,6 +173,7 @@ public class PlayerSystemData {
         clearAttributes();
         this.systemClass = SystemClass.NONE;
         clearEquipped();
+        java.util.Arrays.fill(souls, 0);
     }
 
     public CompoundTag save() {
@@ -178,6 +192,7 @@ public class PlayerSystemData {
             list.add(net.minecraft.nbt.StringTag.valueOf(id));
         }
         tag.put("Equipped", list);
+        tag.putIntArray("Souls", souls);
         return tag;
     }
 
@@ -196,6 +211,10 @@ public class PlayerSystemData {
 
         this.systemClass = SystemClass.byId(tag.getString("Class"));
         clearEquipped();
+        int[] savedSouls = tag.getIntArray("Souls");
+        for (int i = 0; i < souls.length; i++) {
+            souls[i] = i < savedSouls.length ? Math.max(0, savedSouls[i]) : 0;
+        }
         net.minecraft.nbt.ListTag list = tag.getList("Equipped", net.minecraft.nbt.Tag.TAG_STRING);
         for (int i = 0; i < Math.min(list.size(), SKILL_SLOTS); i++) {
             equipped[i] = list.getString(i);
