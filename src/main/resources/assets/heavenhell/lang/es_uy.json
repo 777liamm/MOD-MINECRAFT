@@ -286,5 +286,11 @@
   "message.heavenhell.soul_taken": "Alma %s absorbida",
   "soul.heavenhell.grade.0": "baja",
   "soul.heavenhell.grade.1": "media",
-  "soul.heavenhell.grade.2": "alta"
+  "soul.heavenhell.grade.2": "alta",
+  "entity.heavenhell.rift_larva": "Larva de grieta",
+  "entity.heavenhell.rift_watcher": "Vigía errante",
+  "entity.heavenhell.stone_creeper": "Reptador de piedra",
+  "item.heavenhell.rift_larva_spawn_egg": "Huevo generador de Larva de grieta",
+  "item.heavenhell.rift_watcher_spawn_egg": "Huevo generador de Vigía errante",
+  "item.heavenhell.stone_creeper_spawn_egg": "Huevo generador de Reptador de piedra"
 }

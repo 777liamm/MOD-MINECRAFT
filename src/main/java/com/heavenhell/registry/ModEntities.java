@@ -4,6 +4,9 @@ import com.heavenhell.HeavenHellMod;
 import com.heavenhell.entity.AuraSlashEntity;
 import com.heavenhell.entity.BloodLanceEntity;
 import com.heavenhell.entity.SpellBoltEntity;
+import com.heavenhell.entity.mob.RiftLarvaEntity;
+import com.heavenhell.entity.mob.RiftWatcherEntity;
+import com.heavenhell.entity.mob.StoneCreeperEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.registries.DeferredRegister;
@@ -44,6 +47,25 @@ public final class ModEntities {
                     .fireImmune()
                     .noSave()
                     .build("spell_bolt"));
+
+    /** Criaturas de la grieta: mobs normales, hostiles a todos. */
+    public static final RegistryObject<EntityType<RiftLarvaEntity>> RIFT_LARVA = ENTITIES.register("rift_larva",
+            () -> EntityType.Builder.<RiftLarvaEntity>of(RiftLarvaEntity::new, MobCategory.MONSTER)
+                    .sized(0.6F, 0.5F)
+                    .clientTrackingRange(8)
+                    .build("rift_larva"));
+
+    public static final RegistryObject<EntityType<RiftWatcherEntity>> RIFT_WATCHER = ENTITIES.register("rift_watcher",
+            () -> EntityType.Builder.<RiftWatcherEntity>of(RiftWatcherEntity::new, MobCategory.MONSTER)
+                    .sized(0.7F, 1.0F)
+                    .clientTrackingRange(10)
+                    .build("rift_watcher"));
+
+    public static final RegistryObject<EntityType<StoneCreeperEntity>> STONE_CREEPER = ENTITIES.register("stone_creeper",
+            () -> EntityType.Builder.<StoneCreeperEntity>of(StoneCreeperEntity::new, MobCategory.MONSTER)
+                    .sized(1.0F, 0.9F)
+                    .clientTrackingRange(8)
+                    .build("stone_creeper"));
 
     private ModEntities() {
     }

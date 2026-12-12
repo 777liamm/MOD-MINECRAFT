@@ -17,7 +17,12 @@ public final class ModCreativeTabs {
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup." + HeavenHellMod.MODID))
                     .icon(() -> new ItemStack(ModItems.AWAKENING_KEY.get()))
-                    .displayItems((parameters, output) -> output.accept(ModItems.AWAKENING_KEY.get()))
+                    .displayItems((parameters, output) -> {
+                        output.accept(ModItems.AWAKENING_KEY.get());
+                        output.accept(ModItems.RIFT_LARVA_SPAWN_EGG.get());
+                        output.accept(ModItems.RIFT_WATCHER_SPAWN_EGG.get());
+                        output.accept(ModItems.STONE_CREEPER_SPAWN_EGG.get());
+                    })
                     .build());
 
     private ModCreativeTabs() {

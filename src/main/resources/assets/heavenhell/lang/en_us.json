@@ -286,5 +286,11 @@
   "message.heavenhell.soul_taken": "%s soul absorbed",
   "soul.heavenhell.grade.0": "low",
   "soul.heavenhell.grade.1": "mid",
-  "soul.heavenhell.grade.2": "high"
+  "soul.heavenhell.grade.2": "high",
+  "entity.heavenhell.rift_larva": "Rift Larva",
+  "entity.heavenhell.rift_watcher": "Rift Watcher",
+  "entity.heavenhell.stone_creeper": "Stone Creeper",
+  "item.heavenhell.rift_larva_spawn_egg": "Rift Larva Spawn Egg",
+  "item.heavenhell.rift_watcher_spawn_egg": "Rift Watcher Spawn Egg",
+  "item.heavenhell.stone_creeper_spawn_egg": "Stone Creeper Spawn Egg"
 }

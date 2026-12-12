@@ -2,7 +2,16 @@ package com.heavenhell.client;
 
 import com.heavenhell.HeavenHellMod;
 import com.heavenhell.client.gui.SystemOverlay;
+import com.heavenhell.client.model.ModModelLayers;
+import com.heavenhell.client.model.RiftLarvaModel;
+import com.heavenhell.client.model.RiftWatcherModel;
+import com.heavenhell.client.model.StoneCreeperModel;
 import com.heavenhell.client.render.AuraSlashRenderer;
+import com.heavenhell.client.render.RiftMobRenderer;
+import com.heavenhell.entity.mob.RiftLarvaEntity;
+import com.heavenhell.entity.mob.RiftWatcherEntity;
+import com.heavenhell.entity.mob.StoneCreeperEntity;
+import net.minecraft.resources.ResourceLocation;
 import com.heavenhell.registry.ModEntities;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
@@ -32,6 +41,23 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.AURA_SLASH.get(), AuraSlashRenderer::new);
         event.registerEntityRenderer(ModEntities.BLOOD_LANCE.get(), com.heavenhell.client.render.BloodLanceRenderer::new);
         event.registerEntityRenderer(ModEntities.SPELL_BOLT.get(), com.heavenhell.client.render.SpellBoltRenderer::new);
+        event.registerEntityRenderer(ModEntities.RIFT_LARVA.get(), ctx -> new RiftMobRenderer<RiftLarvaEntity, RiftLarvaModel>(
+                ctx, new RiftLarvaModel(ctx.bakeLayer(ModModelLayers.RIFT_LARVA)), 0.3F, tex("rift_larva"), tex("rift_larva_glow")));
+        event.registerEntityRenderer(ModEntities.RIFT_WATCHER.get(), ctx -> new RiftMobRenderer<RiftWatcherEntity, RiftWatcherModel>(
+                ctx, new RiftWatcherModel(ctx.bakeLayer(ModModelLayers.RIFT_WATCHER)), 0.3F, tex("rift_watcher"), tex("rift_watcher_glow")));
+        event.registerEntityRenderer(ModEntities.STONE_CREEPER.get(), ctx -> new RiftMobRenderer<StoneCreeperEntity, StoneCreeperModel>(
+                ctx, new StoneCreeperModel(ctx.bakeLayer(ModModelLayers.STONE_CREEPER)), 0.6F, tex("stone_creeper"), tex("stone_creeper_glow")));
+    }
+
+    private static ResourceLocation tex(String name) {
+        return new ResourceLocation(HeavenHellMod.MODID, "textures/entity/" + name + ".png");
+    }
+
+    @SubscribeEvent
+    public static void onRegisterLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(ModModelLayers.RIFT_LARVA, RiftLarvaModel::createBodyLayer);
+        event.registerLayerDefinition(ModModelLayers.RIFT_WATCHER, RiftWatcherModel::createBodyLayer);
+        event.registerLayerDefinition(ModModelLayers.STONE_CREEPER, StoneCreeperModel::createBodyLayer);
     }
 
     @SubscribeEvent
