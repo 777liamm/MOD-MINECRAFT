@@ -83,9 +83,9 @@ public final class SkillBarHud {
     }
 
     private static int mix(int a, int b, float t) {
-        int r = Mth.lerp(t, (a >> 16) & 255, (b >> 16) & 255) & 255;
-        int g = Mth.lerp(t, (a >> 8) & 255, (b >> 8) & 255) & 255;
-        int bl = Mth.lerp(t, a & 255, b & 255) & 255;
+        int r = Math.round(Mth.lerp(t, (a >> 16) & 255, (b >> 16) & 255)) & 255;
+        int g = Math.round(Mth.lerp(t, (a >> 8) & 255, (b >> 8) & 255)) & 255;
+        int bl = Math.round(Mth.lerp(t, a & 255, b & 255)) & 255;
         return 0xFF000000 | (r << 16) | (g << 8) | bl;
     }
 
