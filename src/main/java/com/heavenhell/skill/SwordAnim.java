@@ -20,7 +20,10 @@ public enum SwordAnim {
     RADIANT_COUNTER,
     COUNTER_STRIKE,
     FLASH_STRIKE,
-    CELESTIAL_BLADE;
+    CELESTIAL_BLADE,
+    CAST_LANCE,
+    BITE,
+    BLOOD_STEP;
 
     public static SwordAnim byOrdinal(int ordinal) {
         SwordAnim[] all = values();
@@ -31,5 +34,11 @@ public enum SwordAnim {
     public void play(ServerPlayer player) {
         ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
                 new S2CSkillAnimPacket(player.getId(), ordinal()));
+    }
+
+    /** Círculo de runas bajo el lanzador mientras dura la preparación del hechizo. */
+    public static void glyph(ServerPlayer player, SpellSchool school, int ticks) {
+        ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
+                new com.heavenhell.network.packet.S2CSpellFxPacket(player.getId(), school.ordinal(), ticks));
     }
 }

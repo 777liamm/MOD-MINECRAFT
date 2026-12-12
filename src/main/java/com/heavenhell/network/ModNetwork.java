@@ -92,6 +92,12 @@ public final class ModNetwork {
                 com.heavenhell.network.packet.S2CSkillAnimPacket::decode,
                 com.heavenhell.network.packet.S2CSkillAnimPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
+        CHANNEL.registerMessage(nextId++, com.heavenhell.network.packet.S2CSpellFxPacket.class,
+                com.heavenhell.network.packet.S2CSpellFxPacket::encode,
+                com.heavenhell.network.packet.S2CSpellFxPacket::decode,
+                com.heavenhell.network.packet.S2CSpellFxPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     public static void sendTo(ServerPlayer player, Object message) {

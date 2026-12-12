@@ -117,7 +117,14 @@ public final class SkillManager {
             state.mana = max;
         }
         if (player.isAlive()) {
-            state.mana = Math.min(max, state.mana + (1.5D + max * 0.015D) / 20.0D);
+            if (VampireSkills.sunBlocksRegen(player, data)) {
+                if (player.tickCount % 20 == 0) {
+                    player.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE,
+                            player.getX(), player.getY() + 1.9D, player.getZ(), 3, 0.2D, 0.1D, 0.2D, 0.01D);
+                }
+            } else {
+                state.mana = Math.min(max, state.mana + (1.5D + max * 0.015D) / 20.0D);
+            }
         }
         long now = player.level().getGameTime();
         KnightSkills.tick(player, data, state, now);
@@ -150,6 +157,12 @@ public final class SkillManager {
 
     // ------------------------------------------------------------------ lanzar
 
+    /** La habilidad no se pudo usar por un motivo propio: se avisa con ese motivo y no con el genérico. */
+    static void refuse(ServerPlayer player, PlayerSkillState state, String messageKey) {
+        state.customRefusal = true;
+        player.displayClientMessage(Component.translatable(messageKey), true);
+    }
+
     public static void cast(ServerPlayer player, int slot) {
         PlayerSystemData data = ModCapabilities.get(player);
         if (!isActive(data) || slot < 0 || slot >= SLOTS || !player.isAlive() || player.isSpectator()) {
@@ -172,8 +185,12 @@ public final class SkillManager {
             player.displayClientMessage(Component.translatable("message.heavenhell.no_mana"), true);
             return;
         }
+        state.customRefusal = false;
         if (!skill.getCaster().cast(player, data, state)) {
-            player.displayClientMessage(Component.translatable("message.heavenhell.cannot_cast"), true);
+            if (!state.customRefusal) {
+                player.displayClientMessage(Component.translatable("message.heavenhell.cannot_cast"), true);
+            }
+            state.customRefusal = false;
             return;
         }
         state.mana -= skill.getManaCost();

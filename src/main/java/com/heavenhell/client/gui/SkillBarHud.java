@@ -8,6 +8,7 @@ import com.heavenhell.client.ModKeybinds;
 import com.heavenhell.client.SystemHud;
 import com.heavenhell.skill.Skill;
 import com.heavenhell.skill.SkillManager;
+import com.heavenhell.skill.SpellSchool;
 import com.heavenhell.skill.Skills;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
@@ -60,7 +61,7 @@ public final class SkillBarHud {
             for (int i = 0; i < 5; i++) {
                 int px = x0 + i * 6;
                 int py = y0 - 7;
-                int color = i < stacks ? (0xFF000000 | theme.glow()) : 0x55FFFFFF;
+                int color = i < stacks ? rgb(SpellSchool.of(ClientPlayerData.getSystemClass()).light) : 0x55FFFFFF;
                 g.fill(px + 1, py, px + 2, py + 1, color);
                 g.fill(px, py + 1, px + 3, py + 2, color);
                 g.fill(px + 1, py + 2, px + 2, py + 3, color);
@@ -77,52 +78,85 @@ public final class SkillBarHud {
         }
     }
 
+    private static int rgb(int color) {
+        return 0xFF000000 | (color & 0xFFFFFF);
+    }
+
+    private static int mix(int a, int b, float t) {
+        int r = Mth.lerp(t, (a >> 16) & 255, (b >> 16) & 255) & 255;
+        int g = Mth.lerp(t, (a >> 8) & 255, (b >> 8) & 255) & 255;
+        int bl = Mth.lerp(t, a & 255, b & 255) & 255;
+        return 0xFF000000 | (r << 16) | (g << 8) | bl;
+    }
+
+    /** Espacio de habilidad con marco biselado y fondo de la escuela de magia de la clase (sin recuadro plano). */
     private static void drawSlot(GuiGraphics g, Font font, SystemTheme theme, int slot, int x, int y, long now) {
+        SpellSchool school = SpellSchool.of(ClientPlayerData.getSystemClass());
         Skill skill = Skills.get(ClientPlayerData.getEquipped(slot));
         int remaining = ClientSkillState.getCooldown(slot);
         boolean cooling = skill != null && remaining > 0 && skill.getCooldownTicks() > 0;
         boolean noMana = skill != null && !cooling && ClientSkillState.getMana() < skill.getManaCost();
+        boolean ready = skill != null && !cooling && !noMana;
 
-        int border = skill == null ? 0x44FFFFFF
-                : cooling ? 0x66FFFFFF
-                : noMana ? 0xAA5070C0
-                : (0xFF000000 | theme.border());
+        // Resplandor suave solo cuando la habilidad está lista.
+        if (ready) {
+            UiUtil.outline(g, x - 1, y - 1, SLOT + 2, SLOT + 2, UiUtil.withAlpha(rgb(school.rim), 0.30F));
+        }
+        // Marco: negro por fuera, bisel claro arriba/izquierda y oscuro abajo/derecha.
+        g.fill(x, y, x + SLOT, y + SLOT, 0xFF000000);
+        int lit = mix(school.rim, school.light, 0.35F);
+        int shade = mix(school.dark, 0xFF000000, 0.4F);
+        g.fill(x + 1, y + 1, x + SLOT - 1, y + 2, skill == null ? 0xFF3A3A44 : lit);
+        g.fill(x + 1, y + 1, x + 2, y + SLOT - 1, skill == null ? 0xFF3A3A44 : lit);
+        g.fill(x + 1, y + SLOT - 2, x + SLOT - 1, y + SLOT - 1, shade);
+        g.fill(x + SLOT - 2, y + 1, x + SLOT - 1, y + SLOT - 1, shade);
+        // Fondo con degradado de la escuela.
+        g.fillGradient(x + 2, y + 2, x + SLOT - 2, y + SLOT - 2, mix(school.dark, school.rim, 0.28F), rgb(school.dark));
+        // Remaches en las esquinas.
+        int rivet = rgb(school.rim);
+        g.fill(x + 1, y + 1, x + 2, y + 2, rivet);
+        g.fill(x + SLOT - 2, y + 1, x + SLOT - 1, y + 2, rivet);
+        g.fill(x + 1, y + SLOT - 2, x + 2, y + SLOT - 1, rivet);
+        g.fill(x + SLOT - 2, y + SLOT - 2, x + SLOT - 1, y + SLOT - 1, rivet);
 
-        // Marco con las esquinas cortadas (una "gema") en lugar de un cuadrado plano.
-        g.fill(x + 1, y, x + SLOT - 1, y + SLOT, 0x99000000);
-        g.fill(x, y + 1, x + SLOT, y + SLOT - 1, 0x99000000);
-        g.fill(x + 2, y, x + SLOT - 2, y + 1, border);
-        g.fill(x + 2, y + SLOT - 1, x + SLOT - 2, y + SLOT, border);
-        g.fill(x, y + 2, x + 1, y + SLOT - 2, border);
-        g.fill(x + SLOT - 1, y + 2, x + SLOT, y + SLOT - 2, border);
-        g.fill(x + 1, y + 1, x + 2, y + 2, border);
-        g.fill(x + SLOT - 2, y + 1, x + SLOT - 1, y + 2, border);
-        g.fill(x + 1, y + SLOT - 2, x + 2, y + SLOT - 1, border);
-        g.fill(x + SLOT - 2, y + SLOT - 2, x + SLOT - 1, y + SLOT - 1, border);
-
+        int ix = x + 2;
+        int iy = y + 2;
         if (skill != null) {
-            blitIcon(g, skill.getId(), x + 2, y + 2, 16, cooling ? 0.45F : noMana ? 0.6F : 1.0F);
+            blitIcon(g, skill.getId(), ix, iy, 16, cooling ? 0.5F : noMana ? 0.65F : 1.0F);
             if (cooling) {
                 float frac = Mth.clamp(remaining / (float) skill.getCooldownTicks(), 0.0F, 1.0F);
-                int h = Math.round((SLOT - 2) * frac);
-                g.fill(x + 1, y + 1, x + SLOT - 1, y + 1 + h, 0x99000000);
+                float elapsed = 1.0F - frac;
+                // Barrido en el sentido del reloj, empezando arriba: lo ya recuperado se aclara.
+                for (int py = 0; py < 16; py++) {
+                    for (int px = 0; px < 16; px++) {
+                        double angle = Math.atan2(px - 7.5D, -(py - 7.5D));
+                        if (angle < 0.0D) {
+                            angle += Math.PI * 2.0D;
+                        }
+                        if (angle / (Math.PI * 2.0D) >= elapsed) {
+                            g.fill(ix + px, iy + py, ix + px + 1, iy + py + 1, 0xB8000000);
+                        }
+                    }
+                }
                 String text = remaining >= 20 ? String.valueOf((remaining + 19) / 20)
                         : String.format(java.util.Locale.ROOT, "%.1f", remaining / 20.0F);
                 g.drawCenteredString(font, text, x + SLOT / 2, y + SLOT / 2 - 4, 0xFFFFFFFF);
+            } else if (noMana) {
+                g.fill(ix, iy, ix + 16, iy + 16, 0x70101020);
             }
         }
 
         // Destello cuando la habilidad vuelve a estar lista.
         float since = (now - READY_FLASH[slot]) / 320.0F;
         if (since >= 0.0F && since < 1.0F) {
-            g.fill(x, y, x + SLOT, y + SLOT, UiUtil.withAlpha(0xFFFFFFFF, (1.0F - since) * 0.55F));
+            g.fill(ix, iy, ix + 16, iy + 16, UiUtil.withAlpha(rgb(school.light), (1.0F - since) * 0.6F));
         }
 
         Component key = ModKeybinds.SKILL_SLOTS[slot].getTranslatedKeyMessage();
         g.pose().pushPose();
         g.pose().translate(x + SLOT / 2.0F - font.width(key) * 0.3F, y + SLOT + 2, 0.0F);
         g.pose().scale(0.6F, 0.6F, 1.0F);
-        g.drawString(font, key, 0, 0, 0xB0FFFFFF, false);
+        g.drawString(font, key, 0, 0, rgb(school.light), false);
         g.pose().popPose();
     }
 }

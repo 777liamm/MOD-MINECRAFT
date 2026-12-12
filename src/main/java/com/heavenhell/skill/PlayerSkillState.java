@@ -3,6 +3,8 @@ package com.heavenhell.skill;
 /** Estado transitorio (no se guarda) de las habilidades de un jugador: maná, enfriamientos y efectos activos. */
 public final class PlayerSkillState {
 
+    /** La habilidad ya explicó por qué no se pudo usar (no mostrar el aviso genérico). */
+    boolean customRefusal;
     public double mana = -1.0D;
     public final long[] cooldownEnd = new long[SkillManager.SLOTS];
     public long globalCooldownEnd;

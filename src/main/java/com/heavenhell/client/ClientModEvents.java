@@ -30,6 +30,7 @@ public final class ClientModEvents {
     @SubscribeEvent
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.AURA_SLASH.get(), AuraSlashRenderer::new);
+        event.registerEntityRenderer(ModEntities.BLOOD_LANCE.get(), com.heavenhell.client.render.BloodLanceRenderer::new);
     }
 
     @SubscribeEvent

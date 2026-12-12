@@ -82,11 +82,11 @@ final class KnightSkills {
     }
 
     /** Las habilidades de espada solo funcionan con una espada en la mano principal. */
-    private static boolean armed(ServerPlayer player) {
+    private static boolean armed(ServerPlayer player, PlayerSkillState state) {
         if (player.getMainHandItem().getItem() instanceof SwordItem) {
             return true;
         }
-        player.displayClientMessage(Component.translatable("message.heavenhell.need_sword"), true);
+        SkillManager.refuse(player, state, "message.heavenhell.need_sword");
         return false;
     }
 
@@ -129,7 +129,7 @@ final class KnightSkills {
     }
 
     private static boolean abyssSlash(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
-        if (!armed(player)) {
+        if (!armed(player, state)) {
             return false;
         }
         int stacks = consumeAura(state, now(player));
@@ -150,7 +150,7 @@ final class KnightSkills {
     }
 
     private static boolean slashFlurry(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
-        if (!armed(player)) {
+        if (!armed(player, state)) {
             return false;
         }
         float damage = (float) (2.0D + 0.45D * weapon(player));
@@ -175,7 +175,7 @@ final class KnightSkills {
     }
 
     private static boolean darkEdge(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
-        if (!armed(player)) {
+        if (!armed(player, state)) {
             return false;
         }
         SwordAnim.DARK_EDGE.play(player);
@@ -194,7 +194,7 @@ final class KnightSkills {
     }
 
     private static boolean abyssCleave(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
-        if (!armed(player)) {
+        if (!armed(player, state)) {
             return false;
         }
         int stacks = consumeAura(state, now(player));
@@ -227,7 +227,7 @@ final class KnightSkills {
     // ------------------------------------------------------------------ Caballero divino
 
     private static boolean lightStep(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
-        if (!armed(player)) {
+        if (!armed(player, state)) {
             return false;
         }
         ServerLevel level = player.serverLevel();
@@ -300,7 +300,7 @@ final class KnightSkills {
     }
 
     private static boolean lightWave(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
-        if (!armed(player)) {
+        if (!armed(player, state)) {
             return false;
         }
         float damage = (float) (2.0D + 0.7D * weapon(player));
@@ -320,7 +320,7 @@ final class KnightSkills {
     }
 
     private static boolean radiantCounter(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
-        if (!armed(player)) {
+        if (!armed(player, state)) {
             return false;
         }
         state.counterUntil = now(player) + 16L;
@@ -365,7 +365,7 @@ final class KnightSkills {
     }
 
     private static boolean flashCombo(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
-        if (!armed(player)) {
+        if (!armed(player, state)) {
             return false;
         }
         ServerLevel level = player.serverLevel();
@@ -425,7 +425,7 @@ final class KnightSkills {
     }
 
     private static boolean celestialBlade(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
-        if (!armed(player)) {
+        if (!armed(player, state)) {
             return false;
         }
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 21, 3, false, false, false));

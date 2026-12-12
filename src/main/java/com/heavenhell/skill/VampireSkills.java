@@ -1,0 +1,220 @@
+package com.heavenhell.skill;
+
+import com.heavenhell.classes.SystemClass;
+import com.heavenhell.data.PlayerSystemData;
+import com.heavenhell.entity.BloodLanceEntity;
+import com.heavenhell.skill.Skill.Kind;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
+
+import java.util.Comparator;
+import java.util.List;
+
+/**
+ * Vampiro: magia de sangre. Cada hechizo cuesta vida además de maná, el poder sube (poco) con la vida máxima,
+ * y el mordisco absorbe sobre todo maná. Debilidad: a pleno sol no recupera maná.
+ */
+final class VampireSkills {
+
+    private static final DustParticleOptions BLOOD = new DustParticleOptions(new Vector3f(0.62F, 0.05F, 0.10F), 1.2F);
+    private static final DustParticleOptions BLOOD_FINE = new DustParticleOptions(new Vector3f(0.78F, 0.10F, 0.16F), 0.7F);
+
+    private VampireSkills() {
+    }
+
+    static void register() {
+        Skills.add(new Skill("noble_blood", SystemClass.VAMPIRE, Kind.PASSIVE, 1, 0, 0, null));
+        Skills.add(new Skill("blood_lance", SystemClass.VAMPIRE, Kind.ACTIVE, 1, 25, 140, VampireSkills::bloodLance));
+        Skills.add(new Skill("vampiric_bite", SystemClass.VAMPIRE, Kind.ACTIVE, 1, 0, 160, VampireSkills::bite));
+        Skills.add(new Skill("blood_step", SystemClass.VAMPIRE, Kind.ACTIVE, 5, 15, 120, VampireSkills::bloodStep));
+    }
+
+    // ------------------------------------------------------------------ utilidades
+
+    /** Sangre noble: el poder mágico crece con la vida máxima, de forma moderada (tope +60%). */
+    private static float power(ServerPlayer player) {
+        double extra = Math.max(0.0D, player.getAttributeValue(Attributes.MAX_HEALTH) - 20.0D);
+        return (float) (1.0D + Math.min(0.6D, extra * 0.015D));
+    }
+
+    /** Magia de sangre: pagar con vida. Nunca te mata, te deja con al menos 1 corazón. */
+    private static boolean payBlood(ServerPlayer player, PlayerSkillState state, float hearts) {
+        float cost = hearts * 2.0F;
+        if (player.getHealth() <= cost + 2.0F) {
+            SkillManager.refuse(player, state, "message.heavenhell.too_weak");
+            return false;
+        }
+        player.setHealth(player.getHealth() - cost);
+        player.serverLevel().sendParticles(BLOOD, player.getX(), player.getY() + 1.2D, player.getZ(), 10, 0.25D, 0.35D, 0.25D, 0.05D);
+        return true;
+    }
+
+    private static void sound(ServerPlayer player, net.minecraft.sounds.SoundEvent event, float volume, float pitch) {
+        player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(), event, SoundSource.PLAYERS, volume, pitch);
+    }
+
+    private static boolean valid(ServerPlayer player) {
+        return player.isAlive() && !player.isRemoved();
+    }
+
+    /** Debilidad del vampiro: a pleno sol (día, cielo despejado sobre la cabeza, sin lluvia) no recupera maná. */
+    static boolean sunBlocksRegen(ServerPlayer player, PlayerSystemData data) {
+        if (data.getSystemClass() != SystemClass.VAMPIRE) {
+            return false;
+        }
+        ServerLevel level = player.serverLevel();
+        return level.dimensionType().hasSkyLight() && level.isDay() && !level.isRaining()
+                && level.canSeeSky(player.blockPosition().above());
+    }
+
+    // ------------------------------------------------------------------ Lanza de sangre
+
+    private static boolean bloodLance(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
+        if (!payBlood(player, state, 1.5F)) {
+            return false;
+        }
+        SwordAnim.CAST_LANCE.play(player);
+        SwordAnim.glyph(player, SpellSchool.BLOOD, 24);
+        sound(player, SoundEvents.HONEY_BLOCK_PLACE, 1.0F, 0.5F);
+        sound(player, SoundEvents.SOUL_ESCAPE, 0.6F, 0.5F);
+        BloodLanceEntity.create(player.level(), player, 7.0F * power(player));
+        return true;
+    }
+
+    // ------------------------------------------------------------------ Mordisco
+
+    private static boolean bite(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle();
+        AABB area = player.getBoundingBox().inflate(3.6D);
+        List<LivingEntity> candidates = player.level().getEntitiesOfClass(LivingEntity.class, area,
+                e -> e != player && e.isAlive() && !(e instanceof ArmorStand) && player.hasLineOfSight(e));
+        LivingEntity target = candidates.stream()
+                .filter(e -> {
+                    Vec3 to = e.getBoundingBox().getCenter().subtract(eye);
+                    return to.length() <= 3.4D && to.normalize().dot(look) > 0.65D;
+                })
+                .min(Comparator.comparingDouble(player::distanceToSqr))
+                .orElse(null);
+        if (target == null) {
+            SkillManager.refuse(player, state, "message.heavenhell.no_target");
+            return false;
+        }
+
+        SwordAnim.BITE.play(player);
+        sound(player, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 0.6F, 0.7F);
+        final LivingEntity victim = target;
+        SkillManager.schedule(4, () -> {
+            if (!valid(player) || !victim.isAlive() || player.distanceToSqr(victim) > 36.0D) {
+                return;
+            }
+            ServerLevel level = player.serverLevel();
+            Vec3 chest = victim.position().add(0.0D, victim.getBbHeight() * 0.7D, 0.0D);
+            victim.invulnerableTime = 0;
+            victim.hurt(player.damageSources().playerAttack(player), 3.0F * power(player));
+            level.sendParticles(ParticleTypes.CRIT, chest.x, chest.y, chest.z, 8, 0.2D, 0.2D, 0.2D, 0.2D);
+            level.sendParticles(BLOOD, chest.x, chest.y, chest.z, 14, 0.2D, 0.2D, 0.2D, 0.06D);
+            sound(player, SoundEvents.PLAYER_ATTACK_STRONG, 0.8F, 0.7F);
+            sound(player, SoundEvents.HONEY_DRINK, 1.0F, 0.6F);
+
+            // Absorbe maná: de otro jugador si lo tiene (se lo quita), y si no, una cantidad fija. Cura apenas.
+            PlayerSkillState mine = SkillManager.state(player);
+            double stolen = 12.0D;
+            if (victim instanceof ServerPlayer other) {
+                PlayerSkillState theirs = SkillManager.state(other);
+                double taken = Math.max(0.0D, Math.min(16.0D, theirs.mana));
+                theirs.mana -= taken;
+                stolen = taken;
+            }
+            mine.mana = Math.min(SkillManager.maxMana(data), Math.max(0.0D, mine.mana) + stolen);
+            player.heal(1.0F);
+
+            // La sangre fluye de la presa hacia el vampiro durante unos ticks.
+            for (int i = 0; i < 8; i++) {
+                final float t = (i + 1) / 8.0F;
+                SkillManager.schedule(1 + i, () -> {
+                    if (!valid(player)) {
+                        return;
+                    }
+                    Vec3 from = victim.position().add(0.0D, victim.getBbHeight() * 0.7D, 0.0D);
+                    Vec3 to = player.position().add(0.0D, 1.3D, 0.0D);
+                    Vec3 p = from.lerp(to, t);
+                    level.sendParticles(BLOOD_FINE, p.x, p.y, p.z, 3, 0.08D, 0.08D, 0.08D, 0.0D);
+                });
+            }
+        });
+        return true;
+    }
+
+    // ------------------------------------------------------------------ Paso de sangre
+
+    private static boolean bloodStep(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
+        ServerLevel level = player.serverLevel();
+        Vec3 dir = player.getLookAngle();
+        Vec3 eye = player.getEyePosition();
+        BlockHitResult hit = level.clip(new ClipContext(eye, eye.add(dir.scale(7.0D)), ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, player));
+        double distance = hit.getType() == HitResult.Type.MISS ? 7.0D : Math.max(0.0D, eye.distanceTo(hit.getLocation()) - 0.6D);
+        Vec3 destination = null;
+        for (double d = distance; d >= 1.5D; d -= 0.5D) {
+            Vec3 feet = eye.add(dir.scale(d)).subtract(0.0D, player.getEyeHeight(), 0.0D);
+            if (level.noCollision(player, player.getBoundingBox().move(feet.subtract(player.position())))) {
+                destination = feet;
+                break;
+            }
+        }
+        if (destination == null) {
+            return false;
+        }
+        if (!payBlood(player, state, 1.0F)) {
+            return false;
+        }
+
+        final Vec3 target = destination;
+        SwordAnim.BLOOD_STEP.play(player);
+        sound(player, SoundEvents.SLIME_SQUISH, 1.0F, 0.5F);
+        // El cuerpo se deshace en sangre que se arremolina hacia arriba...
+        for (int i = 0; i < 4; i++) {
+            final int step = i;
+            SkillManager.schedule(1 + i, () -> {
+                if (valid(player)) {
+                    level.sendParticles(BLOOD, player.getX(), player.getY() + 0.2D + step * 0.45D, player.getZ(),
+                            14, 0.28D, 0.1D, 0.28D, 0.03D);
+                }
+            });
+        }
+        // ...y se vuelve a formar en el destino.
+        SkillManager.schedule(5, () -> {
+            if (!valid(player)) {
+                return;
+            }
+            Vec3 from = player.position();
+            for (int i = 0; i <= 8; i++) {
+                Vec3 p = from.lerp(target, i / 8.0D).add(0.0D, 0.9D, 0.0D);
+                level.sendParticles(BLOOD_FINE, p.x, p.y, p.z, 3, 0.15D, 0.3D, 0.15D, 0.0D);
+            }
+            player.connection.teleport(target.x, target.y, target.z, player.getYRot(), player.getXRot());
+            player.fallDistance = 0.0F;
+            for (int i = 0; i < 4; i++) {
+                level.sendParticles(BLOOD, target.x, target.y + 1.8D - i * 0.5D, target.z, 12, 0.3D, 0.1D, 0.3D, 0.02D);
+            }
+            sound(player, SoundEvents.SLIME_BLOCK_PLACE, 1.0F, 0.6F);
+            sound(player, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.4F, 0.5F);
+        });
+        return true;
+    }
+}

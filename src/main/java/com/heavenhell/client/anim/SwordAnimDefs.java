@@ -204,5 +204,50 @@ final class SwordAnimDefs {
                         k(34, 0, 0, 0)},
                 new Trail[] {trail(18.0F, 21.0F, 90.0F, 0.0F, 180.0F, 2.4F, 1.0F, true, 1.25F)},
                 new float[] {19.0F}, 2.2F));
+        // ---- Vampiro (hechizos: sin espada) ---------------------------------------------------
+        // Lanza de sangre: la mano sube con la palma al frente mientras la lanza se forma, y empuja al soltarla (tick 16).
+        DEFS.put(SwordAnim.CAST_LANCE, new Def(28.0F,
+                new double[][] {
+                        k(0, 0, 0, 0, 0, 0, 0),
+                        k(6, -0.10, 0.30, 0.02, 22, 0, 12),
+                        k(15, -0.12, 0.36, 0.04, 30, 0, 16),
+                        k(18, -0.16, 0.26, -0.36, -18, 0, 8),
+                        k(28, 0, 0, 0, 0, 0, 0)},
+                new double[][] {
+                        k(0, 0, 0, 0),
+                        k(14, 0, -6, -0.05),
+                        k(18, 0, 14, 0.30),
+                        k(28, 0, 0, 0)},
+                new Trail[] {},
+                new float[] {16.0F}, 1.3F));
+
+        // Mordisco: el cuerpo se lanza hacia adelante y la cabeza cae sobre la presa (golpe en el tick 4).
+        DEFS.put(SwordAnim.BITE, new Def(16.0F,
+                new double[][] {
+                        k(0, 0, 0, 0, 0, 0, 0),
+                        k(3, 0.00, 0.10, 0.02, 10, 0, 0),
+                        k(5, 0.00, -0.08, -0.30, -20, 0, 0),
+                        k(16, 0, 0, 0, 0, 0, 0)},
+                new double[][] {
+                        k(0, 0, 0, 0),
+                        k(2, 0, -10, -0.10),
+                        k(5, 0, 34, 0.55),
+                        k(10, 0, 30, 0.50),
+                        k(16, 0, 0, 0)},
+                new Trail[] {},
+                new float[] {4.0F}, 0.9F));
+
+        // Paso de sangre: el cuerpo se encoge y se disuelve (tick 4).
+        DEFS.put(SwordAnim.BLOOD_STEP, new Def(14.0F,
+                new double[][] {
+                        k(0, 0, 0, 0, 0, 0, 0),
+                        k(4, 0.00, 0.14, 0.06, 14, 0, 6),
+                        k(14, 0, 0, 0, 0, 0, 0)},
+                new double[][] {
+                        k(0, 0, 0, 0),
+                        k(4, 18, -16, -0.05),
+                        k(14, 0, 0, 0)},
+                new Trail[] {},
+                new float[] {4.0F}, 0.7F));
     }
 }

@@ -2,6 +2,7 @@ package com.heavenhell.registry;
 
 import com.heavenhell.HeavenHellMod;
 import com.heavenhell.entity.AuraSlashEntity;
+import com.heavenhell.entity.BloodLanceEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.registries.DeferredRegister;
@@ -22,6 +23,16 @@ public final class ModEntities {
                     .fireImmune()
                     .noSave()
                     .build("aura_slash"));
+
+    /** Lanza de sangre: se forma delante del lanzador y luego sale disparada. */
+    public static final RegistryObject<EntityType<BloodLanceEntity>> BLOOD_LANCE = ENTITIES.register("blood_lance",
+            () -> EntityType.Builder.<BloodLanceEntity>of(BloodLanceEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 0.6F)
+                    .clientTrackingRange(10)
+                    .updateInterval(1)
+                    .fireImmune()
+                    .noSave()
+                    .build("blood_lance"));
 
     private ModEntities() {
     }
