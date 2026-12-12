@@ -82,7 +82,7 @@ public final class ClientEvents {
                     if (ClientHoloClass.needsClass()) {
                         ClientHoloClass.toggle();
                     } else {
-                        minecraft.setScreen(new SystemStatusScreen());
+                        minecraft.setScreen(new com.heavenhell.client.gui.SystemTreeScreen());
                     }
                 }
                 default -> minecraft.player.displayClientMessage(Component.translatable("message.heavenhell.not_recognized"), true);
