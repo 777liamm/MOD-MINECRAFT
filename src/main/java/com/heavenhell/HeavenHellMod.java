@@ -3,6 +3,7 @@ package com.heavenhell;
 import com.heavenhell.config.HHConfig;
 import com.heavenhell.data.ModCapabilities;
 import com.heavenhell.network.ModNetwork;
+import com.heavenhell.registry.ModBlocks;
 import com.heavenhell.registry.ModCreativeTabs;
 import com.heavenhell.registry.ModEntities;
 import com.heavenhell.registry.ModItems;
@@ -23,6 +24,7 @@ public class HeavenHellMod {
     public HeavenHellMod() {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
 
+        ModBlocks.BLOCKS.register(modBus);
         ModItems.ITEMS.register(modBus);
         ModEntities.ENTITIES.register(modBus);
         ModCreativeTabs.TABS.register(modBus);

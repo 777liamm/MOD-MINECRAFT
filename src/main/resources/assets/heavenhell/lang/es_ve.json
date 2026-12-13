@@ -366,5 +366,13 @@
   "title.heavenhell.final.divine_knight": "Arcángel de la Espada",
   "title.heavenhell.final.divine_mage": "Arcángel de la Luz",
   "title.heavenhell.final.saint": "Arcángel de la Gracia",
-  "title.heavenhell.final.valkyrie": "Arcángel de las Alas"
+  "title.heavenhell.final.valkyrie": "Arcángel de las Alas",
+  "block.heavenhell.system_forge": "Forja del Sistema",
+  "screen.heavenhell.forge.title": "[ FORJA DEL SISTEMA ]",
+  "screen.heavenhell.forge.empty": "No tenés equipo para mejorar.",
+  "screen.heavenhell.forge.ascend": "Subir de %s a %s",
+  "screen.heavenhell.forge.cost": "Materiales:",
+  "screen.heavenhell.forge.level": "El rango %s se activa con tu nivel (ver objeto).",
+  "screen.heavenhell.forge.button": "Ascender",
+  "screen.heavenhell.forge.hint": "Elegí un objeto y pagá los materiales. Rueda del mouse para desplazarte."
 }

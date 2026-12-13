@@ -366,5 +366,13 @@
   "title.heavenhell.final.divine_knight": "Archangel of the Sword",
   "title.heavenhell.final.divine_mage": "Archangel of Light",
   "title.heavenhell.final.saint": "Archangel of Grace",
-  "title.heavenhell.final.valkyrie": "Archangel of Wings"
+  "title.heavenhell.final.valkyrie": "Archangel of Wings",
+  "block.heavenhell.system_forge": "System Forge",
+  "screen.heavenhell.forge.title": "[ SYSTEM FORGE ]",
+  "screen.heavenhell.forge.empty": "You have no gear to upgrade.",
+  "screen.heavenhell.forge.ascend": "Upgrade %s to %s",
+  "screen.heavenhell.forge.cost": "Materials:",
+  "screen.heavenhell.forge.level": "Rank %s needs your level (see item).",
+  "screen.heavenhell.forge.button": "Ascend",
+  "screen.heavenhell.forge.hint": "Pick an item and pay the materials. Mouse wheel to scroll."
 }

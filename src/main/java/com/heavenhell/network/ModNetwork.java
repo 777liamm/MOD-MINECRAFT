@@ -99,6 +99,12 @@ public final class ModNetwork {
                 com.heavenhell.network.packet.S2CSpellFxPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
 
+        CHANNEL.registerMessage(nextId++, com.heavenhell.network.packet.C2SForgeAscendPacket.class,
+                com.heavenhell.network.packet.C2SForgeAscendPacket::encode,
+                com.heavenhell.network.packet.C2SForgeAscendPacket::decode,
+                com.heavenhell.network.packet.C2SForgeAscendPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+
         CHANNEL.registerMessage(nextId++, com.heavenhell.network.packet.S2CMissionPacket.class,
                 com.heavenhell.network.packet.S2CMissionPacket::encode,
                 com.heavenhell.network.packet.S2CMissionPacket::decode,

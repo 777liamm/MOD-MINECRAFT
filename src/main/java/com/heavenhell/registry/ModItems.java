@@ -50,6 +50,9 @@ public final class ModItems {
         }
     }
 
+    public static final RegistryObject<Item> SYSTEM_FORGE = ITEMS.register("system_forge",
+            () -> new net.minecraft.world.item.BlockItem(ModBlocks.SYSTEM_FORGE.get(), new Item.Properties().rarity(Rarity.UNCOMMON)));
+
     public static final RegistryObject<Item> ABYSS_FEATHER = ITEMS.register("abyss_feather",
             () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
     public static final RegistryObject<Item> ABADDON_HEART = ITEMS.register("abaddon_heart",
