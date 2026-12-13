@@ -61,6 +61,8 @@ public class AbaddonEntity extends Monster {
     public static final int A_CHARGE_WIND = 7;
     public static final int A_CHARGE = 8;
     public static final int A_STUN = 9;
+    public static final int A_PERCH = 10;
+    public static final int A_SWEEP = 11;
 
     private static final EntityDataAccessor<Integer> PHASE = SynchedEntityData.defineId(AbaddonEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(AbaddonEntity.class, EntityDataSerializers.INT);
@@ -87,6 +89,8 @@ public class AbaddonEntity extends Monster {
     private int cdMelee;
     private int cdSlam = 80;
     private int cdCharge = 140;
+    private int cdAirMelee = 30;
+    private int gap = 40;
 
     private static final class Pit {
         final Vec3 pos;
@@ -152,6 +156,9 @@ public class AbaddonEntity extends Monster {
     private void setAction(int action, int ticks) {
         this.entityData.set(ACTION, action);
         this.actionTicks = ticks;
+        if (action == A_NONE) {
+            this.gap = 22;
+        }
     }
 
     @Override
@@ -219,7 +226,7 @@ public class AbaddonEntity extends Monster {
         if (getPhaseId() == PH_INTRO) {
             return false;
         }
-        if (getAction() == A_STUN) {
+        if (getAction() == A_STUN || getAction() == A_PERCH) {
             amount *= 1.5F;
         }
         return super.hurt(source, amount);
@@ -241,13 +248,17 @@ public class AbaddonEntity extends Monster {
             setTarget(null);
             target = null;
         }
-        if (cdDive > 0) cdDive--;
-        if (cdLocust > 0) cdLocust--;
-        if (cdPits > 0) cdPits--;
-        if (cdDark > 0) cdDark--;
-        if (cdMelee > 0) cdMelee--;
-        if (cdSlam > 0) cdSlam--;
-        if (cdCharge > 0) cdCharge--;
+        // Por debajo del 20% de vida entra en furia: todo se recarga el doble de rápido.
+        int dec = getHealth() < getMaxHealth() * 0.2F ? 2 : 1;
+        cdDive = Math.max(0, cdDive - dec);
+        cdLocust = Math.max(0, cdLocust - dec);
+        cdPits = Math.max(0, cdPits - dec);
+        cdDark = Math.max(0, cdDark - dec);
+        cdMelee = Math.max(0, cdMelee - dec);
+        cdSlam = Math.max(0, cdSlam - dec);
+        cdCharge = Math.max(0, cdCharge - dec);
+        cdAirMelee = Math.max(0, cdAirMelee - dec);
+        gap = Math.max(0, gap - dec);
         if (actionTicks > 0) {
             actionTicks--;
         }
@@ -324,21 +335,32 @@ public class AbaddonEntity extends Monster {
         }
         switch (action) {
             case A_NONE -> {
-                hover(t, 9.0D, 8.0D);
+                hover(t, 6.0D, 4.5D);
                 chooseAirAction(t);
             }
+            case A_SWEEP -> {
+                Vec3 cur = getDeltaMovement();
+                setDeltaMovement(cur.scale(0.6D));
+                if (tickCount % 2 == 0) {
+                    ring(sl(), position().add(0.0D, 0.2D, 0.0D), 4.2D, 26, SHADOW);
+                }
+                if (actionTicks <= 0) {
+                    sweep();
+                }
+            }
+            case A_PERCH -> tickPerch();
             case A_LOCUST -> {
-                hover(t, 9.0D, 8.0D);
+                hover(t, 6.0D, 4.5D);
                 if (actionTicks == 20) {
-                    castLocusts(4);
+                    castLocusts(5);
                 }
                 if (actionTicks <= 0) {
                     setAction(A_NONE, 0);
                 }
             }
             case A_PITS -> {
-                hover(t, 9.0D, 8.0D);
-                if (actionTicks == 16) {
+                hover(t, 6.0D, 4.5D);
+                if (actionTicks == 14) {
                     castPits(t);
                 }
                 if (actionTicks <= 0) {
@@ -346,7 +368,7 @@ public class AbaddonEntity extends Monster {
                 }
             }
             case A_DARK -> {
-                hover(t, 9.0D, 9.0D);
+                hover(t, 6.0D, 6.0D);
                 if (actionTicks == 17) {
                     castDark();
                 }
@@ -362,7 +384,7 @@ public class AbaddonEntity extends Monster {
                     line(sl(), from, t.position().add(0.0D, 1.0D, 0.0D), GOLD, 22);
                 }
                 if (actionTicks <= 0) {
-                    diveTarget = t.position().add(0.0D, 0.9D, 0.0D);
+                    diveTarget = t.position().add(0.0D, 0.3D, 0.0D);
                     actionHit = false;
                     playSound(SoundEvents.ENDER_DRAGON_FLAP, 4.0F, 0.6F);
                     setAction(A_DIVE, 22);
@@ -374,22 +396,71 @@ public class AbaddonEntity extends Monster {
     }
 
     private void chooseAirAction(LivingEntity t) {
+        if (gap > 0) {
+            return;
+        }
         double d = distanceTo(t);
-        if (cdDive <= 0 && d < 28.0D) {
-            setAction(A_DIVE_WIND, 26);
+        if (d < 4.8D && cdAirMelee <= 0) {
+            cdAirMelee = 45;
+            setAction(A_SWEEP, 14);
+            playSound(SoundEvents.WARDEN_SONIC_CHARGE, 3.0F, 1.1F);
+        } else if (cdDive <= 0 && d < 30.0D) {
+            setAction(A_DIVE_WIND, 22);
             playSound(SoundEvents.WITHER_SHOOT, 3.0F, 0.5F);
-        } else if (cdLocust <= 0 && countLocusts() < 8) {
-            cdLocust = 240;
-            setAction(A_LOCUST, 40);
-            playSound(SoundEvents.EVOKER_PREPARE_SUMMON, 3.0F, 0.5F);
         } else if (cdPits <= 0) {
-            cdPits = 170;
-            setAction(A_PITS, 30);
+            cdPits = 110;
+            setAction(A_PITS, 26);
             playSound(SoundEvents.WARDEN_SONIC_CHARGE, 3.0F, 0.7F);
+        } else if (cdLocust <= 0 && countLocusts() < 8) {
+            cdLocust = 200;
+            setAction(A_LOCUST, 36);
+            playSound(SoundEvents.EVOKER_PREPARE_SUMMON, 3.0F, 0.5F);
         } else if (cdDark <= 0 && d < 30.0D) {
-            cdDark = 420;
+            cdDark = 360;
             setAction(A_DARK, 34);
             playSound(SoundEvents.WARDEN_SONIC_CHARGE, 3.0F, 0.4F);
+        }
+    }
+
+    /** Barrido de alas a corta distancia: castiga a quien se queda pegado. */
+    private void sweep() {
+        ServerLevel level = sl();
+        playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 3.0F, 0.5F);
+        playSound(SoundEvents.ENDER_DRAGON_FLAP, 3.0F, 0.7F);
+        for (int r = 1; r <= 4; r++) {
+            ring(level, position().add(0.0D, 0.9D, 0.0D), r * 1.1D, 12 + r * 6, SHADOW);
+        }
+        level.sendParticles(GOLD, getX(), getY() + 1.2D, getZ(), 24, 2.5D, 0.5D, 2.5D, 0.05D);
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(4.2D, 2.0D, 4.2D),
+                e -> e != this && e.isAlive() && !(e instanceof AbyssLocustEntity))) {
+            e.hurt(damageSources().mobAttack(this), 11.0F);
+            Vec3 push = e.position().subtract(position()).multiply(1.0D, 0.0D, 1.0D);
+            if (push.lengthSqr() > 1.0E-4D) {
+                e.knockback(1.4D, -push.x, -push.z);
+            }
+        }
+        setAction(A_NONE, 0);
+    }
+
+    /** Después de cada picada baja al suelo: es la ventana para pegarle (recibe más daño). */
+    private void startPerch() {
+        setNoGravity(false);
+        setDeltaMovement(getDeltaMovement().x * 0.2D, -0.3D, getDeltaMovement().z * 0.2D);
+        playSound(SoundEvents.GENERIC_EXPLODE, 3.0F, 0.6F);
+        sl().sendParticles(SHADOW, getX(), getY() + 0.5D, getZ(), 30, 1.2D, 0.4D, 1.2D, 0.12D);
+        setAction(A_PERCH, 60);
+    }
+
+    private void tickPerch() {
+        setDeltaMovement(0.0D, getDeltaMovement().y, 0.0D);
+        if (tickCount % 4 == 0) {
+            sl().sendParticles(ParticleTypes.CRIT, getX(), getY() + 3.4D, getZ(), 4, 0.5D, 0.2D, 0.5D, 0.1D);
+        }
+        if (actionTicks <= 0) {
+            setNoGravity(true);
+            setDeltaMovement(0.0D, 0.55D, 0.0D);
+            playSound(SoundEvents.ENDER_DRAGON_FLAP, 3.0F, 0.7F);
+            setAction(A_NONE, 0);
         }
     }
 
@@ -403,7 +474,7 @@ public class AbaddonEntity extends Monster {
         if (!actionHit) {
             for (LivingEntity e : sl().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(1.4D),
                     e -> e != this && e.isAlive() && !(e instanceof AbyssLocustEntity))) {
-                e.hurt(damageSources().mobAttack(this), 12.0F);
+                e.hurt(damageSources().mobAttack(this), 16.0F);
                 Vec3 push = e.position().subtract(position()).multiply(1.0D, 0.0D, 1.0D);
                 if (push.lengthSqr() > 1.0E-4D) {
                     e.knockback(1.2D, -push.x, -push.z);
@@ -412,11 +483,8 @@ public class AbaddonEntity extends Monster {
             }
         }
         if (actionHit || actionTicks <= 0 || this.horizontalCollision || this.verticalCollision) {
-            cdDive = 230;
-            setDeltaMovement(getDeltaMovement().scale(0.2D));
-            playSound(SoundEvents.GENERIC_EXPLODE, 2.0F, 0.6F);
-            sl().sendParticles(SHADOW, getX(), getY() + 0.5D, getZ(), 30, 1.2D, 0.4D, 1.2D, 0.12D);
-            setAction(A_NONE, 0);
+            cdDive = 170;
+            startPerch();
         }
     }
 
@@ -444,11 +512,11 @@ public class AbaddonEntity extends Monster {
     private void castPits(LivingEntity t) {
         double gy = t.getY();
         Vec3 base = t.position();
-        pits.add(new Pit(new Vec3(base.x, gy, base.z), 42));
-        for (int i = 0; i < 3; i++) {
+        pits.add(new Pit(new Vec3(base.x, gy, base.z), 38));
+        for (int i = 0; i < 5; i++) {
             double a = random.nextDouble() * Math.PI * 2.0D;
-            double r = 2.5D + random.nextDouble() * 3.5D;
-            pits.add(new Pit(new Vec3(base.x + Math.cos(a) * r, gy, base.z + Math.sin(a) * r), 36 + i * 6));
+            double r = 2.0D + random.nextDouble() * 4.5D;
+            pits.add(new Pit(new Vec3(base.x + Math.cos(a) * r, gy, base.z + Math.sin(a) * r), 32 + i * 5));
         }
     }
 
@@ -474,7 +542,7 @@ public class AbaddonEntity extends Monster {
                 level.playSound(null, p.pos.x, p.pos.y, p.pos.z, SoundEvents.WITHER_BREAK_BLOCK, getSoundSource(), 1.5F, 0.7F);
                 for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(p.pos, p.pos).inflate(2.2D, 3.0D, 2.2D),
                         e -> e != this && e.isAlive() && !(e instanceof AbyssLocustEntity))) {
-                    e.hurt(damageSources().mobAttack(this), 9.0F);
+                    e.hurt(damageSources().mobAttack(this), 12.0F);
                     e.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 40, 0));
                 }
                 it.remove();
@@ -562,7 +630,7 @@ public class AbaddonEntity extends Monster {
                     getLookControl().setLookAt(t, 40.0F, 40.0F);
                 }
                 if (tickCount % 3 == 0) {
-                    ring(level, position().add(0.0D, 0.12D, 0.0D), 5.0D, 36, SHADOW);
+                    ring(level, position().add(0.0D, 0.12D, 0.0D), 5.5D, 38, SHADOW);
                 }
                 if (actionTicks <= 0) {
                     slam();
@@ -590,7 +658,7 @@ public class AbaddonEntity extends Monster {
             case A_LOCUST -> {
                 getNavigation().stop();
                 if (actionTicks == 20) {
-                    castLocusts(3);
+                    castLocusts(4);
                 }
                 if (actionTicks <= 0) {
                     setAction(A_NONE, 0);
@@ -615,22 +683,22 @@ public class AbaddonEntity extends Monster {
         }
         getLookControl().setLookAt(t, 30.0F, 30.0F);
         double d = distanceTo(t);
-        getNavigation().moveTo(t, 1.15D);
+        getNavigation().moveTo(t, 1.3D);
         if (d < 3.6D && cdMelee <= 0) {
-            cdMelee = 32;
+            cdMelee = 22;
             swing(net.minecraft.world.InteractionHand.MAIN_HAND);
             playSound(SoundEvents.PLAYER_ATTACK_STRONG, 2.0F, 0.5F);
-            t.hurt(damageSources().mobAttack(this), 10.0F);
+            t.hurt(damageSources().mobAttack(this), 12.0F);
             Vec3 push = t.position().subtract(position()).multiply(1.0D, 0.0D, 1.0D);
             if (push.lengthSqr() > 1.0E-4D) {
                 t.knockback(0.9D, -push.x, -push.z);
             }
         } else if (d < 7.0D && cdSlam <= 0) {
-            cdSlam = 130;
+            cdSlam = 100;
             setAction(A_SLAM_WIND, 28);
             playSound(SoundEvents.WARDEN_SONIC_CHARGE, 3.0F, 0.6F);
         } else if (d > 6.0D && d < 22.0D && cdCharge <= 0) {
-            cdCharge = 210;
+            cdCharge = 160;
             Vec3 flat = t.position().subtract(position()).multiply(1.0D, 0.0D, 1.0D);
             chargeDir = flat.lengthSqr() < 1.0E-4D ? new Vec3(0.0D, 0.0D, 1.0D) : flat.normalize();
             setAction(A_CHARGE_WIND, 24);
@@ -655,9 +723,9 @@ public class AbaddonEntity extends Monster {
             ring(level, position().add(0.0D, 0.35D, 0.0D), r * 1.0D, 10 + r * 5, GOLD);
         }
         level.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.4D, getZ(), 2, 1.0D, 0.1D, 1.0D, 0.0D);
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(5.0D, 2.5D, 5.0D),
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(5.5D, 2.5D, 5.5D),
                 e -> e != this && e.isAlive() && !(e instanceof AbyssLocustEntity))) {
-            e.hurt(damageSources().mobAttack(this), 14.0F);
+            e.hurt(damageSources().mobAttack(this), 18.0F);
             Vec3 push = e.position().subtract(position()).multiply(1.0D, 0.0D, 1.0D);
             if (push.lengthSqr() > 1.0E-4D) {
                 e.knockback(1.3D, -push.x, -push.z);

@@ -91,7 +91,7 @@ public class AbyssLocustEntity extends Monster {
         getLookControl().setLookAt(t, 30.0F, 30.0F);
         if (biteCooldown <= 0 && distanceToSqr(t) < 2.2D * 2.2D) {
             biteCooldown = 18;
-            t.hurt(damageSources().mobAttack(this), 3.0F);
+            t.hurt(damageSources().mobAttack(this), 4.0F);
             playSound(SoundEvents.BEE_STING, 0.6F, 1.8F);
         }
     }

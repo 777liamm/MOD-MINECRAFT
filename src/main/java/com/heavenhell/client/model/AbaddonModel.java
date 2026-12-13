@@ -124,9 +124,10 @@ public class AbaddonModel extends EntityModel<AbaddonEntity> {
         halo.visible = !broken;
 
         boolean casting = action == AbaddonEntity.A_LOCUST || action == AbaddonEntity.A_PITS || action == AbaddonEntity.A_DARK
-                || action == AbaddonEntity.A_DIVE_WIND || action == AbaddonEntity.A_SLAM_WIND || action == AbaddonEntity.A_CHARGE_WIND;
+                || action == AbaddonEntity.A_DIVE_WIND || action == AbaddonEntity.A_SLAM_WIND || action == AbaddonEntity.A_CHARGE_WIND
+                || action == AbaddonEntity.A_SWEEP;
         boolean diving = action == AbaddonEntity.A_DIVE;
-        boolean stunned = action == AbaddonEntity.A_STUN;
+        boolean stunned = action == AbaddonEntity.A_STUN || action == AbaddonEntity.A_PERCH;
 
         // Alas
         float flap = air ? Mth.sin(age * (casting ? 0.5F : 0.22F)) * 0.45F : 0.0F;
@@ -136,7 +137,7 @@ public class AbaddonModel extends EntityModel<AbaddonEntity> {
             if (broken) {
                 wings[w].zRot = -side * -0.95F * small;       // cuelgan hacia abajo
                 wings[w].xRot = 0.15F;
-            } else if (diving) {
+            } else if (diving || action == AbaddonEntity.A_PERCH) {
                 wings[w].zRot = side * 0.25F * small;         // plegadas hacia atrás
                 wings[w].xRot = 0.0F;
             } else {
