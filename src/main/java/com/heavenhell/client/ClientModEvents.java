@@ -2,12 +2,16 @@ package com.heavenhell.client;
 
 import com.heavenhell.HeavenHellMod;
 import com.heavenhell.client.gui.SystemOverlay;
+import com.heavenhell.client.model.AbaddonModel;
+import com.heavenhell.client.model.AbyssLocustModel;
 import com.heavenhell.client.model.ModModelLayers;
 import com.heavenhell.client.model.RiftLarvaModel;
 import com.heavenhell.client.model.RiftWatcherModel;
 import com.heavenhell.client.model.StoneCreeperModel;
 import com.heavenhell.client.render.AuraSlashRenderer;
 import com.heavenhell.client.render.RiftMobRenderer;
+import com.heavenhell.entity.mob.AbaddonEntity;
+import com.heavenhell.entity.mob.AbyssLocustEntity;
 import com.heavenhell.entity.mob.RiftLarvaEntity;
 import com.heavenhell.entity.mob.RiftWatcherEntity;
 import com.heavenhell.entity.mob.StoneCreeperEntity;
@@ -47,6 +51,10 @@ public final class ClientModEvents {
                 ctx, new RiftWatcherModel(ctx.bakeLayer(ModModelLayers.RIFT_WATCHER)), 0.3F, tex("rift_watcher"), tex("rift_watcher_glow")));
         event.registerEntityRenderer(ModEntities.STONE_CREEPER.get(), ctx -> new RiftMobRenderer<StoneCreeperEntity, StoneCreeperModel>(
                 ctx, new StoneCreeperModel(ctx.bakeLayer(ModModelLayers.STONE_CREEPER)), 0.6F, tex("stone_creeper"), tex("stone_creeper_glow")));
+        event.registerEntityRenderer(ModEntities.ABADDON.get(), ctx -> new RiftMobRenderer<AbaddonEntity, AbaddonModel>(
+                ctx, new AbaddonModel(ctx.bakeLayer(ModModelLayers.ABADDON)), 1.4F, tex("abaddon"), tex("abaddon_glow"), 1.75F));
+        event.registerEntityRenderer(ModEntities.ABYSS_LOCUST.get(), ctx -> new RiftMobRenderer<AbyssLocustEntity, AbyssLocustModel>(
+                ctx, new AbyssLocustModel(ctx.bakeLayer(ModModelLayers.ABYSS_LOCUST)), 0.2F, tex("abyss_locust"), tex("abyss_locust_glow"), 1.3F));
     }
 
     private static ResourceLocation tex(String name) {
@@ -58,6 +66,8 @@ public final class ClientModEvents {
         event.registerLayerDefinition(ModModelLayers.RIFT_LARVA, RiftLarvaModel::createBodyLayer);
         event.registerLayerDefinition(ModModelLayers.RIFT_WATCHER, RiftWatcherModel::createBodyLayer);
         event.registerLayerDefinition(ModModelLayers.STONE_CREEPER, StoneCreeperModel::createBodyLayer);
+        event.registerLayerDefinition(ModModelLayers.ABADDON, AbaddonModel::createBodyLayer);
+        event.registerLayerDefinition(ModModelLayers.ABYSS_LOCUST, AbyssLocustModel::createBodyLayer);
     }
 
     @SubscribeEvent

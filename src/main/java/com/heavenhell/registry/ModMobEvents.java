@@ -2,6 +2,8 @@ package com.heavenhell.registry;
 
 import com.heavenhell.HeavenHellMod;
 import com.heavenhell.data.AwakeningSavedData;
+import com.heavenhell.entity.mob.AbaddonEntity;
+import com.heavenhell.entity.mob.AbyssLocustEntity;
 import com.heavenhell.entity.mob.RiftLarvaEntity;
 import com.heavenhell.entity.mob.RiftWatcherEntity;
 import com.heavenhell.entity.mob.StoneCreeperEntity;
@@ -33,6 +35,8 @@ public final class ModMobEvents {
         event.put(ModEntities.RIFT_LARVA.get(), RiftLarvaEntity.createAttributes().build());
         event.put(ModEntities.RIFT_WATCHER.get(), RiftWatcherEntity.createAttributes().build());
         event.put(ModEntities.STONE_CREEPER.get(), StoneCreeperEntity.createAttributes().build());
+        event.put(ModEntities.ABADDON.get(), AbaddonEntity.createAttributes().build());
+        event.put(ModEntities.ABYSS_LOCUST.get(), AbyssLocustEntity.createAttributes().build());
     }
 
     @SubscribeEvent

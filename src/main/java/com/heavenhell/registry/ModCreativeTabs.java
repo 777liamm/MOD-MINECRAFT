@@ -19,6 +19,7 @@ public final class ModCreativeTabs {
                     .icon(() -> new ItemStack(ModItems.AWAKENING_KEY.get()))
                     .displayItems((parameters, output) -> {
                         output.accept(ModItems.AWAKENING_KEY.get());
+                        output.accept(ModItems.ABADDON_SEAL.get());
                         output.accept(ModItems.RIFT_LARVA_SPAWN_EGG.get());
                         output.accept(ModItems.RIFT_WATCHER_SPAWN_EGG.get());
                         output.accept(ModItems.STONE_CREEPER_SPAWN_EGG.get());

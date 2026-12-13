@@ -1,6 +1,7 @@
 package com.heavenhell.registry;
 
 import com.heavenhell.HeavenHellMod;
+import com.heavenhell.item.AbaddonSealItem;
 import com.heavenhell.item.AwakeningKeyItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
@@ -15,6 +16,9 @@ public final class ModItems {
 
     public static final RegistryObject<Item> AWAKENING_KEY = ITEMS.register("awakening_key",
             () -> new AwakeningKeyItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
+
+    public static final RegistryObject<Item> ABADDON_SEAL = ITEMS.register("abaddon_seal",
+            () -> new AbaddonSealItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
 
     public static final RegistryObject<Item> RIFT_LARVA_SPAWN_EGG = ITEMS.register("rift_larva_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.RIFT_LARVA, 0x3E3A55, 0xE8C77A, new Item.Properties()));

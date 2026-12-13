@@ -4,6 +4,8 @@ import com.heavenhell.HeavenHellMod;
 import com.heavenhell.entity.AuraSlashEntity;
 import com.heavenhell.entity.BloodLanceEntity;
 import com.heavenhell.entity.SpellBoltEntity;
+import com.heavenhell.entity.mob.AbaddonEntity;
+import com.heavenhell.entity.mob.AbyssLocustEntity;
 import com.heavenhell.entity.mob.RiftLarvaEntity;
 import com.heavenhell.entity.mob.RiftWatcherEntity;
 import com.heavenhell.entity.mob.StoneCreeperEntity;
@@ -66,6 +68,20 @@ public final class ModEntities {
                     .sized(1.0F, 0.9F)
                     .clientTrackingRange(8)
                     .build("stone_creeper"));
+
+    /** Jefe: Abadón, el ángel del abismo. */
+    public static final RegistryObject<EntityType<AbaddonEntity>> ABADDON = ENTITIES.register("abaddon",
+            () -> EntityType.Builder.<AbaddonEntity>of(AbaddonEntity::new, MobCategory.MONSTER)
+                    .sized(1.4F, 3.6F)
+                    .clientTrackingRange(16)
+                    .fireImmune()
+                    .build("abaddon"));
+
+    public static final RegistryObject<EntityType<AbyssLocustEntity>> ABYSS_LOCUST = ENTITIES.register("abyss_locust",
+            () -> EntityType.Builder.<AbyssLocustEntity>of(AbyssLocustEntity::new, MobCategory.MONSTER)
+                    .sized(0.5F, 0.4F)
+                    .clientTrackingRange(10)
+                    .build("abyss_locust"));
 
     private ModEntities() {
     }

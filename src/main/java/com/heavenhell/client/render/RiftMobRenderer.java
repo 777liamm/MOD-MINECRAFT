@@ -18,9 +18,15 @@ import net.minecraft.world.entity.Mob;
 public class RiftMobRenderer<T extends Mob, M extends EntityModel<T>> extends MobRenderer<T, M> {
 
     private final ResourceLocation texture;
+    private final float scale;
 
     public RiftMobRenderer(EntityRendererProvider.Context ctx, M model, float shadow, ResourceLocation texture, ResourceLocation glow) {
+        this(ctx, model, shadow, texture, glow, 1.0F);
+    }
+
+    public RiftMobRenderer(EntityRendererProvider.Context ctx, M model, float shadow, ResourceLocation texture, ResourceLocation glow, float scale) {
         super(ctx, model, shadow);
+        this.scale = scale;
         this.texture = texture;
         this.addLayer(new GlowLayer<>(this, glow));
     }
@@ -28,6 +34,11 @@ public class RiftMobRenderer<T extends Mob, M extends EntityModel<T>> extends Mo
     @Override
     public ResourceLocation getTextureLocation(T entity) {
         return texture;
+    }
+
+    @Override
+    protected void scale(T entity, PoseStack pose, float partialTick) {
+        pose.scale(scale, scale, scale);
     }
 
     @Override

@@ -292,5 +292,14 @@
   "entity.heavenhell.stone_creeper": "Reptador de piedra",
   "item.heavenhell.rift_larva_spawn_egg": "Huevo generador de Larva de grieta",
   "item.heavenhell.rift_watcher_spawn_egg": "Huevo generador de Vigía errante",
-  "item.heavenhell.stone_creeper_spawn_egg": "Huevo generador de Reptador de piedra"
+  "item.heavenhell.stone_creeper_spawn_egg": "Huevo generador de Reptador de piedra",
+  "entity.heavenhell.abaddon": "Abadón, el Ángel del Abismo",
+  "entity.heavenhell.abyss_locust": "Langosta del abismo",
+  "item.heavenhell.abaddon_seal": "Sello del Abismo",
+  "item.heavenhell.abaddon_seal.desc": "Úsalo sobre un bloque para llamar a Abadón. No hay vuelta atrás.",
+  "message.heavenhell.abaddon_peaceful": "El sello no responde en modo pacífico.",
+  "message.heavenhell.abaddon_exists": "Ya hay un Abadón cerca.",
+  "message.heavenhell.abaddon_rises": "[SISTEMA] Algo sube desde el abismo...",
+  "message.heavenhell.abaddon_wings": "[SISTEMA] Sus alas se quiebran. ¡Está cayendo!",
+  "message.heavenhell.abaddon_defeated": "[SISTEMA] Abadón ha caído."
 }

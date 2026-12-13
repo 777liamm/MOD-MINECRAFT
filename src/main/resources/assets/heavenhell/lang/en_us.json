@@ -292,5 +292,14 @@
   "entity.heavenhell.stone_creeper": "Stone Creeper",
   "item.heavenhell.rift_larva_spawn_egg": "Rift Larva Spawn Egg",
   "item.heavenhell.rift_watcher_spawn_egg": "Rift Watcher Spawn Egg",
-  "item.heavenhell.stone_creeper_spawn_egg": "Stone Creeper Spawn Egg"
+  "item.heavenhell.stone_creeper_spawn_egg": "Stone Creeper Spawn Egg",
+  "entity.heavenhell.abaddon": "Abaddon, Angel of the Abyss",
+  "entity.heavenhell.abyss_locust": "Abyss Locust",
+  "item.heavenhell.abaddon_seal": "Seal of the Abyss",
+  "item.heavenhell.abaddon_seal.desc": "Use it on a block to call Abaddon. There is no turning back.",
+  "message.heavenhell.abaddon_peaceful": "The seal does not respond in peaceful mode.",
+  "message.heavenhell.abaddon_exists": "There is already an Abaddon nearby.",
+  "message.heavenhell.abaddon_rises": "[SYSTEM] Something rises from the abyss...",
+  "message.heavenhell.abaddon_wings": "[SYSTEM] Its wings shatter. It is falling!",
+  "message.heavenhell.abaddon_defeated": "[SYSTEM] Abaddon has fallen."
 }
