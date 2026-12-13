@@ -23,6 +23,13 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.RIFT_LARVA_SPAWN_EGG.get());
                         output.accept(ModItems.RIFT_WATCHER_SPAWN_EGG.get());
                         output.accept(ModItems.STONE_CREEPER_SPAWN_EGG.get());
+                        output.accept(ModItems.ABYSS_FEATHER.get());
+                        output.accept(ModItems.ABADDON_HEART.get());
+                        for (com.heavenhell.gear.GearFamily family : com.heavenhell.gear.GearFamily.values()) {
+                            for (com.heavenhell.gear.GearRank rank : com.heavenhell.gear.GearRank.values()) {
+                                output.accept(com.heavenhell.gear.IGear.stack(ModItems.GEAR.get(family).get(), rank));
+                            }
+                        }
                     })
                     .build());
 

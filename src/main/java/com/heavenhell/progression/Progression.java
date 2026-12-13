@@ -106,11 +106,12 @@ public final class Progression {
         boolean active = data.getState() == AwakeningState.CHOSEN;
         Faction faction = data.getFaction();
 
-        double[] str = active ? effects(faction, SystemAttribute.STRENGTH, data.getAttribute(SystemAttribute.STRENGTH)) : new double[]{0.0D};
-        double[] agi = active ? effects(faction, SystemAttribute.AGILITY, data.getAttribute(SystemAttribute.AGILITY)) : new double[]{0.0D, 0.0D};
-        double[] vit = active ? effects(faction, SystemAttribute.VITALITY, data.getAttribute(SystemAttribute.VITALITY)) : new double[]{0.0D};
-        double[] spi = active ? effects(faction, SystemAttribute.SPIRIT, data.getAttribute(SystemAttribute.SPIRIT)) : new double[]{0.0D, 0.0D};
-        double[] wil = active ? effects(faction, SystemAttribute.WILL, data.getAttribute(SystemAttribute.WILL)) : new double[]{0.0D, 0.0D};
+        // Atributo efectivo = puntos gastados + bonos del equipo puesto (arma en mano y objetos de Curios).
+        double[] str = active ? effects(faction, SystemAttribute.STRENGTH, effective(player, data, SystemAttribute.STRENGTH)) : new double[]{0.0D};
+        double[] agi = active ? effects(faction, SystemAttribute.AGILITY, effective(player, data, SystemAttribute.AGILITY)) : new double[]{0.0D, 0.0D};
+        double[] vit = active ? effects(faction, SystemAttribute.VITALITY, effective(player, data, SystemAttribute.VITALITY)) : new double[]{0.0D};
+        double[] spi = active ? effects(faction, SystemAttribute.SPIRIT, effective(player, data, SystemAttribute.SPIRIT)) : new double[]{0.0D, 0.0D};
+        double[] wil = active ? effects(faction, SystemAttribute.WILL, effective(player, data, SystemAttribute.WILL)) : new double[]{0.0D, 0.0D};
 
         setModifier(player, Attributes.ATTACK_DAMAGE, ID_STRENGTH, "Heaven&Hell Fuerza", str[0], AttributeModifier.Operation.ADDITION);
         setModifier(player, Attributes.MOVEMENT_SPEED, ID_AGILITY_MOVE, "Heaven&Hell Agilidad", agi[0] / 100.0D, AttributeModifier.Operation.MULTIPLY_BASE);
@@ -123,6 +124,10 @@ public final class Progression {
         if (player.getHealth() > player.getMaxHealth()) {
             player.setHealth(player.getMaxHealth());
         }
+    }
+
+    private static int effective(ServerPlayer player, PlayerSystemData data, SystemAttribute attribute) {
+        return data.getAttribute(attribute) + com.heavenhell.gear.GearBonuses.bonus(player, attribute);
     }
 
     private static void setModifier(ServerPlayer player, Attribute attribute, UUID id, String name, double value,

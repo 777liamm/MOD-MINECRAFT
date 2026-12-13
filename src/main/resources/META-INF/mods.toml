@@ -25,3 +25,10 @@ la Luz o la Oscuridad.
     versionRange="[1.20.1,1.21)"
     ordering="NONE"
     side="BOTH"
+
+[[dependencies.heavenhell]]
+    modId="curios"
+    mandatory=true
+    versionRange="[5.14.1,)"
+    ordering="NONE"
+    side="BOTH"

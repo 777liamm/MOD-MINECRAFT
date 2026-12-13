@@ -46,7 +46,7 @@ final class LightSkills {
         Skills.add(new Skill("grace", SystemClass.VALKYRIE, Kind.PASSIVE, 1, 0, 0, null));
         Skills.add(new Skill("wings", SystemClass.VALKYRIE, Kind.ACTIVE, 1, 15, 240, LightSkills::wings));
         Skills.add(new Skill("winged_leap", SystemClass.VALKYRIE, Kind.ACTIVE, 1, 20, 120, LightSkills::wingedLeap));
-        Skills.add(new Skill("celestial_lance", SystemClass.VALKYRIE, Kind.ACTIVE, 5, 30, 100, LightSkills::celestialLance));
+        Skills.add(new Skill("celestial_axe", SystemClass.VALKYRIE, Kind.ACTIVE, 5, 30, 100, LightSkills::celestialAxe));
         Skills.add(new Skill("descent", SystemClass.VALKYRIE, Kind.ACTIVE, 20, 60, 600, LightSkills::descent));
     }
 
@@ -393,11 +393,27 @@ final class LightSkills {
         return true;
     }
 
-    private static boolean celestialLance(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
-        SwordAnim.CAST_BOLT.play(player);
+    /** Hacha celestial: un tajo vertical de luz con el hacha de combate; exige un hacha en la mano principal. */
+    private static boolean celestialAxe(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
+        net.minecraft.world.item.Item held = player.getMainHandItem().getItem();
+        boolean axe = held instanceof net.minecraft.world.item.AxeItem;
+        if (!axe) {
+            SkillManager.refuse(player, state, "message.heavenhell.need_axe");
+            return false;
+        }
+        SwordAnim.ABYSS_CLEAVE.play(player);
         SwordAnim.glyph(player, SpellSchool.HOLY, 22);
-        SpellBoltEntity.create(player.level(), player, SpellBoltEntity.CELESTIAL_SPEAR, player.getEyePosition(),
-                9.0F, 2.2D, 40.0D, 12, true);
+        SpellUtil.sound(player, SoundEvents.ANVIL_PLACE, 0.5F, 1.7F);
+        SkillManager.schedule(9, () -> {
+            if (!SpellUtil.valid(player)) {
+                return;
+            }
+            float damage = (float) (5.0D + 0.8D * player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE));
+            player.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
+            KnightSkills.fireSlash(player, com.heavenhell.entity.AuraSlashEntity.LIGHT, 90.0F, 2.0F, damage, 9.0F, 1.3F);
+            SpellUtil.sound(player, SoundEvents.PLAYER_ATTACK_STRONG, 1.0F, 0.6F);
+            SpellUtil.sound(player, SoundEvents.TRIDENT_HIT_GROUND, 0.8F, 1.2F);
+        });
         return true;
     }
 

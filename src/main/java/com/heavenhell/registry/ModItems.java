@@ -2,6 +2,10 @@ package com.heavenhell.registry;
 
 import com.heavenhell.HeavenHellMod;
 import com.heavenhell.item.AbaddonSealItem;
+import com.heavenhell.gear.GearAxeItem;
+import com.heavenhell.gear.GearFamily;
+import com.heavenhell.gear.GearItem;
+import com.heavenhell.gear.GearSwordItem;
 import com.heavenhell.item.AwakeningKeyItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
@@ -9,6 +13,9 @@ import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
+
+import java.util.EnumMap;
+import java.util.Map;
 
 public final class ModItems {
 
@@ -26,6 +33,27 @@ public final class ModItems {
             () -> new ForgeSpawnEggItem(ModEntities.RIFT_WATCHER, 0x2C2A3C, 0xF2D27A, new Item.Properties()));
     public static final RegistryObject<Item> STONE_CREEPER_SPAWN_EGG = ITEMS.register("stone_creeper_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.STONE_CREEPER, 0x5E5C63, 0xE8C77A, new Item.Properties()));
+
+    /** Una pieza de equipo por familia; el rango (F a S) vive en el NBT del objeto. */
+    public static final Map<GearFamily, RegistryObject<Item>> GEAR = new EnumMap<>(GearFamily.class);
+
+    static {
+        for (GearFamily family : GearFamily.values()) {
+            GEAR.put(family, ITEMS.register(family.id(), () -> {
+                Item.Properties properties = new Item.Properties().stacksTo(1);
+                return switch (family) {
+                    case DARK_SWORD, DIVINE_SWORD -> new GearSwordItem(family, properties);
+                    case BATTLE_AXE -> new GearAxeItem(family, properties);
+                    default -> new GearItem(family, properties);
+                };
+            }));
+        }
+    }
+
+    public static final RegistryObject<Item> ABYSS_FEATHER = ITEMS.register("abyss_feather",
+            () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> ABADDON_HEART = ITEMS.register("abaddon_heart",
+            () -> new Item(new Item.Properties().rarity(Rarity.EPIC).fireResistant()));
 
     private ModItems() {
     }
