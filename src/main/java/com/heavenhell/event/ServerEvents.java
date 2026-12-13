@@ -97,6 +97,7 @@ public final class ServerEvents {
             return;
         }
         com.heavenhell.mission.MissionManager.onKill(killer, dead);
+        com.heavenhell.title.TitleManager.onKill(killer, dead);
         int xp = killXp(dead);
         if (xp > 0) {
             Progression.addXp(killer, xp);

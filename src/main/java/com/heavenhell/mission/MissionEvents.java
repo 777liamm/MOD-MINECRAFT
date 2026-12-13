@@ -18,6 +18,9 @@ public final class MissionEvents {
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer player) {
             MissionManager.tick(player);
+            if (player.tickCount % 40 == 0) {
+                com.heavenhell.title.TitleManager.check(player);
+            }
         }
     }
 

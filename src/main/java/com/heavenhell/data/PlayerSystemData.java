@@ -43,6 +43,8 @@ public class PlayerSystemData {
     private int nextMissionTicks = 0;
     private int missionsDone = 0;
     private String lastMissionId = "";
+    private int titleRank = 1;
+    private int abaddonKills = 0;
 
     public PlayerSystemData() {
         java.util.Arrays.fill(equipped, "");
@@ -64,6 +66,22 @@ public class PlayerSystemData {
         if (slot >= 0 && slot < SKILL_SLOTS) {
             equipped[slot] = skillId == null ? "" : skillId;
         }
+    }
+
+    public int getTitleRank() {
+        return Math.max(1, titleRank);
+    }
+
+    public void setTitleRank(int rank) {
+        this.titleRank = Math.max(1, rank);
+    }
+
+    public int getAbaddonKills() {
+        return abaddonKills;
+    }
+
+    public void setAbaddonKills(int kills) {
+        this.abaddonKills = Math.max(0, kills);
     }
 
     public String getMissionId() {
@@ -226,6 +244,8 @@ public class PlayerSystemData {
         this.nextMissionTicks = other.nextMissionTicks;
         this.missionsDone = other.missionsDone;
         this.lastMissionId = other.lastMissionId;
+        this.titleRank = other.titleRank;
+        this.abaddonKills = other.abaddonKills;
     }
 
     public void reset() {
@@ -245,6 +265,8 @@ public class PlayerSystemData {
         this.nextMissionTicks = 0;
         this.missionsDone = 0;
         this.lastMissionId = "";
+        this.titleRank = 1;
+        this.abaddonKills = 0;
     }
 
     public CompoundTag save() {
@@ -270,6 +292,8 @@ public class PlayerSystemData {
         tag.putInt("NextMission", nextMissionTicks);
         tag.putInt("MissionsDone", missionsDone);
         tag.putString("LastMission", lastMissionId);
+        tag.putInt("TitleRank", titleRank);
+        tag.putInt("AbaddonKills", abaddonKills);
         return tag;
     }
 
@@ -292,6 +316,8 @@ public class PlayerSystemData {
         this.nextMissionTicks = Math.max(0, tag.getInt("NextMission"));
         this.missionsDone = Math.max(0, tag.getInt("MissionsDone"));
         this.lastMissionId = tag.getString("LastMission");
+        this.titleRank = Math.max(1, tag.getInt("TitleRank"));
+        this.abaddonKills = Math.max(0, tag.getInt("AbaddonKills"));
 
         this.systemClass = SystemClass.byId(tag.getString("Class"));
         clearEquipped();

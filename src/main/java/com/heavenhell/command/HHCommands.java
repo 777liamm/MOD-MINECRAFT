@@ -89,6 +89,20 @@ public final class HHCommands {
                                         .then(Commands.argument("amount", IntegerArgumentType.integer(1, 10000))
                                                 .executes(ctx -> addPoints(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
                                                         IntegerArgumentType.getInteger(ctx, "amount"))))))
+                        .then(Commands.literal("title")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("rank", IntegerArgumentType.integer(1, com.heavenhell.title.TitleLadder.MAX_RANK))
+                                                .executes(ctx -> {
+                                                    ServerPlayer p = EntityArgument.getPlayer(ctx, "player");
+                                                    PlayerSystemData d = ModCapabilities.get(p);
+                                                    int rank = IntegerArgumentType.getInteger(ctx, "rank");
+                                                    if (d.getState() != PlayerSystemData.AwakeningState.CHOSEN) {
+                                                        return 0;
+                                                    }
+                                                    d.setTitleRank(rank - 1);
+                                                    com.heavenhell.title.TitleManager.grant(p, d, rank);
+                                                    return 1;
+                                                }))))
                         .then(Commands.literal("mission")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .then(Commands.literal("clear")

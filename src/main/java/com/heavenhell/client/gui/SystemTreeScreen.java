@@ -354,6 +354,40 @@ public class SystemTreeScreen extends Screen {
         g.fill(x + 10, y + 21, x + 10 + Math.round((w - 20) * xp), y + 25, 0xFF000000 | theme.border());
         Component points = Component.translatable("screen.heavenhell.tree.points", ClientPlayerData.getPoints());
         g.drawString(font, points, x + 10, y + 32, theme.text(), false);
+        drawTitlePanel(g, theme, x, y + h + 4, w);
+    }
+
+    /** Título actual y lo que falta para el siguiente: nivel, misiones y victorias contra Abadón. */
+    private void drawTitlePanel(GuiGraphics g, SystemTheme theme, int x, int y, int w) {
+        int rank = ClientPlayerData.getTitleRank();
+        Component current = Component.translatable(com.heavenhell.title.TitleLadder.nameKey(rank,
+                ClientPlayerData.getFaction(), ClientPlayerData.getSystemClass()));
+        boolean last = rank >= com.heavenhell.title.TitleLadder.MAX_RANK;
+        int h = last ? 30 : 74;
+        UiUtil.drawPanel(g, x, y, w, h, theme, 0.92F, 0.2F);
+        g.drawString(font, Component.translatable("title.heavenhell.panel"), x + 10, y + 7, theme.title(), false);
+        g.drawString(font, current, x + 10, y + 18, theme.text(), false);
+        if (last) {
+            return;
+        }
+        int next = rank + 1;
+        Component nextName = Component.translatable(com.heavenhell.title.TitleLadder.nameKey(next,
+                ClientPlayerData.getFaction(), ClientPlayerData.getSystemClass()));
+        g.drawString(font, Component.translatable("title.heavenhell.next", nextName), x + 10, y + 31, theme.accent(), false);
+        reqLine(g, x + 10, y + 42, Component.translatable("title.heavenhell.req.level", com.heavenhell.title.TitleLadder.level(next)),
+                ClientPlayerData.getLevel() >= com.heavenhell.title.TitleLadder.level(next));
+        reqLine(g, x + 10, y + 52, Component.translatable("title.heavenhell.req.missions", ClientPlayerData.getMissionsDone(),
+                com.heavenhell.title.TitleLadder.missions(next)),
+                ClientPlayerData.getMissionsDone() >= com.heavenhell.title.TitleLadder.missions(next));
+        if (com.heavenhell.title.TitleLadder.abaddon(next) > 0) {
+            reqLine(g, x + 10, y + 62, Component.translatable("title.heavenhell.req.abaddon", ClientPlayerData.getAbaddonKills(),
+                    com.heavenhell.title.TitleLadder.abaddon(next)),
+                    ClientPlayerData.getAbaddonKills() >= com.heavenhell.title.TitleLadder.abaddon(next));
+        }
+    }
+
+    private void reqLine(GuiGraphics g, int x, int y, Component text, boolean done) {
+        g.drawString(font, text, x, y, done ? 0xFF6FD08C : 0xFFE0707A, false);
     }
 
     private void drawSlots(GuiGraphics g, SystemTheme theme, int mouseX, int mouseY) {

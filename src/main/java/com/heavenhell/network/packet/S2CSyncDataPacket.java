@@ -25,14 +25,21 @@ public class S2CSyncDataPacket {
     public final int[] attributes;
     public final SystemClass systemClass;
     public final String[] equipped;
+    public final int titleRank;
+    public final int missionsDone;
+    public final int abaddonKills;
 
     public S2CSyncDataPacket(PlayerSystemData data) {
         this(data.getState(), data.getFaction(), data.getStage(), data.getLevel(), data.getXp(), data.getPoints(),
-                data.getAttributesCopy(), data.getSystemClass(), data.getEquippedCopy());
+                data.getAttributesCopy(), data.getSystemClass(), data.getEquippedCopy(),
+                data.getTitleRank(), data.getMissionsDone(), data.getAbaddonKills());
     }
 
     private S2CSyncDataPacket(AwakeningState state, Faction faction, int stage, int level, int xp, int points, int[] attributes,
-                                SystemClass systemClass, String[] equipped) {
+                                SystemClass systemClass, String[] equipped, int titleRank, int missionsDone, int abaddonKills) {
+        this.titleRank = titleRank;
+        this.missionsDone = missionsDone;
+        this.abaddonKills = abaddonKills;
         this.state = state;
         this.faction = faction;
         this.stage = stage;
@@ -58,6 +65,9 @@ public class S2CSyncDataPacket {
         for (String id : equipped) {
             buf.writeUtf(id, 64);
         }
+        buf.writeVarInt(titleRank);
+        buf.writeVarInt(missionsDone);
+        buf.writeVarInt(abaddonKills);
     }
 
     public static S2CSyncDataPacket decode(FriendlyByteBuf buf) {
@@ -76,7 +86,11 @@ public class S2CSyncDataPacket {
         for (int i = 0; i < equipped.length; i++) {
             equipped[i] = buf.readUtf(64);
         }
-        return new S2CSyncDataPacket(state, faction, stage, level, xp, points, attributes, systemClass, equipped);
+        int titleRank = buf.readVarInt();
+        int missionsDone = buf.readVarInt();
+        int abaddonKills = buf.readVarInt();
+        return new S2CSyncDataPacket(state, faction, stage, level, xp, points, attributes, systemClass, equipped,
+                titleRank, missionsDone, abaddonKills);
     }
 
     public static void handle(S2CSyncDataPacket msg, Supplier<NetworkEvent.Context> ctx) {

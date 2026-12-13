@@ -20,6 +20,9 @@ public final class ClientPlayerData {
     private static int[] attributes = new int[SystemAttribute.values().length];
     private static SystemClass systemClass = SystemClass.NONE;
     private static String[] equipped = emptySlots();
+    private static int titleRank = 1;
+    private static int missionsDone = 0;
+    private static int abaddonKills = 0;
 
     private ClientPlayerData() {
     }
@@ -42,6 +45,21 @@ public final class ClientPlayerData {
             System.arraycopy(msg.equipped, 0, slots, 0, Math.min(slots.length, msg.equipped.length));
         }
         equipped = slots;
+        titleRank = Math.max(1, msg.titleRank);
+        missionsDone = msg.missionsDone;
+        abaddonKills = msg.abaddonKills;
+    }
+
+    public static int getTitleRank() {
+        return titleRank;
+    }
+
+    public static int getMissionsDone() {
+        return missionsDone;
+    }
+
+    public static int getAbaddonKills() {
+        return abaddonKills;
     }
 
     private static String[] emptySlots() {
@@ -60,6 +78,9 @@ public final class ClientPlayerData {
         attributes = new int[SystemAttribute.values().length];
         systemClass = SystemClass.NONE;
         equipped = emptySlots();
+        titleRank = 1;
+        missionsDone = 0;
+        abaddonKills = 0;
     }
 
     public static SystemClass getSystemClass() {
