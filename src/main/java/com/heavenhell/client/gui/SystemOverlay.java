@@ -38,6 +38,7 @@ public class SystemOverlay implements IGuiOverlay {
         }
         if (HHConfig.CLIENT.hudEnabled.get() && !ClientAwakeningState.isCinematic()) {
             SkillBarHud.render(graphics, screenWidth, screenHeight);
+            MissionHud.render(graphics, screenWidth, screenHeight);
         }
         ClientHoloChoice.render(graphics, screenWidth, screenHeight, partialTick);
         ClientHoloClass.render(graphics, screenWidth, screenHeight, partialTick);

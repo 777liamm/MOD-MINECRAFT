@@ -24,7 +24,7 @@ import java.util.Optional;
 
 public final class ModNetwork {
 
-    private static final String PROTOCOL_VERSION = "3";
+    private static final String PROTOCOL_VERSION = "4";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(HeavenHellMod.MODID, "main"),
@@ -97,6 +97,12 @@ public final class ModNetwork {
                 com.heavenhell.network.packet.S2CSpellFxPacket::encode,
                 com.heavenhell.network.packet.S2CSpellFxPacket::decode,
                 com.heavenhell.network.packet.S2CSpellFxPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
+        CHANNEL.registerMessage(nextId++, com.heavenhell.network.packet.S2CMissionPacket.class,
+                com.heavenhell.network.packet.S2CMissionPacket::encode,
+                com.heavenhell.network.packet.S2CMissionPacket::decode,
+                com.heavenhell.network.packet.S2CMissionPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 

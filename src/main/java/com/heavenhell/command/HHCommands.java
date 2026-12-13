@@ -89,6 +89,18 @@ public final class HHCommands {
                                         .then(Commands.argument("amount", IntegerArgumentType.integer(1, 10000))
                                                 .executes(ctx -> addPoints(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
                                                         IntegerArgumentType.getInteger(ctx, "amount"))))))
+                        .then(Commands.literal("mission")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.literal("clear")
+                                                .executes(ctx -> {
+                                                    com.heavenhell.mission.MissionManager.clear(EntityArgument.getPlayer(ctx, "player"));
+                                                    return 1;
+                                                }))
+                                        .then(Commands.argument("id", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                                .suggests((ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                                        com.heavenhell.mission.Missions.all().stream().map(com.heavenhell.mission.Mission::id), builder))
+                                                .executes(ctx -> startMission(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
+                                                        com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "id"))))))
                         .then(Commands.literal("respec")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> respec(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
@@ -166,6 +178,18 @@ public final class HHCommands {
             return false;
         }
         return true;
+    }
+
+    private static int startMission(CommandSourceStack source, ServerPlayer player, String id) {
+        com.heavenhell.mission.Mission mission = com.heavenhell.mission.Missions.byId(id);
+        PlayerSystemData data = ModCapabilities.get(player);
+        if (mission == null || data.getState() != PlayerSystemData.AwakeningState.CHOSEN) {
+            source.sendFailure(Component.literal("Misión desconocida o el jugador no eligió facción."));
+            return 0;
+        }
+        com.heavenhell.mission.MissionManager.start(player, data, mission);
+        source.sendSuccess(() -> Component.literal("Misión iniciada: " + id), true);
+        return 1;
     }
 
     private static int addXp(CommandSourceStack source, ServerPlayer target, int amount) {

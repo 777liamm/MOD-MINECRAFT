@@ -96,6 +96,7 @@ public final class ServerEvents {
         if (ModCapabilities.get(killer).getState() != AwakeningState.CHOSEN) {
             return;
         }
+        com.heavenhell.mission.MissionManager.onKill(killer, dead);
         int xp = killXp(dead);
         if (xp > 0) {
             Progression.addXp(killer, xp);

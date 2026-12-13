@@ -36,6 +36,13 @@ public class PlayerSystemData {
     private final String[] equipped = new String[SKILL_SLOTS];
     /** Almas del Devoraalmas por grado: 0 bajo, 1 medio, 2 alto. */
     private final int[] souls = new int[3];
+    /** Misión activa del Sistema (vacío si no hay), su avance, ticks restantes y ticks hasta la próxima oferta. */
+    private String missionId = "";
+    private int missionProgress = 0;
+    private int missionTicksLeft = 0;
+    private int nextMissionTicks = 0;
+    private int missionsDone = 0;
+    private String lastMissionId = "";
 
     public PlayerSystemData() {
         java.util.Arrays.fill(equipped, "");
@@ -57,6 +64,58 @@ public class PlayerSystemData {
         if (slot >= 0 && slot < SKILL_SLOTS) {
             equipped[slot] = skillId == null ? "" : skillId;
         }
+    }
+
+    public String getMissionId() {
+        return missionId;
+    }
+
+    public int getMissionProgress() {
+        return missionProgress;
+    }
+
+    public int getMissionTicksLeft() {
+        return missionTicksLeft;
+    }
+
+    public int getNextMissionTicks() {
+        return nextMissionTicks;
+    }
+
+    public int getMissionsDone() {
+        return missionsDone;
+    }
+
+    public String getLastMissionId() {
+        return lastMissionId;
+    }
+
+    public void setMission(String id, int progress, int ticksLeft) {
+        this.missionId = id == null ? "" : id;
+        this.missionProgress = Math.max(0, progress);
+        this.missionTicksLeft = Math.max(0, ticksLeft);
+    }
+
+    public void setMissionProgress(int progress) {
+        this.missionProgress = Math.max(0, progress);
+    }
+
+    public void setMissionTicksLeft(int ticks) {
+        this.missionTicksLeft = Math.max(0, ticks);
+    }
+
+    public void setNextMissionTicks(int ticks) {
+        this.nextMissionTicks = Math.max(0, ticks);
+    }
+
+    public void finishMission(boolean success) {
+        if (success) {
+            this.missionsDone++;
+        }
+        this.lastMissionId = this.missionId;
+        this.missionId = "";
+        this.missionProgress = 0;
+        this.missionTicksLeft = 0;
     }
 
     public int getSouls(int grade) {
@@ -161,6 +220,12 @@ public class PlayerSystemData {
         this.systemClass = other.systemClass;
         System.arraycopy(other.equipped, 0, this.equipped, 0, this.equipped.length);
         System.arraycopy(other.souls, 0, this.souls, 0, this.souls.length);
+        this.missionId = other.missionId;
+        this.missionProgress = other.missionProgress;
+        this.missionTicksLeft = other.missionTicksLeft;
+        this.nextMissionTicks = other.nextMissionTicks;
+        this.missionsDone = other.missionsDone;
+        this.lastMissionId = other.lastMissionId;
     }
 
     public void reset() {
@@ -174,6 +239,12 @@ public class PlayerSystemData {
         this.systemClass = SystemClass.NONE;
         clearEquipped();
         java.util.Arrays.fill(souls, 0);
+        this.missionId = "";
+        this.missionProgress = 0;
+        this.missionTicksLeft = 0;
+        this.nextMissionTicks = 0;
+        this.missionsDone = 0;
+        this.lastMissionId = "";
     }
 
     public CompoundTag save() {
@@ -193,6 +264,12 @@ public class PlayerSystemData {
         }
         tag.put("Equipped", list);
         tag.putIntArray("Souls", souls);
+        tag.putString("MissionId", missionId);
+        tag.putInt("MissionProgress", missionProgress);
+        tag.putInt("MissionTicks", missionTicksLeft);
+        tag.putInt("NextMission", nextMissionTicks);
+        tag.putInt("MissionsDone", missionsDone);
+        tag.putString("LastMission", lastMissionId);
         return tag;
     }
 
@@ -208,6 +285,13 @@ public class PlayerSystemData {
         for (int i = 0; i < Math.min(saved.length, attributes.length); i++) {
             attributes[i] = Math.max(0, Math.min(Progression.MAX_ATTRIBUTE, saved[i]));
         }
+
+        this.missionId = tag.getString("MissionId");
+        this.missionProgress = Math.max(0, tag.getInt("MissionProgress"));
+        this.missionTicksLeft = Math.max(0, tag.getInt("MissionTicks"));
+        this.nextMissionTicks = Math.max(0, tag.getInt("NextMission"));
+        this.missionsDone = Math.max(0, tag.getInt("MissionsDone"));
+        this.lastMissionId = tag.getString("LastMission");
 
         this.systemClass = SystemClass.byId(tag.getString("Class"));
         clearEquipped();
