@@ -21,7 +21,7 @@ import net.minecraft.util.Mth;
 /** Ventana del Sistema en la esquina inferior derecha: barra de maná, cargas del pasivo y los 6 espacios de habilidad. */
 public final class SkillBarHud {
 
-    private static final int SLOT = 20;
+    private static final int SLOT = 26;
     private static final int GAP = 3;
     private static final int[] PREV_COOLDOWN = new int[SkillManager.SLOTS];
     private static final long[] READY_FLASH = new long[SkillManager.SLOTS];
@@ -78,6 +78,10 @@ public final class SkillBarHud {
         }
     }
 
+    private static net.minecraft.resources.ResourceLocation slotTexture(String name) {
+        return new net.minecraft.resources.ResourceLocation(com.heavenhell.HeavenHellMod.MODID, "textures/gui/slot_" + name + ".png");
+    }
+
     private static int rgb(int color) {
         return 0xFF000000 | (color & 0xFFFFFF);
     }
@@ -102,25 +106,11 @@ public final class SkillBarHud {
         if (ready) {
             UiUtil.outline(g, x - 1, y - 1, SLOT + 2, SLOT + 2, UiUtil.withAlpha(rgb(school.rim), 0.30F));
         }
-        // Marco: negro por fuera, bisel claro arriba/izquierda y oscuro abajo/derecha.
-        g.fill(x, y, x + SLOT, y + SLOT, 0xFF000000);
-        int lit = mix(school.rim, school.light, 0.35F);
-        int shade = mix(school.dark, 0xFF000000, 0.4F);
-        g.fill(x + 1, y + 1, x + SLOT - 1, y + 2, skill == null ? 0xFF3A3A44 : lit);
-        g.fill(x + 1, y + 1, x + 2, y + SLOT - 1, skill == null ? 0xFF3A3A44 : lit);
-        g.fill(x + 1, y + SLOT - 2, x + SLOT - 1, y + SLOT - 1, shade);
-        g.fill(x + SLOT - 2, y + 1, x + SLOT - 1, y + SLOT - 1, shade);
-        // Fondo con degradado de la escuela.
-        g.fillGradient(x + 2, y + 2, x + SLOT - 2, y + SLOT - 2, mix(school.dark, school.rim, 0.28F), rgb(school.dark));
-        // Remaches en las esquinas.
-        int rivet = rgb(school.rim);
-        g.fill(x + 1, y + 1, x + 2, y + 2, rivet);
-        g.fill(x + SLOT - 2, y + 1, x + SLOT - 1, y + 2, rivet);
-        g.fill(x + 1, y + SLOT - 2, x + 2, y + SLOT - 1, rivet);
-        g.fill(x + SLOT - 2, y + SLOT - 2, x + SLOT - 1, y + SLOT - 1, rivet);
-
-        int ix = x + 2;
-        int iy = y + 2;
+        // Fondo de la escuela (degradado con viñeta), el ícono y encima el marco de metal con gema (texturas propias).
+        String name = school.name().toLowerCase(java.util.Locale.ROOT);
+        g.blit(slotTexture(name + "_back"), x + 4, y + 4, 0, 0, SLOT - 8, SLOT - 8, SLOT - 8, SLOT - 8);
+        int ix = x + 5;
+        int iy = y + 5;
         if (skill != null) {
             blitIcon(g, skill.getId(), ix, iy, 16, cooling ? 0.5F : noMana ? 0.65F : 1.0F);
             if (cooling) {
@@ -145,6 +135,8 @@ public final class SkillBarHud {
                 g.fill(ix, iy, ix + 16, iy + 16, 0x70101020);
             }
         }
+
+        g.blit(slotTexture(name), x, y, 0, 0, SLOT, SLOT, SLOT, SLOT);
 
         // Destello cuando la habilidad vuelve a estar lista.
         float since = (now - READY_FLASH[slot]) / 320.0F;
