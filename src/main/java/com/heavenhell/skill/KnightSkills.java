@@ -135,16 +135,24 @@ final class KnightSkills {
         int stacks = consumeAura(state, now(player));
         SwordAnim.ABYSS_SLASH.play(player);
         windup(player, false);
-        SkillManager.schedule(8, () -> {
+        // El aura se junta en la espada mientras el brazo se echa hacia atrás.
+        SkillManager.schedule(5, () -> {
+            if (valid(player)) {
+                sound(player, SoundEvents.BEACON_POWER_SELECT, 0.7F, 0.5F);
+                sound(player, SoundEvents.SOUL_ESCAPE, 0.9F, 0.5F);
+            }
+        });
+        SkillManager.schedule(15, () -> {
             if (!valid(player)) {
                 return;
             }
             float damage = (float) (3.0D + 0.9D * weapon(player) + 1.5D * stacks);
             strikeSwing(player);
-            fireSlash(player, AuraSlashEntity.DARK, 22.0F, 1.0F + 0.12F * stacks, damage, 14.0F, 1.1F);
-            sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.6F);
-            sound(player, SoundEvents.PLAYER_ATTACK_STRONG, 0.8F, 0.7F);
-            sound(player, SoundEvents.WITHER_SHOOT, 0.25F, 1.8F);
+            fireSlash(player, AuraSlashEntity.DARK, 22.0F, 1.15F + 0.12F * stacks, damage, 30.0F, 1.5F);
+            sound(player, SoundEvents.ENDER_DRAGON_FLAP, 1.2F, 0.55F);
+            sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.5F);
+            sound(player, SoundEvents.PLAYER_ATTACK_STRONG, 0.9F, 0.6F);
+            sound(player, SoundEvents.WITHER_SHOOT, 0.3F, 1.7F);
         });
         return true;
     }
@@ -306,15 +314,21 @@ final class KnightSkills {
         float damage = (float) (2.0D + 0.7D * weapon(player));
         SwordAnim.LIGHT_WAVE.play(player);
         windup(player, true);
-        SkillManager.schedule(6, () -> {
+        SkillManager.schedule(4, () -> {
+            if (valid(player)) {
+                sound(player, SoundEvents.BEACON_POWER_SELECT, 0.6F, 1.5F);
+            }
+        });
+        SkillManager.schedule(12, () -> {
             if (!valid(player)) {
                 return;
             }
             strikeSwing(player);
-            fireSlash(player, AuraSlashEntity.LIGHT, -35.0F, 1.0F, damage, 12.0F, 1.3F);
-            sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.5F);
-            sound(player, SoundEvents.PLAYER_ATTACK_STRONG, 0.7F, 1.4F);
-            sound(player, SoundEvents.AMETHYST_BLOCK_CHIME, 0.8F, 1.6F);
+            fireSlash(player, AuraSlashEntity.LIGHT, -28.0F, 1.1F, damage, 26.0F, 1.5F);
+            sound(player, SoundEvents.ENDER_DRAGON_FLAP, 1.0F, 0.9F);
+            sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.4F);
+            sound(player, SoundEvents.PLAYER_ATTACK_STRONG, 0.8F, 1.3F);
+            sound(player, SoundEvents.AMETHYST_BLOCK_CHIME, 0.9F, 1.5F);
         });
         return true;
     }

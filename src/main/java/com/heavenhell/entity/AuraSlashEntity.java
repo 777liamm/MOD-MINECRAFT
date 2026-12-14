@@ -1,7 +1,15 @@
 package com.heavenhell.entity;
 
 import com.heavenhell.registry.ModEntities;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.state.BlockState;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -42,6 +50,8 @@ public class AuraSlashEntity extends Entity {
             SynchedEntityData.defineId(AuraSlashEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> DATA_ROLL =
             SynchedEntityData.defineId(AuraSlashEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Integer> DATA_LIFE =
+            SynchedEntityData.defineId(AuraSlashEntity.class, EntityDataSerializers.INT);
 
     private UUID ownerId;
     private float damage = 4.0F;
@@ -62,6 +72,7 @@ public class AuraSlashEntity extends Entity {
         slash.damage = damage;
         slash.life = Math.max(1, Mth.ceil(range / speed));
         slash.entityData.set(DATA_VARIANT, variant);
+        slash.entityData.set(DATA_LIFE, slash.life);
         slash.entityData.set(DATA_SCALE, scale);
         slash.entityData.set(DATA_ROLL, rollDegrees);
         slash.setPos(origin.x, origin.y, origin.z);
@@ -80,8 +91,24 @@ public class AuraSlashEntity extends Entity {
         return this.entityData.get(DATA_VARIANT);
     }
 
-    public float getSlashScale() {
+    /** Escala con la que nació el tajo. */
+    public float getBaseScale() {
         return this.entityData.get(DATA_SCALE);
+    }
+
+    /** Escala actual: el tajo se ensancha a medida que recorre su camino. */
+    public float getSlashScale() {
+        float p = Mth.clamp(this.tickCount / (float) Math.max(1, getLifeTicks()), 0.0F, 1.0F);
+        return getBaseScale() * (0.75F + 0.85F * p);
+    }
+
+    public int getLifeTicks() {
+        return this.entityData.get(DATA_LIFE);
+    }
+
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        return this.getBoundingBox().inflate(3.5D * getBaseScale() + 2.0D);
     }
 
     public float getRoll() {
@@ -93,6 +120,7 @@ public class AuraSlashEntity extends Entity {
         this.entityData.define(DATA_VARIANT, DARK);
         this.entityData.define(DATA_SCALE, 1.0F);
         this.entityData.define(DATA_ROLL, 0.0F);
+        this.entityData.define(DATA_LIFE, 20);
     }
 
     @Override
@@ -108,13 +136,21 @@ public class AuraSlashEntity extends Entity {
             if (hit.getType() != HitResult.Type.MISS) {
                 if (this.level() instanceof ServerLevel server) {
                     Vec3 p = hit.getLocation();
-                    server.sendParticles(getVariant() == LIGHT ? ParticleTypes.END_ROD : ParticleTypes.SOUL_FIRE_FLAME,
-                            p.x, p.y, p.z, 8, 0.25D, 0.25D, 0.25D, 0.05D);
+                    boolean light = getVariant() == LIGHT;
+                    server.sendParticles(light ? ParticleTypes.END_ROD : ParticleTypes.SOUL_FIRE_FLAME,
+                            p.x, p.y, p.z, 26, 0.5D * getSlashScale(), 0.5D * getSlashScale(), 0.5D * getSlashScale(), 0.12D);
+                    server.sendParticles(ParticleTypes.EXPLOSION, p.x, p.y, p.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+                    server.playSound(null, p.x, p.y, p.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.5F, light ? 1.5F : 0.8F);
                 }
                 this.discard();
                 return;
             }
             damageAlong(from, to, motion);
+            scarGround(to);
+            if (this.tickCount % 3 == 0 && this.level() instanceof ServerLevel server) {
+                server.playSound(null, to.x, to.y, to.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS,
+                        0.5F, getVariant() == LIGHT ? 1.2F : 0.55F);
+            }
             if (--this.life <= 0) {
                 this.discard();
                 return;
@@ -125,13 +161,32 @@ public class AuraSlashEntity extends Entity {
         this.setPos(to.x, to.y, to.z);
     }
 
+    /** Si el tajo pasa cerca del suelo levanta tierra y deja polvo, como si arrastrara el camino. */
+    private void scarGround(Vec3 at) {
+        if (!(this.level() instanceof ServerLevel server) || this.tickCount % 2 != 0) {
+            return;
+        }
+        BlockPos base = BlockPos.containing(at.x, at.y, at.z);
+        for (int dy = 0; dy <= 3; dy++) {
+            BlockPos pos = base.below(dy);
+            BlockState state = server.getBlockState(pos);
+            if (!state.isAir() && state.getRenderShape() != RenderShape.INVISIBLE) {
+                double spread = 1.6D * getSlashScale();
+                server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state),
+                        at.x, pos.getY() + 1.05D, at.z, 7, spread, 0.1D, spread, 0.22D);
+                break;
+            }
+        }
+    }
+
     private void damageAlong(Vec3 from, Vec3 to, Vec3 motion) {
         if (!(this.level() instanceof ServerLevel server)) {
             return;
         }
         Entity owner = server.getEntity(this.ownerId);
         float scale = getSlashScale();
-        AABB box = new AABB(from, to).inflate(0.45D + 0.6D * scale);
+        boolean light = getVariant() == LIGHT;
+        AABB box = new AABB(from, to).inflate(0.6D + 0.9D * scale);
         List<LivingEntity> targets = server.getEntitiesOfClass(LivingEntity.class, box,
                 e -> e.isAlive() && e != owner && !(e instanceof ArmorStand) && !this.alreadyHit.contains(e.getId()));
         Vec3 dir = motion.lengthSqr() > 1.0E-6D ? motion.normalize() : Vec3.ZERO;
@@ -139,24 +194,54 @@ public class AuraSlashEntity extends Entity {
             this.alreadyHit.add(target.getId());
             target.invulnerableTime = 0;
             if (target.hurt(this.damageSources().indirectMagic(this, owner), this.damage)) {
-                target.knockback(0.45D, -dir.x, -dir.z);
-                server.sendParticles(getVariant() == LIGHT ? ParticleTypes.END_ROD : ParticleTypes.SOUL_FIRE_FLAME,
-                        target.getX(), target.getY() + target.getBbHeight() * 0.5D, target.getZ(), 10, 0.3D, 0.4D, 0.3D, 0.08D);
+                target.knockback(1.0D, -dir.x, -dir.z);
+                target.setDeltaMovement(target.getDeltaMovement().add(0.0D, 0.28D, 0.0D));
+                target.hurtMarked = true;
+                double cy = target.getY() + target.getBbHeight() * 0.5D;
+                server.sendParticles(light ? ParticleTypes.END_ROD : ParticleTypes.SOUL_FIRE_FLAME,
+                        target.getX(), cy, target.getZ(), 22, 0.35D, 0.45D, 0.35D, 0.16D);
+                server.sendParticles(ParticleTypes.CRIT, target.getX(), cy, target.getZ(), 14, 0.3D, 0.4D, 0.3D, 0.4D);
+                server.sendParticles(ParticleTypes.EXPLOSION, target.getX(), cy, target.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
+                server.playSound(null, target.getX(), cy, target.getZ(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1.0F, light ? 1.3F : 0.7F);
+                if (this.alreadyHit.size() <= 2) {
+                    com.heavenhell.skill.SwordAnim.impactWord(server, new Vec3(target.getX(), cy + 0.4D, target.getZ()), 3,
+                            light ? com.heavenhell.skill.SpellSchool.HOLY : com.heavenhell.skill.SpellSchool.SHADOW);
+                }
             }
         }
     }
 
+    /** Partículas del tajo: chispas del borde delantero y una estela que se arrastra hacia atrás. */
     private void spawnTrail() {
         float scale = getSlashScale();
-        double roll = Math.toRadians(getRoll());
-        double yaw = Math.toRadians(this.getYRot());
-        for (int i = 0; i < 2; i++) {
-            double u = (this.random.nextDouble() * 2.0D - 1.0D) * 1.4D * scale;
-            double sx = Math.cos(yaw) * Math.cos(roll) * u;
-            double sz = Math.sin(yaw) * Math.cos(roll) * u;
-            double sy = Math.sin(roll) * u + 0.3D * scale * (1.0D - Math.abs(u) / (1.4D * scale));
-            this.level().addParticle(getVariant() == LIGHT ? ParticleTypes.END_ROD : ParticleTypes.SOUL_FIRE_FLAME,
-                    this.getX() + sx, this.getY() + sy, this.getZ() + sz, 0.0D, 0.0D, 0.0D);
+        boolean light = getVariant() == LIGHT;
+        Quaternionf q = new Quaternionf()
+                .rotateY((float) Math.toRadians(-this.getYRot()))
+                .rotateX((float) Math.toRadians(this.getXRot()))
+                .rotateZ((float) Math.toRadians(getRoll()));
+        Vector3f fwd = q.transform(new Vector3f(0.0F, 0.0F, 1.0F));
+        float radius = 2.3F * scale;
+        for (int i = 0; i < 6; i++) {
+            float si = (this.random.nextFloat() * 2.0F - 1.0F);
+            float theta = si * 1.15F;
+            Vector3f local = new Vector3f(radius * Mth.sin(theta),
+                    radius * (Mth.cos(theta) - 1.0F) + radius * 0.30F,
+                    -1.25F * scale * si * si);
+            q.transform(local);
+            double px = this.getX() + local.x;
+            double py = this.getY() + local.y;
+            double pz = this.getZ() + local.z;
+            double back = 0.04D + this.random.nextDouble() * 0.08D;
+            this.level().addParticle(light ? ParticleTypes.END_ROD : ParticleTypes.SOUL_FIRE_FLAME, px, py, pz,
+                    -fwd.x * back, -fwd.y * back + 0.01D, -fwd.z * back);
+        }
+        if (this.random.nextInt(2) == 0) {
+            float si = (this.random.nextFloat() * 2.0F - 1.0F) * 0.9F;
+            Vector3f local = new Vector3f(radius * Mth.sin(si * 1.15F), radius * (Mth.cos(si * 1.15F) - 1.0F) + radius * 0.30F, 0.0F);
+            q.transform(local);
+            this.level().addParticle(light ? ParticleTypes.ELECTRIC_SPARK : ParticleTypes.LARGE_SMOKE,
+                    this.getX() + local.x, this.getY() + local.y, this.getZ() + local.z,
+                    (this.random.nextDouble() - 0.5D) * 0.1D, 0.04D, (this.random.nextDouble() - 0.5D) * 0.1D);
         }
     }
 

@@ -53,17 +53,27 @@ public final class SwordAnimClient {
     private static final float TRAIL_LAG = 2.5F;
 
     private static final class Active {
+        final SwordAnim anim;
         final Def def;
         final float start;
         final Vec3 origin;
         final float yaw;
 
-        Active(Def def, float start, Vec3 origin, float yaw) {
+        Active(SwordAnim anim, Def def, float start, Vec3 origin, float yaw) {
+            this.anim = anim;
             this.def = def;
             this.start = start;
             this.origin = origin;
             this.yaw = yaw;
         }
+    }
+
+    /** Ventana de carga de aura por animación: {desde, hasta, 1 si es luz}. Las partículas se juntan hacia el cuerpo. */
+    private static final Map<SwordAnim, float[]> CHARGE = new java.util.EnumMap<>(SwordAnim.class);
+
+    static {
+        CHARGE.put(SwordAnim.ABYSS_SLASH, new float[] {0.0F, 13.5F, 0.0F});
+        CHARGE.put(SwordAnim.LIGHT_WAVE, new float[] {0.0F, 10.5F, 1.0F});
     }
 
     private static final Map<Integer, Active> ACTIVE = new HashMap<>();
@@ -86,7 +96,7 @@ public final class SwordAnimClient {
         if (entity == null || def == null) {
             return;
         }
-        ACTIVE.put(entityId, new Active(def, level.getGameTime(), entity.position(), entity.getYRot()));
+        ACTIVE.put(entityId, new Active(anim, def, level.getGameTime(), entity.position(), entity.getYRot()));
     }
 
     public static void reset() {
@@ -152,6 +162,30 @@ public final class SwordAnimClient {
             Active active = it.next();
             if (time(active, 0.0F) > active.def.duration() + 6.0F) {
                 it.remove();
+            }
+        }
+        for (Map.Entry<Integer, Active> entry : ACTIVE.entrySet()) {
+            Active a = entry.getValue();
+            float[] window = CHARGE.get(a.anim);
+            float t = time(a, 0.0F);
+            if (window == null || t < window[0] || t > window[1]) {
+                continue;
+            }
+            Entity who = minecraft.level.getEntity(entry.getKey());
+            if (who == null) {
+                continue;
+            }
+            float k = t / window[1];
+            for (int i = 0; i < 3; i++) {
+                double ang = minecraft.level.random.nextDouble() * Math.PI * 2.0D;
+                double r = 2.6D - 1.3D * k + minecraft.level.random.nextDouble() * 0.4D;
+                double cx = Math.cos(ang);
+                double sz = Math.sin(ang);
+                double py = who.getY() + 0.2D + minecraft.level.random.nextDouble() * 1.8D;
+                double pull = 0.12D + 0.1D * k;
+                minecraft.level.addParticle(window[2] > 0.5F ? net.minecraft.core.particles.ParticleTypes.END_ROD
+                                : net.minecraft.core.particles.ParticleTypes.SOUL_FIRE_FLAME,
+                        who.getX() + cx * r, py, who.getZ() + sz * r, -cx * pull, 0.012D, -sz * pull);
             }
         }
     }

@@ -24,8 +24,8 @@ public final class ModEntities {
     public static final RegistryObject<EntityType<AuraSlashEntity>> AURA_SLASH = ENTITIES.register("aura_slash",
             () -> EntityType.Builder.<AuraSlashEntity>of(AuraSlashEntity::new, MobCategory.MISC)
                     .sized(1.0F, 1.0F)
-                    .clientTrackingRange(10)
-                    .updateInterval(2)
+                    .clientTrackingRange(16)
+                    .updateInterval(1)
                     .fireImmune()
                     .noSave()
                     .build("aura_slash"));
