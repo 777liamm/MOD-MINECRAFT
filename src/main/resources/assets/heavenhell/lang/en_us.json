@@ -374,5 +374,6 @@
   "screen.heavenhell.forge.cost": "Materials:",
   "screen.heavenhell.forge.level": "Rank %s needs your level (see item).",
   "screen.heavenhell.forge.button": "Ascend",
-  "screen.heavenhell.forge.hint": "Pick an item and pay the materials. Mouse wheel to scroll."
+  "screen.heavenhell.forge.hint": "Pick an item and pay the materials. Mouse wheel to scroll.",
+  "banner.heavenhell.activate": "ACTIVATE '%s'!"
 }

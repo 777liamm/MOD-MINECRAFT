@@ -374,5 +374,6 @@
   "screen.heavenhell.forge.cost": "Materiales:",
   "screen.heavenhell.forge.level": "El rango %s se activa con tu nivel (ver objeto).",
   "screen.heavenhell.forge.button": "Ascender",
-  "screen.heavenhell.forge.hint": "Elegí un objeto y pagá los materiales. Rueda del mouse para desplazarte."
+  "screen.heavenhell.forge.hint": "Elegí un objeto y pagá los materiales. Rueda del mouse para desplazarte.",
+  "banner.heavenhell.activate": "¡ACTIVA '%s'!"
 }
