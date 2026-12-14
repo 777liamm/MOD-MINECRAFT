@@ -157,7 +157,7 @@ public class BloodLanceEntity extends Entity {
     }
 
     private void damageAlong(ServerLevel server, Entity owner, Vec3 from, Vec3 to, Vec3 motion) {
-        AABB box = new AABB(from, to).inflate(0.55D);
+        AABB box = new AABB(from, to).inflate(0.8D);
         List<LivingEntity> targets = server.getEntitiesOfClass(LivingEntity.class, box,
                 e -> e.isAlive() && e != owner && !(e instanceof ArmorStand) && !this.alreadyHit.contains(e.getId()));
         Vec3 dir = motion.lengthSqr() > 1.0E-6D ? motion.normalize() : Vec3.ZERO;
@@ -165,7 +165,9 @@ public class BloodLanceEntity extends Entity {
             this.alreadyHit.add(target.getId());
             target.invulnerableTime = 0;
             if (target.hurt(this.damageSources().indirectMagic(this, owner), this.damage)) {
-                target.knockback(0.35D, -dir.x, -dir.z);
+                target.knockback(0.6D, -dir.x, -dir.z);
+                target.setDeltaMovement(target.getDeltaMovement().add(0.0D, 0.2D, 0.0D));
+                target.hurtMarked = true;
                 server.sendParticles(BLOOD, target.getX(), target.getY() + target.getBbHeight() * 0.6D, target.getZ(),
                         22, 0.25D, 0.35D, 0.25D, 0.12D);
                 server.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.TRIDENT_HIT,
@@ -196,11 +198,20 @@ public class BloodLanceEntity extends Entity {
             // La sangre se junta en espiral hacia el centro de la lanza (el radio se achica con la edad).
             float p = Mth.clamp(this.tickCount / (float) FORM_TICKS, 0.0F, 1.0F);
             double radius = 1.7D * (1.0D - p) + 0.12D;
-            for (int arm = 0; arm < 3; arm++) {
-                double a = this.tickCount * 0.62D + arm * (Math.PI * 2.0D / 3.0D);
+            for (int arm = 0; arm < 5; arm++) {
+                double a = this.tickCount * 0.62D + arm * (Math.PI * 2.0D / 5.0D);
                 double lift = Math.sin(this.tickCount * 0.35D + arm) * 0.35D * (1.0D - p);
                 level.addParticle(BLOOD, this.getX() + Math.cos(a) * radius, this.getY() + lift,
                         this.getZ() + Math.sin(a) * radius, 0.0D, 0.0D, 0.0D);
+            }
+            // La sangre se arranca del suelo en hilos que suben y convergen hacia la lanza.
+            for (int i = 0; i < 2; i++) {
+                double ang = this.random.nextDouble() * Math.PI * 2.0D;
+                double r = 1.6D + this.random.nextDouble() * 0.8D;
+                double px = this.getX() + Math.cos(ang) * r;
+                double pz = this.getZ() + Math.sin(ang) * r;
+                level.addParticle(BLOOD_FINE, px, this.getY() - 1.3D, pz,
+                        -Math.cos(ang) * 0.14D, 0.16D, -Math.sin(ang) * 0.14D);
             }
             if (this.tickCount < 6) {
                 // Al empezar, la sangre brota desde abajo, como arrancada del suelo.
