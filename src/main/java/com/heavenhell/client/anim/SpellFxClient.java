@@ -53,6 +53,9 @@ public final class SpellFxClient {
             return;
         }
         GLYPHS.put(entityId, new Glyph(all[school], level.getGameTime(), Math.max(6, duration)));
+        if (Minecraft.getInstance().player != null && Minecraft.getInstance().player.getId() == entityId) {
+            com.heavenhell.client.gui.ScreenFx.trigger(all[school], 480L);
+        }
     }
 
     @SubscribeEvent

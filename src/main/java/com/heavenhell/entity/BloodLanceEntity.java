@@ -181,6 +181,7 @@ public class BloodLanceEntity extends Entity {
         server.sendParticles(BLOOD, at.x, at.y, at.z, 26, 0.3D, 0.3D, 0.3D, 0.14D);
         server.sendParticles(BLOOD_FINE, at.x, at.y, at.z, 18, 0.5D, 0.5D, 0.5D, 0.05D);
         server.sendParticles(ParticleTypes.CRIMSON_SPORE, at.x, at.y, at.z, 10, 0.4D, 0.4D, 0.4D, 0.02D);
+        com.heavenhell.skill.SwordAnim.impactWord(server, at, 0, com.heavenhell.skill.SpellSchool.BLOOD);
         if (hitBlock) {
             server.playSound(null, at.x, at.y, at.z, SoundEvents.SLIME_BLOCK_BREAK, SoundSource.PLAYERS, 1.0F, 0.6F);
             server.playSound(null, at.x, at.y, at.z, SoundEvents.TRIDENT_HIT_GROUND, SoundSource.PLAYERS, 0.8F, 0.8F);

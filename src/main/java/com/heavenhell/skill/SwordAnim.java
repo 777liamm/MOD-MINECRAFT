@@ -41,6 +41,13 @@ public enum SwordAnim {
     }
 
     /** Círculo de runas bajo el lanzador mientras dura la preparación del hechizo. */
+    /** Onomatopeya en el aire en el punto de impacto (ver ImpactFxClient.WORDS) con el color de la escuela. */
+    public static void impactWord(net.minecraft.server.level.ServerLevel level, net.minecraft.world.phys.Vec3 at, int word, SpellSchool school) {
+        ModNetwork.CHANNEL.send(PacketDistributor.NEAR.with(() ->
+                        new PacketDistributor.TargetPoint(at.x, at.y, at.z, 64.0D, level.dimension())),
+                new com.heavenhell.network.packet.S2CImpactFxPacket((float) at.x, (float) at.y, (float) at.z, word, school.ordinal()));
+    }
+
     public static void glyph(ServerPlayer player, SpellSchool school, int ticks) {
         ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
                 new com.heavenhell.network.packet.S2CSpellFxPacket(player.getId(), school.ordinal(), ticks));
