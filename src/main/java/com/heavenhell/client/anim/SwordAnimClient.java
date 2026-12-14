@@ -339,7 +339,19 @@ public final class SwordAnimClient {
         RenderSystem.disableBlend();
     }
 
+    private static float jagNoise(float x) {
+        return 0.5F * Mth.sin(x * 1.7F) + 0.3F * Mth.sin(x * 3.9F + 1.3F) + 0.2F * Mth.sin(x * 8.3F + 0.7F);
+    }
+
+    /** La estela se dibuja como un manojo de cintas: una principal gruesa y dentada y dos finas que se enroscan a sus lados. */
     private static void drawTrail(Matrix4f pose, Vec3 cam, Active active, Trail trail, float t) {
+        drawTrailLayer(pose, cam, active, trail, t, 0.0F, 0.0F, 1.0F, 1.0F, 1.0F);
+        drawTrailLayer(pose, cam, active, trail, t, 11.0F, 0.28F, 0.40F, 0.75F, 2.3F);
+        drawTrailLayer(pose, cam, active, trail, t, -9.0F, -0.22F, 0.34F, 0.65F, 3.7F);
+    }
+
+    private static void drawTrailLayer(Matrix4f pose, Vec3 cam, Active active, Trail trail, float t,
+                                       float tiltOff, float radOff, float widthMul, float alphaMulLayer, float noiseSeed) {
         float span = Math.max(0.5F, trail.end() - trail.start());
         float head = smooth(Mth.clamp((t - trail.start()) / span, 0.0F, 1.0F));
         float tail = smooth(Mth.clamp((t - TRAIL_LAG - trail.start()) / span, 0.0F, 1.0F));
@@ -351,7 +363,7 @@ public final class SwordAnimClient {
         Vec3 forward = new Vec3(-Math.sin(yaw), 0.0D, Math.cos(yaw));
         Vec3 right = new Vec3(-Math.cos(yaw), 0.0D, -Math.sin(yaw));
         Vec3 up = new Vec3(0.0D, 1.0D, 0.0D);
-        double tilt = Math.toRadians(trail.tilt());
+        double tilt = Math.toRadians(trail.tilt() + tiltOff);
         Vec3 planeRight = right.scale(Math.cos(tilt)).add(up.scale(Math.sin(tilt)));
         Vec3 center = active.origin.add(0.0D, trail.height(), 0.0D);
 
@@ -359,6 +371,7 @@ public final class SwordAnimClient {
         double[][] radial = new double[samples + 1][3];
         float[] alpha = new float[samples + 1];
         float[] widthF = new float[samples + 1];
+        float[] jag = new float[samples + 1];
         for (int i = 0; i <= samples; i++) {
             float u = i / (float) samples;
             float progress = Mth.lerp(u, tail, head);
@@ -367,8 +380,12 @@ public final class SwordAnimClient {
             radial[i][0] = dir.x;
             radial[i][1] = dir.y;
             radial[i][2] = dir.z;
-            alpha[i] = (float) Math.pow(u, 1.4D);
-            widthF[i] = 0.2F + 0.8F * u;
+            alpha[i] = (float) Math.pow(u, 1.4D) * alphaMulLayer;
+            // Ancho y radio irregulares, con dientes: la estela no es un arco limpio.
+            float n1 = jagNoise(i * 0.55F + t * 0.7F + noiseSeed);
+            float tooth = (float) Math.pow(Math.max(0.0F, Mth.sin(i * 2.3F + t * 1.1F + noiseSeed)), 6.0D);
+            widthF[i] = (0.2F + 0.8F * u) * (0.75F + 0.5F * (0.5F + 0.5F * n1)) * widthMul;
+            jag[i] = 0.16F * n1 + 0.34F * tooth * u + radOff;
         }
 
         float[][] colors = trail.light()
@@ -383,12 +400,14 @@ public final class SwordAnimClient {
             for (int i = 0; i < samples; i++) {
                 float wA = trail.width() * widthF[i] * widthScale[layer] * 0.5F;
                 float wB = trail.width() * widthF[i + 1] * widthScale[layer] * 0.5F;
+                float rA = trail.radius() + jag[i];
+                float rB = trail.radius() + jag[i + 1];
                 float aA = alpha[i] * alphaScale[layer];
                 float aB = alpha[i + 1] * alphaScale[layer];
-                vert(b, pose, cam, center, radial[i], trail.radius() + wA, colors[layer], aA);
-                vert(b, pose, cam, center, radial[i], trail.radius() - wA, colors[layer], aA);
-                vert(b, pose, cam, center, radial[i + 1], trail.radius() - wB, colors[layer], aB);
-                vert(b, pose, cam, center, radial[i + 1], trail.radius() + wB, colors[layer], aB);
+                vert(b, pose, cam, center, radial[i], rA + wA, colors[layer], aA);
+                vert(b, pose, cam, center, radial[i], rA - wA, colors[layer], aA);
+                vert(b, pose, cam, center, radial[i + 1], rB - wB, colors[layer], aB);
+                vert(b, pose, cam, center, radial[i + 1], rB + wB, colors[layer], aB);
             }
             BufferUploader.drawWithShader(b.end());
         }

@@ -221,7 +221,7 @@ public class AuraSlashEntity extends Entity {
                 .rotateZ((float) Math.toRadians(getRoll()));
         Vector3f fwd = q.transform(new Vector3f(0.0F, 0.0F, 1.0F));
         float radius = 2.3F * scale;
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < 9; i++) {
             float si = (this.random.nextFloat() * 2.0F - 1.0F);
             float theta = si * 1.15F;
             Vector3f local = new Vector3f(radius * Mth.sin(theta),
