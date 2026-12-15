@@ -77,6 +77,14 @@ public final class ModEntities {
                     .fireImmune()
                     .build("abaddon"));
 
+    /** Sombra extraída por un Monarca de las sombras. */
+    public static final RegistryObject<EntityType<com.heavenhell.entity.mob.ShadowSoldierEntity>> SHADOW_SOLDIER = ENTITIES.register("shadow_soldier",
+            () -> EntityType.Builder.<com.heavenhell.entity.mob.ShadowSoldierEntity>of(com.heavenhell.entity.mob.ShadowSoldierEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 1.95F)
+                    .clientTrackingRange(10)
+                    .fireImmune()
+                    .build("shadow_soldier"));
+
     /** Jefe por bando: el Heraldo de la Aurora (Luz) o del Ocaso (Oscuridad). */
     public static final RegistryObject<EntityType<com.heavenhell.entity.mob.HeraldEntity>> HERALD = ENTITIES.register("herald",
             () -> EntityType.Builder.<com.heavenhell.entity.mob.HeraldEntity>of(com.heavenhell.entity.mob.HeraldEntity::new, MobCategory.MONSTER)

@@ -132,6 +132,9 @@ public final class SkillManager {
         }
         long now = player.level().getGameTime();
         KnightSkills.tick(player, data, state, now);
+        if (data.getSystemClass() == SystemClass.SHADOW_MONARCH) {
+            ShadowArmy.tick(player, now);
+        }
 
         if (player.tickCount % 5 == 0) {
             int stacks = state.visibleStacks(now, data.getSystemClass() == SystemClass.DARK_KNIGHT);

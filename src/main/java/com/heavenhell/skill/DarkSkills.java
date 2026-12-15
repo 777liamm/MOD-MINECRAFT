@@ -17,7 +17,7 @@ import java.util.List;
 
 /**
  * Oscuridad: Mago oscuro (la oscuridad como elemento), Monarca de las sombras (control de sombras) y
- * Devoraalmas (acumula almas de lo que mata). Los soldados de sombra del Monarca llegan con los monstruos propios del mod.
+ * Devoraalmas (acumula almas de lo que mata). Los soldados de sombra del Monarca (ver ShadowArmy) salen de los monstruos propios del mod.
  */
 final class DarkSkills {
 
@@ -34,6 +34,8 @@ final class DarkSkills {
         Skills.add(new Skill("sovereign", SystemClass.SHADOW_MONARCH, Kind.PASSIVE, 1, 0, 0, null));
         Skills.add(new Skill("shadow_grasp", SystemClass.SHADOW_MONARCH, Kind.ACTIVE, 1, 25, 120, DarkSkills::shadowGrasp));
         Skills.add(new Skill("shadow_step", SystemClass.SHADOW_MONARCH, Kind.ACTIVE, 5, 20, 100, DarkSkills::shadowStep));
+        Skills.add(new Skill("shadow_extract", SystemClass.SHADOW_MONARCH, Kind.ACTIVE, 8, 30, 80, ShadowArmy::extract));
+        Skills.add(new Skill("shadow_recall", SystemClass.SHADOW_MONARCH, Kind.ACTIVE, 12, 20, 100, ShadowArmy::recall));
         // Devoraalmas
         Skills.add(new Skill("soul_hunger", SystemClass.SOUL_DEVOURER, Kind.PASSIVE, 1, 0, 0, null));
         Skills.add(new Skill("soul_rend", SystemClass.SOUL_DEVOURER, Kind.ACTIVE, 1, 15, 100, DarkSkills::soulRend));

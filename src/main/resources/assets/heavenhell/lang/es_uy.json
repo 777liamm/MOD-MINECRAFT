@@ -393,5 +393,18 @@
   "message.heavenhell.herald_wing": "[SISTEMA] Un ala se quiebra. El Heraldo pierde un ataque.",
   "message.heavenhell.herald_flare": "[SISTEMA] ¡Mirá a otro lado!",
   "message.heavenhell.herald_light_defeated": "[SISTEMA] El Heraldo de la Aurora ha caído.",
-  "message.heavenhell.herald_dark_defeated": "[SISTEMA] El Heraldo del Ocaso ha caído."
+  "message.heavenhell.herald_dark_defeated": "[SISTEMA] El Heraldo del Ocaso ha caído.",
+  "entity.heavenhell.shadow_soldier": "Soldado de sombra",
+  "skill.heavenhell.shadow_extract": "Extracción de sombra",
+  "skill.heavenhell.shadow_extract.desc": "Cuando un monstruo del Otro Mundo o un jefe cae cerca de ti, deja una sombra durante unos segundos. Extráela para que te sirva: puede deshacerse, y los jefes son más difíciles.",
+  "skill.heavenhell.shadow_recall": "Convocar sombras",
+  "skill.heavenhell.shadow_recall.desc": "Todas tus sombras cercanas aparecen a tu alrededor.",
+  "message.heavenhell.shadow_rises": "[SISTEMA] Una sombra se alza. Extráela.",
+  "message.heavenhell.shadow_extracted": "[SISTEMA] Sombra extraída. Ahora te sirve.",
+  "message.heavenhell.shadow_failed": "[SISTEMA] La sombra se deshizo.",
+  "message.heavenhell.shadow_lost": "[SISTEMA] Una de tus sombras cayó.",
+  "message.heavenhell.no_shadow": "No hay ninguna sombra cerca.",
+  "message.heavenhell.army_full": "Tu ejército está completo.",
+  "message.heavenhell.no_army": "No tienes sombras a las que convocar.",
+  "message.heavenhell.shadows_recalled": "[SISTEMA] %s sombras convocadas."
 }

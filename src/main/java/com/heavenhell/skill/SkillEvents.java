@@ -65,6 +65,7 @@ public final class SkillEvents {
         if (event.getEntity().level().isClientSide) {
             return;
         }
+        ShadowArmy.onDeath(event.getEntity());
         if (event.getEntity() instanceof ServerPlayer dead) {
             PlayerSystemData d = ModCapabilities.get(dead);
             if (SkillManager.isActive(d) && d.getSystemClass() == SystemClass.SOUL_DEVOURER) {

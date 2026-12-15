@@ -393,5 +393,18 @@
   "message.heavenhell.herald_wing": "[SYSTEM] A wing breaks. The Herald loses an attack.",
   "message.heavenhell.herald_flare": "[SYSTEM] Look away!",
   "message.heavenhell.herald_light_defeated": "[SYSTEM] The Herald of the Dawn has fallen.",
-  "message.heavenhell.herald_dark_defeated": "[SYSTEM] The Herald of Dusk has fallen."
+  "message.heavenhell.herald_dark_defeated": "[SYSTEM] The Herald of Dusk has fallen.",
+  "entity.heavenhell.shadow_soldier": "Shadow Soldier",
+  "skill.heavenhell.shadow_extract": "Shadow Extraction",
+  "skill.heavenhell.shadow_extract.desc": "When a monster of the Other World or a boss falls near you, it leaves a shadow for a few seconds. Extract it to make it serve you: it can fail, and bosses are harder.",
+  "skill.heavenhell.shadow_recall": "Summon Shadows",
+  "skill.heavenhell.shadow_recall.desc": "All your nearby shadows appear around you.",
+  "message.heavenhell.shadow_rises": "[SYSTEM] A shadow rises. Extract it.",
+  "message.heavenhell.shadow_extracted": "[SYSTEM] Shadow extracted. It serves you now.",
+  "message.heavenhell.shadow_failed": "[SYSTEM] The shadow dissolved.",
+  "message.heavenhell.shadow_lost": "[SYSTEM] One of your shadows has fallen.",
+  "message.heavenhell.no_shadow": "There is no shadow nearby.",
+  "message.heavenhell.army_full": "Your army is full.",
+  "message.heavenhell.no_army": "You have no shadows to summon.",
+  "message.heavenhell.shadows_recalled": "[SYSTEM] %s shadows summoned."
 }

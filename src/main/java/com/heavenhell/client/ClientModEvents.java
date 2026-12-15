@@ -51,6 +51,8 @@ public final class ClientModEvents {
                 ctx, new RiftWatcherModel(ctx.bakeLayer(ModModelLayers.RIFT_WATCHER)), 0.3F, tex("rift_watcher"), tex("rift_watcher_glow")));
         event.registerEntityRenderer(ModEntities.STONE_CREEPER.get(), ctx -> new RiftMobRenderer<StoneCreeperEntity, StoneCreeperModel>(
                 ctx, new StoneCreeperModel(ctx.bakeLayer(ModModelLayers.STONE_CREEPER)), 0.6F, tex("stone_creeper"), tex("stone_creeper_glow")));
+        event.registerEntityRenderer(ModEntities.SHADOW_SOLDIER.get(), ctx -> new com.heavenhell.client.render.ShadowSoldierRenderer(
+                ctx, new net.minecraft.client.model.HumanoidModel<>(ctx.bakeLayer(net.minecraft.client.model.geom.ModelLayers.PLAYER))));
         event.registerEntityRenderer(ModEntities.HERALD.get(), ctx -> new com.heavenhell.client.render.HeraldRenderer(
                 ctx, new com.heavenhell.client.model.HeraldModel(ctx.bakeLayer(ModModelLayers.HERALD))));
         event.registerEntityRenderer(ModEntities.ABADDON.get(), ctx -> new RiftMobRenderer<AbaddonEntity, AbaddonModel>(
