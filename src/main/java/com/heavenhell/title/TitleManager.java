@@ -23,7 +23,7 @@ public final class TitleManager {
     }
 
     public static void onKill(ServerPlayer player, LivingEntity dead) {
-        if (dead instanceof AbaddonEntity) {
+        if (dead instanceof AbaddonEntity || dead instanceof com.heavenhell.entity.mob.HeraldEntity) {
             PlayerSystemData data = ModCapabilities.get(player);
             if (data.getState() == AwakeningState.CHOSEN) {
                 data.setAbaddonKills(data.getAbaddonKills() + 1);

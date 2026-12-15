@@ -77,6 +77,14 @@ public final class ModEntities {
                     .fireImmune()
                     .build("abaddon"));
 
+    /** Jefe por bando: el Heraldo de la Aurora (Luz) o del Ocaso (Oscuridad). */
+    public static final RegistryObject<EntityType<com.heavenhell.entity.mob.HeraldEntity>> HERALD = ENTITIES.register("herald",
+            () -> EntityType.Builder.<com.heavenhell.entity.mob.HeraldEntity>of(com.heavenhell.entity.mob.HeraldEntity::new, MobCategory.MONSTER)
+                    .sized(0.9F, 2.9F)
+                    .clientTrackingRange(16)
+                    .fireImmune()
+                    .build("herald"));
+
     public static final RegistryObject<EntityType<AbyssLocustEntity>> ABYSS_LOCUST = ENTITIES.register("abyss_locust",
             () -> EntityType.Builder.<AbyssLocustEntity>of(AbyssLocustEntity::new, MobCategory.MONSTER)
                     .sized(0.5F, 0.4F)

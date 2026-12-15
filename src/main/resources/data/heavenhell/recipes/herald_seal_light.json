@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "heavenhell:abaddon_heart"
+    },
+    {
+      "item": "heavenhell:abyss_feather"
+    },
+    {
+      "item": "heavenhell:abyss_feather"
+    },
+    {
+      "item": "heavenhell:abyss_feather"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    }
+  ],
+  "result": {
+    "item": "heavenhell:herald_seal_light"
+  }
+}

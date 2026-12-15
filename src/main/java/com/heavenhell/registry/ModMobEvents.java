@@ -36,6 +36,7 @@ public final class ModMobEvents {
         event.put(ModEntities.RIFT_WATCHER.get(), RiftWatcherEntity.createAttributes().build());
         event.put(ModEntities.STONE_CREEPER.get(), StoneCreeperEntity.createAttributes().build());
         event.put(ModEntities.ABADDON.get(), AbaddonEntity.createAttributes().build());
+        event.put(ModEntities.HERALD.get(), com.heavenhell.entity.mob.HeraldEntity.createAttributes().build());
         event.put(ModEntities.ABYSS_LOCUST.get(), AbyssLocustEntity.createAttributes().build());
     }
 

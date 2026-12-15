@@ -27,6 +27,13 @@ public final class ModItems {
     public static final RegistryObject<Item> ABADDON_SEAL = ITEMS.register("abaddon_seal",
             () -> new AbaddonSealItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
 
+    public static final RegistryObject<Item> HERALD_SEAL_LIGHT = ITEMS.register("herald_seal_light",
+            () -> new com.heavenhell.item.HeraldSealItem(com.heavenhell.entity.mob.HeraldEntity.SIDE_LIGHT,
+                    new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
+    public static final RegistryObject<Item> HERALD_SEAL_DARK = ITEMS.register("herald_seal_dark",
+            () -> new com.heavenhell.item.HeraldSealItem(com.heavenhell.entity.mob.HeraldEntity.SIDE_DARK,
+                    new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
+
     public static final RegistryObject<Item> RIFT_LARVA_SPAWN_EGG = ITEMS.register("rift_larva_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.RIFT_LARVA, 0x3E3A55, 0xE8C77A, new Item.Properties()));
     public static final RegistryObject<Item> RIFT_WATCHER_SPAWN_EGG = ITEMS.register("rift_watcher_spawn_egg",
