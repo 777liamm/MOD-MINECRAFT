@@ -269,5 +269,12 @@ public final class SkillManager {
             ModNetwork.sendTo(player, new S2CNotificationPacket(light ? NotificationStyle.LIGHT : NotificationStyle.DARK,
                     "notification.heavenhell.skill.title", "skill.heavenhell." + skill.getId()));
         }
+        // Las generales se avisan pero no se equipan solas: el jugador elige cuáles lleva.
+        for (Skill skill : Skills.general()) {
+            if (skill.getUnlockLevel() > oldLevel && skill.availableFor(data)) {
+                ModNetwork.sendTo(player, new S2CNotificationPacket(light ? NotificationStyle.LIGHT : NotificationStyle.DARK,
+                        "notification.heavenhell.skill.title", "skill.heavenhell." + skill.getId()));
+            }
+        }
     }
 }

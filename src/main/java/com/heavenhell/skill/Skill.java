@@ -79,6 +79,7 @@ public final class Skill {
 
     /** ¿Puede usar esta habilidad un jugador con esos datos? */
     public boolean availableFor(PlayerSystemData data) {
-        return data.getSystemClass() == systemClass && data.getLevel() >= unlockLevel;
+        boolean classOk = systemClass == SystemClass.NONE ? data.getSystemClass() != SystemClass.NONE : data.getSystemClass() == systemClass;
+        return classOk && data.getLevel() >= unlockLevel;
     }
 }

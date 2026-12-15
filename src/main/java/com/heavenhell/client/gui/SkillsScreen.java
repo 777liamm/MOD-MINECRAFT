@@ -32,7 +32,7 @@ public class SkillsScreen extends Screen {
     private final long openedAt = Util.getMillis();
     private final Faction faction = ClientPlayerData.getFaction();
     private final SystemClass systemClass = ClientPlayerData.getSystemClass();
-    private final List<Skill> skills = Skills.forClass(systemClass);
+    private final List<Skill> skills = Skills.availableList(systemClass);
     private String selected = "";
 
     // Zonas clicables del último dibujo: {x, y, w, h, índice}

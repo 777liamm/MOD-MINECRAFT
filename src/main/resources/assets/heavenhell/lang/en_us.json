@@ -406,5 +406,22 @@
   "message.heavenhell.no_shadow": "There is no shadow nearby.",
   "message.heavenhell.army_full": "Your army is full.",
   "message.heavenhell.no_army": "You have no shadows to summon.",
-  "message.heavenhell.shadows_recalled": "[SYSTEM] %s shadows summoned."
+  "message.heavenhell.shadows_recalled": "[SYSTEM] %s shadows summoned.",
+  "skill.heavenhell.aura_dash": "Aura Dash",
+  "skill.heavenhell.aura_dash.desc": "A flash of aura throws you forward a few blocks. For an instant, nothing can touch you.",
+  "skill.heavenhell.aura_guard": "Aura Guard",
+  "skill.heavenhell.aura_guard.desc": "Wrap your body in aura: it absorbs damage for a few seconds. Grows with your level.",
+  "skill.heavenhell.instinct": "Instinct",
+  "skill.heavenhell.instinct.desc": "Your senses open: enemies in a wide radius are marked for a while, even behind walls.",
+  "skill.heavenhell.killing_intent": "Killing Intent",
+  "skill.heavenhell.killing_intent.desc": "Your presence crushes nearby enemies: they slow down, weaken and back away. Bosses do not flinch.",
+  "skill.heavenhell.aura_shock": "Aura Shock",
+  "skill.heavenhell.aura_shock.desc": "Gather your aura and release it in a wave that damages and pushes everyone around you.",
+  "skill.heavenhell.aura_leap": "Aura Leap",
+  "skill.heavenhell.aura_leap.desc": "A great jump driven by aura. You fall slowly and take no damage.",
+  "skill.heavenhell.meditation": "Meditation",
+  "skill.heavenhell.meditation.desc": "Stay still for a few seconds to recover part of your mana. Moving or being hit breaks it.",
+  "screen.heavenhell.skills.general": "General skill",
+  "message.heavenhell.instinct": "[SYSTEM] Instinct: %s presences nearby.",
+  "message.heavenhell.meditation_broken": "[SYSTEM] Your meditation was interrupted."
 }

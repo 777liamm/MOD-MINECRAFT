@@ -17,6 +17,7 @@ public final class Skills {
         VampireSkills.register();
         DarkSkills.register();
         LightSkills.register();
+        GeneralSkills.register();
     }
 
     private Skills() {
@@ -37,6 +38,18 @@ public final class Skills {
                 list.add(skill);
             }
         }
+        return list;
+    }
+
+    /** Habilidades generales: las puede usar cualquier clase (se registran con la clase NONE). */
+    public static List<Skill> general() {
+        return forClass(SystemClass.NONE);
+    }
+
+    /** Lo que ve un jugador de esa clase en sus pantallas: las de su clase y las generales. */
+    public static List<Skill> availableList(SystemClass systemClass) {
+        List<Skill> list = new ArrayList<>(forClass(systemClass));
+        list.addAll(general());
         return list;
     }
 

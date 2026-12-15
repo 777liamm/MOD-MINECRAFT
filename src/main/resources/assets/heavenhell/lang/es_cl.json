@@ -406,5 +406,22 @@
   "message.heavenhell.no_shadow": "No hay ninguna sombra cerca.",
   "message.heavenhell.army_full": "Tu ejército está completo.",
   "message.heavenhell.no_army": "No tienes sombras a las que convocar.",
-  "message.heavenhell.shadows_recalled": "[SISTEMA] %s sombras convocadas."
+  "message.heavenhell.shadows_recalled": "[SISTEMA] %s sombras convocadas.",
+  "skill.heavenhell.aura_dash": "Paso fugaz",
+  "skill.heavenhell.aura_dash.desc": "Un destello de aura te lanza hacia adelante unos bloques. Durante un instante nada te toca.",
+  "skill.heavenhell.aura_guard": "Guardia de aura",
+  "skill.heavenhell.aura_guard.desc": "Envuelves tu cuerpo en aura: absorbe daño unos segundos. Crece con tu nivel.",
+  "skill.heavenhell.instinct": "Instinto",
+  "skill.heavenhell.instinct.desc": "Tus sentidos se abren: los enemigos en un radio grande quedan marcados un rato, aunque estén detrás de una pared.",
+  "skill.heavenhell.killing_intent": "Intención asesina",
+  "skill.heavenhell.killing_intent.desc": "Tu presencia aplasta a los enemigos cercanos: se ralentizan, se debilitan y retroceden. Los jefes no se inmutan.",
+  "skill.heavenhell.aura_shock": "Impacto de aura",
+  "skill.heavenhell.aura_shock.desc": "Concentras el aura y la liberas en una onda que daña y empuja a quienes te rodean.",
+  "skill.heavenhell.aura_leap": "Salto de aura",
+  "skill.heavenhell.aura_leap.desc": "Un gran salto impulsado por aura. Caes despacio y sin daño.",
+  "skill.heavenhell.meditation": "Meditación",
+  "skill.heavenhell.meditation.desc": "Te quedas quieto unos segundos y recuperas una parte de tu maná. Si te mueves o te golpean, se corta.",
+  "screen.heavenhell.skills.general": "Habilidad general",
+  "message.heavenhell.instinct": "[SISTEMA] Instinto: %s presencias cerca.",
+  "message.heavenhell.meditation_broken": "[SISTEMA] Tu meditación se interrumpió."
 }

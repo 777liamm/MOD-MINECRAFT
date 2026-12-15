@@ -91,7 +91,7 @@ public class SystemTreeScreen extends Screen {
             }
         }
 
-        List<Skill> skills = new ArrayList<>(Skills.forClass(ClientPlayerData.getSystemClass()));
+        List<Skill> skills = new ArrayList<>(Skills.availableList(ClientPlayerData.getSystemClass()));
         skills.sort(java.util.Comparator.comparingInt(Skill::getUnlockLevel));
         Node previous = center;
         for (int j = 0; j < skills.size(); j++) {
@@ -431,6 +431,9 @@ public class SystemTreeScreen extends Screen {
                 Skill skill = node.skill;
                 lines.add(skill.getName());
                 lines.add(skill.getDescription());
+                if (skill.getSystemClass() == com.heavenhell.classes.SystemClass.NONE) {
+                    lines.add(Component.translatable("screen.heavenhell.skills.general"));
+                }
                 if (ClientPlayerData.getLevel() < skill.getUnlockLevel()) {
                     lines.add(Component.translatable("screen.heavenhell.skills.locked", skill.getUnlockLevel()));
                 } else if (skill.isPassive()) {
