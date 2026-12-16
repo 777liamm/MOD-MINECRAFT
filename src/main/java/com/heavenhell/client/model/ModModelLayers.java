@@ -12,6 +12,7 @@ public final class ModModelLayers {
     public static final ModelLayerLocation ABADDON = layer("abaddon");
     public static final ModelLayerLocation HERALD = layer("herald");
     public static final ModelLayerLocation ABYSS_LOCUST = layer("abyss_locust");
+    public static final ModelLayerLocation SHADOW_SOLDIER = layer("shadow_soldier");
 
     private ModModelLayers() {
     }

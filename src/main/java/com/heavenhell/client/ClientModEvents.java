@@ -52,7 +52,7 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.STONE_CREEPER.get(), ctx -> new RiftMobRenderer<StoneCreeperEntity, StoneCreeperModel>(
                 ctx, new StoneCreeperModel(ctx.bakeLayer(ModModelLayers.STONE_CREEPER)), 0.6F, tex("stone_creeper"), tex("stone_creeper_glow")));
         event.registerEntityRenderer(ModEntities.SHADOW_SOLDIER.get(), ctx -> new com.heavenhell.client.render.ShadowSoldierRenderer(
-                ctx, new net.minecraft.client.model.HumanoidModel<>(ctx.bakeLayer(net.minecraft.client.model.geom.ModelLayers.PLAYER))));
+                ctx, new net.minecraft.client.model.HumanoidModel<>(ctx.bakeLayer(ModModelLayers.SHADOW_SOLDIER))));
         event.registerEntityRenderer(ModEntities.HERALD.get(), ctx -> new com.heavenhell.client.render.HeraldRenderer(
                 ctx, new com.heavenhell.client.model.HeraldModel(ctx.bakeLayer(ModModelLayers.HERALD))));
         event.registerEntityRenderer(ModEntities.ABADDON.get(), ctx -> new RiftMobRenderer<AbaddonEntity, AbaddonModel>(
@@ -73,6 +73,7 @@ public final class ClientModEvents {
         event.registerLayerDefinition(ModModelLayers.ABADDON, AbaddonModel::createBodyLayer);
         event.registerLayerDefinition(ModModelLayers.HERALD, com.heavenhell.client.model.HeraldModel::createBodyLayer);
         event.registerLayerDefinition(ModModelLayers.ABYSS_LOCUST, AbyssLocustModel::createBodyLayer);
+        event.registerLayerDefinition(ModModelLayers.SHADOW_SOLDIER, com.heavenhell.client.model.ShadowSoldierLayer::createBodyLayer);
     }
 
     @SubscribeEvent
