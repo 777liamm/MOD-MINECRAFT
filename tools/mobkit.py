@@ -24,7 +24,8 @@ from mcpreview import Bone, turnaround  # noqa: E402
 class Mat:
     """Rampa de tonos (oscuro -> claro) mas un patron opcional por pixel que devuelve un desplazamiento en pasos."""
 
-    def __init__(self, ramp, pat=None, noise=0.3, bevel=0.9, seed=1, top=0.7, bottom=0.8):
+    def __init__(self, ramp, pat=None, noise=0.3, bevel=0.9, seed=1, top=0.7, bottom=0.8, cut=None):
+        self.cut = cut
         self.ramp = [tuple(c) for c in ramp]
         self.pat = pat
         self.noise = noise
@@ -67,6 +68,9 @@ def paint_face(img, rect, face, mat, deco_put=None):
             if mat.pat:
                 s += mat.pat(x, y, fw, fh, face)
             s += (_rand(mat.seed, x + fx0, y + fy0, face) - 0.5) * 2 * mat.noise
+            if mat.cut and mat.cut(x, y, fw, fh, face):
+                img.putpixel((fx0 + x, fy0 + y), (0, 0, 0, 0))
+                continue
             r, g, b = mat.color(s)
             img.putpixel((fx0 + x, fy0 + y), (r, g, b, 255))
 
@@ -215,13 +219,18 @@ def _var(name):
 
 
 def java_layer(roots, atlas, indent='        '):
-    names = {}
+    seen_vars = {}
     lines = []
     for root in roots:
         for p in root.walk():
-            if p.name in names:
-                raise ValueError('nombre de parte repetido: ' + p.name)
-            names[p.name] = p
+            if p.children:
+                v = _var(p.name)
+                if v in seen_vars and seen_vars[v] is not p:
+                    raise ValueError('variable Java repetida: ' + v)
+                seen_vars[v] = p
+            sib = [c.name for c in p.children]
+            if len(sib) != len(set(sib)):
+                raise ValueError('hijos repetidos en ' + p.name)
 
     def emit(p, parent_var):
         var = _var(p.name)
