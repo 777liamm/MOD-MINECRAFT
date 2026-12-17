@@ -37,6 +37,9 @@ public final class ModMobEvents {
         event.put(ModEntities.STONE_CREEPER.get(), StoneCreeperEntity.createAttributes().build());
         event.put(ModEntities.ABADDON.get(), AbaddonEntity.createAttributes().build());
         event.put(ModEntities.SHADOW_SOLDIER.get(), com.heavenhell.entity.mob.ShadowSoldierEntity.createAttributes().build());
+        event.put(ModEntities.SHADOW_HOUND.get(), com.heavenhell.entity.mob.ShadowSoldierEntity.createAttributes().build());
+        event.put(ModEntities.SHADOW_BRUTE.get(), com.heavenhell.entity.mob.ShadowSoldierEntity.createAttributes().build());
+        event.put(ModEntities.SHADOW_WASP.get(), com.heavenhell.entity.mob.ShadowSoldierEntity.createAttributes().build());
         event.put(ModEntities.HERALD.get(), com.heavenhell.entity.mob.HeraldEntity.createAttributes().build());
         event.put(ModEntities.ABYSS_LOCUST.get(), AbyssLocustEntity.createAttributes().build());
     }

@@ -41,11 +41,19 @@ import java.util.UUID;
  * Soldado de sombra: una sombra extraída de un monstruo del Otro Mundo por un Monarca de las sombras. Dura un tiempo
  * limitado y no sigue a su dueño: guarda un puesto, ataca a los hostiles que se acercan a él y obedece órdenes (atacar
  * a un objetivo marcado o cambiar de puesto). Es débil a propósito: quien pelea es el Monarca.
- * Hay dos formas: el soldado (rápido) y el caballero (grande y resistente).
+ * Hay cinco formas, cada una con su propio modelo: soldado, caballero (jefes), sabueso (rápido y frágil), coloso (pesado, empuja
+ * a lo que golpea) y avispa (voladora, vigila desde el aire). Cada forma sale de un tipo distinto de monstruo.
  */
 public class ShadowSoldierEntity extends PathfinderMob {
 
-    private static final EntityDataAccessor<Boolean> KNIGHT = SynchedEntityData.defineId(ShadowSoldierEntity.class, EntityDataSerializers.BOOLEAN);
+    public static final int SOLDIER = 0;
+    public static final int KNIGHT_FORM = 1;
+    public static final int HOUND = 2;
+    public static final int BRUTE = 3;
+    public static final int WASP = 4;
+    /** Cuánto cupo ocupa cada forma en el ejército del Monarca. */
+    private static final int[] WEIGHT = {1, 2, 1, 3, 1};
+    private static final EntityDataAccessor<Integer> FORM = SynchedEntityData.defineId(ShadowSoldierEntity.class, EntityDataSerializers.INT);
     /** Ticks que tarda en alzarse del suelo; el cliente lo calcula con tickCount, así no depende de datos sincronizados. */
     public static final int RISE = 24;
     private static final DustParticleOptions SHADOW = new DustParticleOptions(new Vector3f(0.18F, 0.13F, 0.28F), 1.2F);
@@ -62,6 +70,31 @@ public class ShadowSoldierEntity extends PathfinderMob {
         super(type, level);
         this.xpReward = 0;
         this.setPersistenceRequired();
+        if (isWasp()) {
+            this.moveControl = new net.minecraft.world.entity.ai.control.FlyingMoveControl(this, 20, true);
+            this.setNoGravity(true);
+        }
+    }
+
+    @Override
+    protected net.minecraft.world.entity.ai.navigation.PathNavigation createNavigation(Level level) {
+        if (getType() == ModEntities.SHADOW_WASP.get()) {
+            net.minecraft.world.entity.ai.navigation.FlyingPathNavigation nav = new net.minecraft.world.entity.ai.navigation.FlyingPathNavigation(this, level);
+            nav.setCanOpenDoors(false);
+            nav.setCanFloat(true);
+            nav.setCanPassDoors(true);
+            return nav;
+        }
+        return super.createNavigation(level);
+    }
+
+    @Override
+    public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
+        return false;
+    }
+
+    public boolean isWasp() {
+        return getType() == ModEntities.SHADOW_WASP.get();
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -71,25 +104,52 @@ public class ShadowSoldierEntity extends PathfinderMob {
                 .add(Attributes.MOVEMENT_SPEED, 0.34D)
                 .add(Attributes.ATTACK_DAMAGE, 6.0D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.3D)
-                .add(Attributes.FOLLOW_RANGE, 32.0D);
+                .add(Attributes.FOLLOW_RANGE, 32.0D)
+                .add(Attributes.FLYING_SPEED, 0.4D);
     }
 
-    /** Crea un soldado para `owner` en `pos`, con la fuerza que le da el nivel del dueño. */
-    public static ShadowSoldierEntity spawn(ServerPlayer owner, boolean knight, Vec3 pos, int ownerLevel, int lifeTicks) {
+    private static net.minecraft.world.entity.EntityType<ShadowSoldierEntity> typeOf(int form) {
+        return switch (form) {
+            case HOUND -> ModEntities.SHADOW_HOUND.get();
+            case BRUTE -> ModEntities.SHADOW_BRUTE.get();
+            case WASP -> ModEntities.SHADOW_WASP.get();
+            default -> ModEntities.SHADOW_SOLDIER.get();
+        };
+    }
+
+    /** Crea una sombra de la forma `form` para `owner` en `pos`, con la fuerza que le da el nivel del dueño. */
+    public static ShadowSoldierEntity spawn(ServerPlayer owner, int form, Vec3 pos, int ownerLevel, int lifeTicks) {
         ServerLevel level = owner.serverLevel();
-        ShadowSoldierEntity s = new ShadowSoldierEntity(ModEntities.SHADOW_SOLDIER.get(), level);
+        ShadowSoldierEntity s = new ShadowSoldierEntity(typeOf(form), level);
         s.ownerId = owner.getUUID();
-        s.entityData.set(KNIGHT, knight);
-        double hp = (knight ? 34.0D : 14.0D) + ownerLevel * (knight ? 0.6D : 0.3D);
-        double dmg = (knight ? 5.0D : 3.0D) + ownerLevel * (knight ? 0.1D : 0.05D);
+        s.entityData.set(FORM, form);
+        double lv = ownerLevel;
+        double hp;
+        double dmg;
+        double armor;
+        double speed;
+        switch (form) {
+            case KNIGHT_FORM -> { hp = 34 + lv * 0.6; dmg = 5 + lv * 0.1; armor = 6; speed = 0.29; }
+            case HOUND -> { hp = 12 + lv * 0.25; dmg = 3.5 + lv * 0.06; armor = 0; speed = 0.44; }
+            case BRUTE -> { hp = 52 + lv * 0.9; dmg = 7 + lv * 0.12; armor = 8; speed = 0.23; }
+            case WASP -> { hp = 9 + lv * 0.2; dmg = 2.5 + lv * 0.05; armor = 0; speed = 0.5; }
+            default -> { hp = 14 + lv * 0.3; dmg = 3 + lv * 0.05; armor = 1; speed = 0.34; }
+        }
         s.life = lifeTicks;
-        s.anchor = pos;
+        Vec3 spot = form == WASP ? pos.add(0.0D, 2.4D, 0.0D) : pos;
+        s.anchor = spot;
         s.getAttribute(Attributes.MAX_HEALTH).setBaseValue(hp);
         s.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(dmg);
-        s.getAttribute(Attributes.ARMOR).setBaseValue(knight ? 6.0D : 1.0D);
-        s.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(knight ? 0.29D : 0.34D);
+        s.getAttribute(Attributes.ARMOR).setBaseValue(armor);
+        s.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(speed);
+        if (form == WASP) {
+            s.getAttribute(Attributes.FLYING_SPEED).setBaseValue(speed);
+        }
+        if (form == BRUTE) {
+            s.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0.9D);
+        }
         s.setHealth((float) hp);
-        s.moveTo(pos.x, pos.y, pos.z, owner.getYRot(), 0.0F);
+        s.moveTo(spot.x, spot.y, spot.z, owner.getYRot(), 0.0F);
         level.addFreshEntity(s);
         return s;
     }
@@ -105,11 +165,24 @@ public class ShadowSoldierEntity extends PathfinderMob {
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
-        this.entityData.define(KNIGHT, false);
+        this.entityData.define(FORM, SOLDIER);
+    }
+
+    public int getForm() {
+        return this.entityData.get(FORM);
     }
 
     public boolean isKnight() {
-        return this.entityData.get(KNIGHT);
+        return getForm() == KNIGHT_FORM;
+    }
+
+    /** Cupo que ocupa en el ejército del Monarca. */
+    public int weightCost() {
+        return costOf(getForm());
+    }
+
+    public static int costOf(int form) {
+        return WEIGHT[Math.max(0, Math.min(WEIGHT.length - 1, form))];
     }
 
     public UUID getOwnerId() {
@@ -129,7 +202,7 @@ public class ShadowSoldierEntity extends PathfinderMob {
         if (ownerId != null) {
             tag.putUUID("Owner", ownerId);
         }
-        tag.putBoolean("Knight", isKnight());
+        tag.putInt("Form", getForm());
         tag.putInt("Life", life);
         if (anchor != null) {
             tag.putDouble("AX", anchor.x);
@@ -142,7 +215,7 @@ public class ShadowSoldierEntity extends PathfinderMob {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         this.ownerId = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
-        this.entityData.set(KNIGHT, tag.getBoolean("Knight"));
+        this.entityData.set(FORM, tag.contains("Form") ? tag.getInt("Form") : (tag.getBoolean("Knight") ? KNIGHT_FORM : SOLDIER));
         this.life = tag.contains("Life") ? tag.getInt("Life") : 1200;
         this.anchor = tag.contains("AX") ? new Vec3(tag.getDouble("AX"), tag.getDouble("AY"), tag.getDouble("AZ")) : null;
     }
@@ -153,7 +226,7 @@ public class ShadowSoldierEntity extends PathfinderMob {
 
     /** Cambia el puesto de la sombra y cancela cualquier orden de ataque. */
     public void setPost(Vec3 post) {
-        this.anchor = post;
+        this.anchor = isWasp() ? post.add(0.0D, 2.4D, 0.0D) : post;
         this.orderTarget = -1;
         this.setTarget(null);
     }
@@ -210,6 +283,11 @@ public class ShadowSoldierEntity extends PathfinderMob {
     @Override
     public boolean doHurtTarget(Entity target) {
         boolean hit = super.doHurtTarget(target);
+        if (hit && getForm() == BRUTE && target instanceof LivingEntity victim) {
+            Vec3 push = victim.position().subtract(position()).multiply(1.0D, 0.0D, 1.0D).normalize().scale(0.9D);
+            victim.push(push.x, 0.35D, push.z);
+            victim.hurtMarked = true;
+        }
         if (hit && this.level() instanceof ServerLevel level) {
             level.sendParticles(SHADOW, target.getX(), target.getY() + target.getBbHeight() * 0.5D, target.getZ(), 8, 0.3D, 0.4D, 0.3D, 0.03D);
         }
@@ -266,7 +344,13 @@ public class ShadowSoldierEntity extends PathfinderMob {
 
     @Override
     public float getVoicePitch() {
-        return isKnight() ? 0.55F : 0.75F;
+        return switch (getForm()) {
+            case KNIGHT_FORM -> 0.55F;
+            case BRUTE -> 0.4F;
+            case HOUND -> 1.1F;
+            case WASP -> 1.6F;
+            default -> 0.75F;
+        };
     }
 
     @Override

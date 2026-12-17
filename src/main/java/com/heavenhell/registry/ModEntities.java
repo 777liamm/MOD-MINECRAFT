@@ -85,6 +85,17 @@ public final class ModEntities {
                     .fireImmune()
                     .build("shadow_soldier"));
 
+    /** Formas de sombra del Monarca: sabueso, coloso y avispa. Todas son la misma entidad con otro tipo, modelo y estadísticas. */
+    public static final RegistryObject<EntityType<com.heavenhell.entity.mob.ShadowSoldierEntity>> SHADOW_HOUND = ENTITIES.register("shadow_hound",
+            () -> EntityType.Builder.<com.heavenhell.entity.mob.ShadowSoldierEntity>of(com.heavenhell.entity.mob.ShadowSoldierEntity::new, MobCategory.MISC)
+                    .sized(0.8F, 1.1F).clientTrackingRange(10).fireImmune().build("shadow_hound"));
+    public static final RegistryObject<EntityType<com.heavenhell.entity.mob.ShadowSoldierEntity>> SHADOW_BRUTE = ENTITIES.register("shadow_brute",
+            () -> EntityType.Builder.<com.heavenhell.entity.mob.ShadowSoldierEntity>of(com.heavenhell.entity.mob.ShadowSoldierEntity::new, MobCategory.MISC)
+                    .sized(1.8F, 1.9F).clientTrackingRange(10).fireImmune().build("shadow_brute"));
+    public static final RegistryObject<EntityType<com.heavenhell.entity.mob.ShadowSoldierEntity>> SHADOW_WASP = ENTITIES.register("shadow_wasp",
+            () -> EntityType.Builder.<com.heavenhell.entity.mob.ShadowSoldierEntity>of(com.heavenhell.entity.mob.ShadowSoldierEntity::new, MobCategory.MISC)
+                    .sized(0.8F, 0.8F).clientTrackingRange(10).fireImmune().build("shadow_wasp"));
+
     /** Jefe por bando: el Heraldo de la Aurora (Luz) o del Ocaso (Oscuridad). */
     public static final RegistryObject<EntityType<com.heavenhell.entity.mob.HeraldEntity>> HERALD = ENTITIES.register("herald",
             () -> EntityType.Builder.<com.heavenhell.entity.mob.HeraldEntity>of(com.heavenhell.entity.mob.HeraldEntity::new, MobCategory.MONSTER)

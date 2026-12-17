@@ -428,5 +428,8 @@
   "skill.heavenhell.shadow_swap.desc": "Cambias de lugar con la sombra que miras. Donde estabas estalla un pulso que daña y frena a los que te rodeaban.",
   "message.heavenhell.shadows_attack": "[SISTEMA] %s sombras atacan a tu objetivo.",
   "message.heavenhell.shadows_post": "[SISTEMA] %s sombras toman su nuevo puesto.",
-  "message.heavenhell.no_swap_target": "Mira a una de tus sombras."
+  "message.heavenhell.no_swap_target": "Mira a una de tus sombras.",
+  "entity.heavenhell.shadow_hound": "Sabueso de sombra",
+  "entity.heavenhell.shadow_brute": "Coloso de sombra",
+  "entity.heavenhell.shadow_wasp": "Avispa de sombra"
 }

@@ -13,6 +13,9 @@ public final class ModModelLayers {
     public static final ModelLayerLocation HERALD = layer("herald");
     public static final ModelLayerLocation ABYSS_LOCUST = layer("abyss_locust");
     public static final ModelLayerLocation SHADOW_SOLDIER = layer("shadow_soldier");
+    public static final ModelLayerLocation SHADOW_HOUND = layer("shadow_hound");
+    public static final ModelLayerLocation SHADOW_BRUTE = layer("shadow_brute");
+    public static final ModelLayerLocation SHADOW_WASP = layer("shadow_wasp");
 
     private ModModelLayers() {
     }

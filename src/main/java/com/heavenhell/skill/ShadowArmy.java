@@ -43,12 +43,14 @@ final class ShadowArmy {
         final ResourceKey<Level> dimension;
         final Vec3 pos;
         final int tier;
+        final int form;
         final long expire;
 
-        Remnant(ResourceKey<Level> dimension, Vec3 pos, int tier, long expire) {
+        Remnant(ResourceKey<Level> dimension, Vec3 pos, int tier, int form, long expire) {
             this.dimension = dimension;
             this.pos = pos;
             this.tier = tier;
+            this.form = form;
             this.expire = expire;
         }
     }
@@ -70,6 +72,23 @@ final class ShadowArmy {
             return 1;
         }
         return 0;
+    }
+
+    /** Qué forma de sombra deja cada monstruo: la silueta depende de lo que era en vida. */
+    private static int formOf(LivingEntity dead) {
+        if (dead instanceof AbaddonEntity || dead instanceof HeraldEntity) {
+            return ShadowSoldierEntity.KNIGHT_FORM;
+        }
+        if (dead instanceof StoneCreeperEntity) {
+            return ShadowSoldierEntity.BRUTE;
+        }
+        if (dead instanceof RiftWatcherEntity) {
+            return ShadowSoldierEntity.WASP;
+        }
+        if (dead instanceof RiftLarvaEntity) {
+            return ShadowSoldierEntity.HOUND;
+        }
+        return ShadowSoldierEntity.SOLDIER;
     }
 
     static int maxWeight(PlayerSystemData data) {
@@ -96,7 +115,7 @@ final class ShadowArmy {
     static int weight(ServerPlayer owner) {
         int w = 0;
         for (ShadowSoldierEntity s : army(owner)) {
-            w += s.isKnight() ? 2 : 1;
+            w += s.weightCost();
         }
         return w;
     }
@@ -119,7 +138,7 @@ final class ShadowArmy {
                 continue;
             }
             List<Remnant> list = REMNANTS.computeIfAbsent(p.getUUID(), k -> new ArrayList<>());
-            list.add(new Remnant(level.dimension(), dead.position(), tier, now + REMNANT_TICKS));
+            list.add(new Remnant(level.dimension(), dead.position(), tier, formOf(dead), now + REMNANT_TICKS));
             while (list.size() > MAX_REMNANTS) {
                 list.remove(0);
             }
@@ -178,8 +197,8 @@ final class ShadowArmy {
             SkillManager.refuse(player, state, "message.heavenhell.no_shadow");
             return false;
         }
-        boolean knight = r.tier >= 2;
-        if (weight(player) + (knight ? 2 : 1) > maxWeight(data)) {
+        int form = r.form;
+        if (weight(player) + ShadowSoldierEntity.costOf(form) > maxWeight(data)) {
             SkillManager.refuse(player, state, "message.heavenhell.army_full");
             return false;
         }
@@ -209,7 +228,7 @@ final class ShadowArmy {
                 return;
             }
             if (player.getRandom().nextDouble() < chance) {
-                ShadowSoldierEntity.spawn(player, knight, pos, ownerLevel, life);
+                ShadowSoldierEntity.spawn(player, form, pos, ownerLevel, life);
                 level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, pos.x, pos.y + 0.5D, pos.z, 30, 0.4D, 0.7D, 0.4D, 0.08D);
                 SpellUtil.soundAt(level, pos, SoundEvents.WITHER_SPAWN, 0.4F, 1.6F);
                 player.displayClientMessage(Component.translatable("message.heavenhell.shadow_extracted"), true);

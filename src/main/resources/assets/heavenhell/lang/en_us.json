@@ -428,5 +428,8 @@
   "skill.heavenhell.shadow_swap.desc": "Trade places with the shadow you are looking at. Where you stood, a pulse bursts out, damaging and slowing those around you.",
   "message.heavenhell.shadows_attack": "[SYSTEM] %s shadows attack your target.",
   "message.heavenhell.shadows_post": "[SYSTEM] %s shadows take their new post.",
-  "message.heavenhell.no_swap_target": "Look at one of your shadows."
+  "message.heavenhell.no_swap_target": "Look at one of your shadows.",
+  "entity.heavenhell.shadow_hound": "Shadow Hound",
+  "entity.heavenhell.shadow_brute": "Shadow Colossus",
+  "entity.heavenhell.shadow_wasp": "Shadow Wasp"
 }

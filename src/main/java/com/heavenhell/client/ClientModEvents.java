@@ -53,6 +53,12 @@ public final class ClientModEvents {
                 ctx, new StoneCreeperModel(ctx.bakeLayer(ModModelLayers.STONE_CREEPER)), 0.6F, tex("stone_creeper"), tex("stone_creeper_glow")));
         event.registerEntityRenderer(ModEntities.SHADOW_SOLDIER.get(), ctx -> new com.heavenhell.client.render.ShadowSoldierRenderer(
                 ctx, new net.minecraft.client.model.HumanoidModel<>(ctx.bakeLayer(ModModelLayers.SHADOW_SOLDIER))));
+        event.registerEntityRenderer(ModEntities.SHADOW_HOUND.get(), ctx -> new com.heavenhell.client.render.ShadowBeastRenderer(ctx,
+                new com.heavenhell.client.model.ShadowHoundModel(ctx.bakeLayer(ModModelLayers.SHADOW_HOUND)), "shadow_hound", 0.5F, 1.0F, false));
+        event.registerEntityRenderer(ModEntities.SHADOW_BRUTE.get(), ctx -> new com.heavenhell.client.render.ShadowBeastRenderer(ctx,
+                new com.heavenhell.client.model.ShadowBruteModel(ctx.bakeLayer(ModModelLayers.SHADOW_BRUTE)), "shadow_brute", 1.2F, 1.0F, false));
+        event.registerEntityRenderer(ModEntities.SHADOW_WASP.get(), ctx -> new com.heavenhell.client.render.ShadowBeastRenderer(ctx,
+                new com.heavenhell.client.model.ShadowWaspModel(ctx.bakeLayer(ModModelLayers.SHADOW_WASP)), "shadow_wasp", 0.3F, 1.0F, true));
         event.registerEntityRenderer(ModEntities.HERALD.get(), ctx -> new com.heavenhell.client.render.HeraldRenderer(
                 ctx, new com.heavenhell.client.model.HeraldModel(ctx.bakeLayer(ModModelLayers.HERALD))));
         event.registerEntityRenderer(ModEntities.ABADDON.get(), ctx -> new RiftMobRenderer<AbaddonEntity, AbaddonModel>(
@@ -74,6 +80,9 @@ public final class ClientModEvents {
         event.registerLayerDefinition(ModModelLayers.HERALD, com.heavenhell.client.model.HeraldModel::createBodyLayer);
         event.registerLayerDefinition(ModModelLayers.ABYSS_LOCUST, AbyssLocustModel::createBodyLayer);
         event.registerLayerDefinition(ModModelLayers.SHADOW_SOLDIER, com.heavenhell.client.model.ShadowSoldierLayer::createBodyLayer);
+        event.registerLayerDefinition(ModModelLayers.SHADOW_HOUND, com.heavenhell.client.model.ShadowHoundModel::createBodyLayer);
+        event.registerLayerDefinition(ModModelLayers.SHADOW_BRUTE, com.heavenhell.client.model.ShadowBruteModel::createBodyLayer);
+        event.registerLayerDefinition(ModModelLayers.SHADOW_WASP, com.heavenhell.client.model.ShadowWaspModel::createBodyLayer);
     }
 
     @SubscribeEvent
