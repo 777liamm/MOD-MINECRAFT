@@ -152,25 +152,15 @@ final class DarkSkills {
         SwordAnim.CAST_GROUND.play(player);
         SwordAnim.glyph(player, SpellSchool.SHADOW, 26);
         SpellUtil.sound(player, SoundEvents.WARDEN_EMERGE, 0.4F, 1.4F);
-        for (int i = 0; i < 6; i++) {
-            final int step = i;
-            SkillManager.schedule(6 + i * 2, () -> {
-                if (!SpellUtil.valid(player) || !target.isAlive()) {
-                    return;
-                }
-                ServerLevel level = player.serverLevel();
-                for (int h = 0; h < 4; h++) {
-                    double a = h * (Math.PI / 2.0D) + 0.4D;
-                    double r = 1.4D - step * 0.12D;
-                    double x = target.getX() + Math.cos(a) * r;
-                    double z = target.getZ() + Math.sin(a) * r;
-                    for (int y = 0; y <= step && y < 5; y++) {
-                        level.sendParticles(SpellUtil.SHADOW, x, target.getY() + y * 0.3D, z, 1, 0.04D, 0.04D, 0.04D, 0.0D);
-                    }
-                    level.sendParticles(ParticleTypes.SQUID_INK, x, target.getY() + step * 0.3D, z, 1, 0.05D, 0.05D, 0.05D, 0.0D);
-                }
-            });
-        }
+        // Las garras brotan del suelo alrededor del objetivo, lo rodean y lo atan; lo siguen si se mueve.
+        SkillManager.schedule(4, () -> {
+            if (!SpellUtil.valid(player) || !target.isAlive()) {
+                return;
+            }
+            com.heavenhell.entity.ShadowRiteEntity.spawn(player.serverLevel(), target.position(), com.heavenhell.entity.ShadowRiteEntity.GRASP,
+                    30, target.getBbHeight(), target.getBbWidth(), null).follow(target);
+            SpellUtil.soundAt(player.serverLevel(), target.position(), SoundEvents.WARDEN_DIG, 0.6F, 1.3F);
+        });
         SkillManager.schedule(18, () -> {
             if (!SpellUtil.valid(player) || !target.isAlive()) {
                 return;
@@ -179,7 +169,6 @@ final class DarkSkills {
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 6));
             target.addEffect(new MobEffectInstance(MobEffects.JUMP, 50, 128));
             SpellUtil.hurt(player, target, 3.0F);
-            level.sendParticles(SpellUtil.SHADOW, target.getX(), target.getY() + 1.0D, target.getZ(), 24, 0.4D, 0.7D, 0.4D, 0.04D);
             SpellUtil.soundAt(level, target.position(), SoundEvents.WITHER_SHOOT, 0.5F, 0.7F);
         });
         return true;
@@ -205,12 +194,10 @@ final class DarkSkills {
             return false;
         }
         ServerLevel level = player.serverLevel();
-        Vec3 from = player.position().add(0.0D, 1.0D, 0.0D);
-        level.sendParticles(SpellUtil.SHADOW, from.x, from.y, from.z, 30, 0.3D, 0.7D, 0.3D, 0.05D);
-        level.sendParticles(ParticleTypes.SQUID_INK, from.x, from.y, from.z, 12, 0.3D, 0.6D, 0.3D, 0.05D);
+        com.heavenhell.entity.ShadowRiteEntity.spawn(level, player.position(), com.heavenhell.entity.ShadowRiteEntity.STEP, 16, 1.8F, 1.0F,
+                dest.subtract(player.position()));
         SpellUtil.sound(player, SoundEvents.ENDERMAN_TELEPORT, 0.8F, 0.6F);
         player.teleportTo(level, dest.x, dest.y, dest.z, yaw, player.getXRot());
-        level.sendParticles(SpellUtil.SHADOW, dest.x, dest.y + 1.0D, dest.z, 30, 0.3D, 0.7D, 0.3D, 0.05D);
         SpellUtil.soundAt(level, dest, SoundEvents.ENDERMAN_TELEPORT, 0.8F, 0.9F);
         return true;
     }

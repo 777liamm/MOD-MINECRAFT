@@ -41,6 +41,12 @@ public class ShadowSoldierRenderer extends HumanoidMobRenderer<ShadowSoldierEnti
         float s = entity.isKnight() ? 1.25F : 1.0F;
         pose.scale(s, s, s);
         // En scale() el eje Y está invertido: un valor positivo hunde el modelo bajo el suelo mientras se alza.
+        float fading = entity.getFading();
+        if (fading > 0.0F) {
+            // Al final de su vida la sombra se hunde en el suelo, como al alzarse pero al revés.
+            float k = 1.0F - Math.max(0.0F, fading - partialTick) / (float) ShadowSoldierEntity.FADE;
+            pose.translate(0.0D, k * k * 2.1D, 0.0D);
+        }
         float rise = Math.max(0.0F, entity.getRiseTicks() - partialTick) / (float) ShadowSoldierEntity.RISE;
         if (rise > 0.0F) {
             pose.translate(0.0D, rise * rise * 2.1D, 0.0D);

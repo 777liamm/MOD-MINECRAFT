@@ -53,6 +53,9 @@ public class ShadowSoldierEntity extends PathfinderMob {
     public static final int WASP = 4;
     /** Cuánto cupo ocupa cada forma en el ejército del Monarca. */
     private static final int[] WEIGHT = {1, 2, 1, 3, 1};
+    /** Ticks que le quedan cuando está por disolverse (0 = todavía le falta mucho); el cliente lo usa para hundirlo en el suelo. */
+    public static final int FADE = 30;
+    private static final EntityDataAccessor<Integer> FADING = SynchedEntityData.defineId(ShadowSoldierEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> FORM = SynchedEntityData.defineId(ShadowSoldierEntity.class, EntityDataSerializers.INT);
     /** Ticks que tarda en alzarse del suelo; el cliente lo calcula con tickCount, así no depende de datos sincronizados. */
     public static final int RISE = 24;
@@ -166,6 +169,12 @@ public class ShadowSoldierEntity extends PathfinderMob {
     protected void defineSynchedData() {
         super.defineSynchedData();
         this.entityData.define(FORM, SOLDIER);
+        this.entityData.define(FADING, 0);
+    }
+
+    /** Ticks que le quedan de vida si ya empezó a disolverse, o 0. */
+    public int getFading() {
+        return this.entityData.get(FADING);
     }
 
     public int getForm() {
@@ -304,6 +313,12 @@ public class ShadowSoldierEntity extends PathfinderMob {
             level.sendParticles(SHADOW, getX(), getY() + 0.2D, getZ(), 4, 0.4D, 0.1D, 0.4D, 0.04D);
             getNavigation().stop();
             return;
+        }
+        if (life <= FADE && life > 0) {
+            this.entityData.set(FADING, life);
+            if (this.tickCount % 2 == 0) {
+                level.sendParticles(SHADOW, getX(), getY() + 0.1D, getZ(), 3, getBbWidth() * 0.4D, 0.05D, getBbWidth() * 0.4D, 0.02D);
+            }
         }
         if (--life <= 0) {
             level.sendParticles(SHADOW, getX(), getY() + 1.0D, getZ(), 24, 0.4D, 0.8D, 0.4D, 0.05D);

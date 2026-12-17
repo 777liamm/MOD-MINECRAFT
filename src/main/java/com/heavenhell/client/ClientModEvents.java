@@ -43,6 +43,7 @@ public final class ClientModEvents {
     @SubscribeEvent
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.AURA_SLASH.get(), AuraSlashRenderer::new);
+        event.registerEntityRenderer(ModEntities.SHADOW_RITE.get(), com.heavenhell.client.render.ShadowRiteRenderer::new);
         event.registerEntityRenderer(ModEntities.BLOOD_LANCE.get(), com.heavenhell.client.render.BloodLanceRenderer::new);
         event.registerEntityRenderer(ModEntities.SPELL_BOLT.get(), com.heavenhell.client.render.SpellBoltRenderer::new);
         event.registerEntityRenderer(ModEntities.RIFT_LARVA.get(), ctx -> new RiftMobRenderer<RiftLarvaEntity, RiftLarvaModel>(

@@ -210,6 +210,9 @@ final class ShadowArmy {
         SpellUtil.sound(player, SoundEvents.WARDEN_EMERGE, 0.6F, 0.6F);
         Vec3 pos = snapGround(level, r.pos);
         int ownerLevel = data.getLevel();
+        // El sello, los zarcillos y la silueta que se condensa: dura hasta que la sombra se alza.
+        float rw = form == ShadowSoldierEntity.BRUTE ? 1.5F : form == ShadowSoldierEntity.KNIGHT_FORM ? 1.2F : 1.0F;
+        com.heavenhell.entity.ShadowRiteEntity.spawn(level, pos, com.heavenhell.entity.ShadowRiteEntity.RITUAL, 38, 1.9F, rw, null);
         int life = lifeTicks(data);
         // La mano del Monarca se extiende hacia la sombra: una línea de humo del jugador al lugar.
         for (int i = 0; i < 6; i++) {
@@ -340,8 +343,7 @@ final class ShadowArmy {
             e.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 40, 2));
         }
         SwordAnim.CAST_LEAP.play(player);
-        level.sendParticles(SpellUtil.SHADOW, a.x, a.y + 1.0D, a.z, 40, 0.5D, 0.8D, 0.5D, 0.08D);
-        level.sendParticles(SpellUtil.SHADOW, b.x, b.y + 1.0D, b.z, 40, 0.5D, 0.8D, 0.5D, 0.08D);
+        com.heavenhell.entity.ShadowRiteEntity.spawn(level, a, com.heavenhell.entity.ShadowRiteEntity.STEP, 16, 1.8F, 1.0F, b.subtract(a));
         SpellUtil.sound(player, SoundEvents.ENDERMAN_TELEPORT, 0.9F, 0.5F);
         player.teleportTo(level, b.x, b.y, b.z, player.getYRot(), player.getXRot());
         pick.teleportTo(a.x, a.y, a.z);

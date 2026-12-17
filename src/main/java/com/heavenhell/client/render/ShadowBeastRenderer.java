@@ -47,6 +47,12 @@ public class ShadowBeastRenderer extends MobRenderer<ShadowSoldierEntity, Entity
             return;
         }
         pose.scale(scale, scale, scale);
+        float fading = entity.getFading();
+        if (fading > 0.0F) {
+            // Al final de su vida la sombra se hunde en el suelo, como al alzarse pero al revés.
+            float k = 1.0F - Math.max(0.0F, fading - partialTick) / (float) ShadowSoldierEntity.FADE;
+            pose.translate(0.0D, k * k * 1.6D, 0.0D);
+        }
         // En scale() el eje Y está invertido: un valor positivo hunde el modelo bajo el suelo mientras se alza.
         if (rise > 0.0F) {
             pose.translate(0.0D, rise * rise * 1.6D, 0.0D);

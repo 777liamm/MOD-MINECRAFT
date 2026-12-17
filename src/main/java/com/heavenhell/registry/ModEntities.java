@@ -85,6 +85,11 @@ public final class ModEntities {
                     .fireImmune()
                     .build("shadow_soldier"));
 
+    /** Efecto visual del Monarca (ritual de extracción, garras, estela de paso); sin lógica de juego. */
+    public static final RegistryObject<EntityType<com.heavenhell.entity.ShadowRiteEntity>> SHADOW_RITE = ENTITIES.register("shadow_rite",
+            () -> EntityType.Builder.<com.heavenhell.entity.ShadowRiteEntity>of(com.heavenhell.entity.ShadowRiteEntity::new, MobCategory.MISC)
+                    .sized(1.0F, 1.0F).clientTrackingRange(16).updateInterval(2).fireImmune().noSave().build("shadow_rite"));
+
     /** Formas de sombra del Monarca: sabueso, coloso y avispa. Todas son la misma entidad con otro tipo, modelo y estadísticas. */
     public static final RegistryObject<EntityType<com.heavenhell.entity.mob.ShadowSoldierEntity>> SHADOW_HOUND = ENTITIES.register("shadow_hound",
             () -> EntityType.Builder.<com.heavenhell.entity.mob.ShadowSoldierEntity>of(com.heavenhell.entity.mob.ShadowSoldierEntity::new, MobCategory.MISC)
