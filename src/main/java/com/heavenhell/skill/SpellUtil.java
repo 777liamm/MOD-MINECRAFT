@@ -42,13 +42,18 @@ final class SpellUtil {
         return player.isAlive() && !player.isRemoved();
     }
 
+    /** Las sombras del propio Monarca no son blanco de sus habilidades. */
+    static boolean ownShadow(ServerPlayer owner, LivingEntity e) {
+        return e instanceof com.heavenhell.entity.mob.ShadowSoldierEntity s && owner.getUUID().equals(s.getOwnerId());
+    }
+
     /** El enemigo más cercano dentro de un cono frente al jugador, con línea de visión. */
     static LivingEntity targetInSight(ServerPlayer player, double range, double minDot) {
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle();
         AABB area = player.getBoundingBox().inflate(range);
         List<LivingEntity> list = player.level().getEntitiesOfClass(LivingEntity.class, area,
-                e -> e != player && e.isAlive() && !(e instanceof ArmorStand) && player.hasLineOfSight(e));
+                e -> e != player && e.isAlive() && !(e instanceof ArmorStand) && !ownShadow(player, e) && player.hasLineOfSight(e));
         return list.stream()
                 .filter(e -> {
                     Vec3 to = e.getBoundingBox().getCenter().subtract(eye);
@@ -62,7 +67,7 @@ final class SpellUtil {
     static List<LivingEntity> around(ServerPlayer owner, Vec3 center, double radius) {
         AABB box = new AABB(center, center).inflate(radius);
         return owner.level().getEntitiesOfClass(LivingEntity.class, box,
-                e -> e != owner && e.isAlive() && !(e instanceof ArmorStand)
+                e -> e != owner && e.isAlive() && !(e instanceof ArmorStand) && !ownShadow(owner, e)
                         && e.position().add(0.0D, e.getBbHeight() * 0.5D, 0.0D).distanceToSqr(center) <= radius * radius);
     }
 
