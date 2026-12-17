@@ -24,7 +24,7 @@ import java.util.Optional;
 
 public final class ModNetwork {
 
-    private static final String PROTOCOL_VERSION = "4";
+    private static final String PROTOCOL_VERSION = "5";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(HeavenHellMod.MODID, "main"),

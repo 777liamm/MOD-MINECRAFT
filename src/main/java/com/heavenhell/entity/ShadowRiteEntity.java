@@ -25,6 +25,10 @@ public class ShadowRiteEntity extends Entity {
     public static final int RITUAL = 0;
     public static final int GRASP = 1;
     public static final int STEP = 2;
+    /** Efectos de sangre del Vampiro (comparten el motor de dibujo pero con paleta de sangre). */
+    public static final int BLOOD_BURST = 10;
+    public static final int BLOOD_STEP = 11;
+    public static final int BITE = 12;
 
     private static final EntityDataAccessor<Integer> DATA_KIND = SynchedEntityData.defineId(ShadowRiteEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_LIFE = SynchedEntityData.defineId(ShadowRiteEntity.class, EntityDataSerializers.INT);

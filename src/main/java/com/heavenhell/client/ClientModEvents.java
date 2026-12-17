@@ -82,6 +82,7 @@ public final class ClientModEvents {
         event.registerLayerDefinition(ModModelLayers.ABYSS_LOCUST, AbyssLocustModel::createBodyLayer);
         event.registerLayerDefinition(ModModelLayers.SHADOW_SOLDIER, com.heavenhell.client.model.ShadowSoldierLayer::createBodyLayer);
         event.registerLayerDefinition(ModModelLayers.SHADOW_HOUND, com.heavenhell.client.model.ShadowHoundModel::createBodyLayer);
+        event.registerLayerDefinition(ModModelLayers.BLOOD_LANCE, com.heavenhell.client.model.BloodLanceModel::createBodyLayer);
         event.registerLayerDefinition(ModModelLayers.SHADOW_BRUTE, com.heavenhell.client.model.ShadowBruteModel::createBodyLayer);
         event.registerLayerDefinition(ModModelLayers.SHADOW_WASP, com.heavenhell.client.model.ShadowWaspModel::createBodyLayer);
     }

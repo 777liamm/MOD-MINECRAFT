@@ -11,17 +11,25 @@ import java.util.function.Supplier;
 public class C2SCastSkillPacket {
 
     public final int slot;
+    /** true cuando el jugador soltó la tecla (las habilidades de carga se lanzan al soltar). */
+    public final boolean release;
 
     public C2SCastSkillPacket(int slot) {
+        this(slot, false);
+    }
+
+    public C2SCastSkillPacket(int slot, boolean release) {
         this.slot = slot;
+        this.release = release;
     }
 
     public void encode(FriendlyByteBuf buf) {
         buf.writeVarInt(slot);
+        buf.writeBoolean(release);
     }
 
     public static C2SCastSkillPacket decode(FriendlyByteBuf buf) {
-        return new C2SCastSkillPacket(buf.readVarInt());
+        return new C2SCastSkillPacket(buf.readVarInt(), buf.readBoolean());
     }
 
     public static void handle(C2SCastSkillPacket msg, Supplier<NetworkEvent.Context> ctx) {
@@ -29,7 +37,11 @@ public class C2SCastSkillPacket {
         context.enqueueWork(() -> {
             ServerPlayer sender = context.getSender();
             if (sender != null) {
-                SkillManager.cast(sender, msg.slot);
+                if (msg.release) {
+                    SkillManager.release(sender, msg.slot);
+                } else {
+                    SkillManager.cast(sender, msg.slot);
+                }
             }
         });
         context.setPacketHandled(true);

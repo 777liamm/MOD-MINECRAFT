@@ -234,6 +234,35 @@ final class SwordAnimDefs {
                 new Trail[] {},
                 new float[] {16.0F}, 1.3F));
 
+        // Carga de la lanza: la mano sube con la palma al frente y se queda ahí, firme, mientras la sangre se junta.
+        DEFS.put(SwordAnim.LANCE_CHARGE, new Def(160.0F,
+                new double[][] {
+                        k(0, 0, 0, 0, 0, 0, 0),
+                        k(8, -0.10, 0.30, 0.02, 22, 0, 12),
+                        k(20, -0.14, 0.38, 0.06, 32, 0, 16),
+                        k(160, -0.14, 0.38, 0.06, 32, 0, 16)},
+                new double[][] {
+                        k(0, 0, 0, 0),
+                        k(10, 0, -6, -0.05),
+                        k(160, 0, -6, -0.05)},
+                new Trail[] {},
+                new float[] {}, 0.0F));
+
+        // Lanzamiento: el brazo se echa atrás un instante y empuja con todo el cuerpo (empuje en el tick 5).
+        DEFS.put(SwordAnim.LANCE_THROW, new Def(16.0F,
+                new double[][] {
+                        k(0, -0.14, 0.38, 0.06, 32, 0, 16),
+                        k(3, -0.18, 0.46, 0.16, 46, 0, 22),
+                        k(5, -0.16, 0.20, -0.48, -34, 0, 6),
+                        k(16, 0, 0, 0, 0, 0, 0)},
+                new double[][] {
+                        k(0, 0, -6, -0.05),
+                        k(3, 8, -12, -0.14),
+                        k(5, -6, 24, 0.42),
+                        k(16, 0, 0, 0)},
+                new Trail[] {},
+                new float[] {5.0F}, 1.4F));
+
         // Mordisco: el cuerpo se lanza hacia adelante y la cabeza cae sobre la presa (golpe en el tick 4).
         DEFS.put(SwordAnim.BITE, new Def(16.0F,
                 new double[][] {

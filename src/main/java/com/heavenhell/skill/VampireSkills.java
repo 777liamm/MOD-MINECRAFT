@@ -38,7 +38,8 @@ final class VampireSkills {
 
     static void register() {
         Skills.add(new Skill("noble_blood", SystemClass.VAMPIRE, Kind.PASSIVE, 1, 0, 0, null));
-        Skills.add(new Skill("blood_lance", SystemClass.VAMPIRE, Kind.ACTIVE, 1, 25, 140, VampireSkills::bloodLance));
+        Skills.add(Skill.charged("blood_lance", SystemClass.VAMPIRE, 1, 30, BloodLanceEntity.MAX_CHARGE,
+                VampireSkills::lanceStart, VampireSkills::lanceRelease));
         Skills.add(new Skill("vampiric_bite", SystemClass.VAMPIRE, Kind.ACTIVE, 1, 0, 160, VampireSkills::bite));
         Skills.add(new Skill("blood_step", SystemClass.VAMPIRE, Kind.ACTIVE, 5, 15, 120, VampireSkills::bloodStep));
     }
@@ -83,16 +84,49 @@ final class VampireSkills {
 
     // ------------------------------------------------------------------ Lanza de sangre
 
-    private static boolean bloodLance(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
-        if (!payBlood(player, state, 1.5F)) {
+    /** Empieza a cargar: la sangre se junta delante del vampiro mientras mantiene la tecla. */
+    private static boolean lanceStart(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
+        if (player.getHealth() <= 7.0F) {
+            SkillManager.refuse(player, state, "message.heavenhell.too_weak");
             return false;
         }
-        SwordAnim.CAST_LANCE.play(player);
-        SwordAnim.glyph(player, SpellSchool.BLOOD, 24);
-        sound(player, SoundEvents.HONEY_BLOCK_PLACE, 1.0F, 0.5F);
-        sound(player, SoundEvents.SOUL_ESCAPE, 0.6F, 0.5F);
-        BloodLanceEntity.create(player.level(), player, 7.0F * power(player));
+        BloodLanceEntity lance = BloodLanceEntity.create(player.level(), player, power(player));
+        state.chargeEntity = lance.getId();
+        SwordAnim.LANCE_CHARGE.play(player);
+        SwordAnim.glyph(player, SpellSchool.BLOOD, BloodLanceEntity.MAX_CHARGE + 10);
+        sound(player, SoundEvents.HONEY_BLOCK_PLACE, 0.9F, 0.5F);
+        sound(player, SoundEvents.SOUL_ESCAPE, 0.5F, 0.5F);
         return true;
+    }
+
+    /**
+     * Al soltar: sale la lanza. Carga corta = lanza ligera y rápida que se frena en el primer enemigo; carga completa =
+     * lanza pesada de largo alcance que atraviesa y estalla. Cuesta más vida y enfría más cuanto más se cargó.
+     */
+    private static int lanceRelease(ServerPlayer player, PlayerSystemData data, PlayerSkillState state, int held, float charge) {
+        net.minecraft.world.entity.Entity found = player.serverLevel().getEntity(state.chargeEntity);
+        if (!(found instanceof BloodLanceEntity lance) || lance.isRemoved()) {
+            return -1;
+        }
+        if (held < 0) {
+            lance.discard();
+            return -1;
+        }
+        if (!payBlood(player, state, Mth.lerp(charge, 0.6F, 2.6F))) {
+            lance.discard();
+            return -1;
+        }
+        lance.lockCharge(charge);
+        SwordAnim.LANCE_THROW.play(player);
+        // El brazo empuja en el tick 5 de la animación: la lanza sale justo ahí.
+        SkillManager.schedule(4, () -> {
+            if (valid(player) && !lance.isRemoved()) {
+                lance.launch(player.serverLevel(), player);
+            } else {
+                lance.discard();
+            }
+        });
+        return Mth.floor(Mth.lerp(charge, 30.0F, 150.0F));
     }
 
     // ------------------------------------------------------------------ Mordisco
@@ -126,8 +160,7 @@ final class VampireSkills {
             Vec3 chest = victim.position().add(0.0D, victim.getBbHeight() * 0.7D, 0.0D);
             victim.invulnerableTime = 0;
             victim.hurt(player.damageSources().playerAttack(player), 3.0F * power(player));
-            level.sendParticles(ParticleTypes.CRIT, chest.x, chest.y, chest.z, 8, 0.2D, 0.2D, 0.2D, 0.2D);
-            level.sendParticles(BLOOD, chest.x, chest.y, chest.z, 14, 0.2D, 0.2D, 0.2D, 0.06D);
+            com.heavenhell.entity.ShadowRiteEntity.spawn(level, chest, com.heavenhell.entity.ShadowRiteEntity.BLOOD_BURST, 10, 0.5F, 1.0F, null);
             sound(player, SoundEvents.PLAYER_ATTACK_STRONG, 0.8F, 0.7F);
             sound(player, SoundEvents.HONEY_DRINK, 1.0F, 0.6F);
 
@@ -143,19 +176,9 @@ final class VampireSkills {
             mine.mana = Math.min(SkillManager.maxMana(data), Math.max(0.0D, mine.mana) + stolen);
             player.heal(1.0F);
 
-            // La sangre fluye de la presa hacia el vampiro durante unos ticks.
-            for (int i = 0; i < 8; i++) {
-                final float t = (i + 1) / 8.0F;
-                SkillManager.schedule(1 + i, () -> {
-                    if (!valid(player)) {
-                        return;
-                    }
-                    Vec3 from = victim.position().add(0.0D, victim.getBbHeight() * 0.7D, 0.0D);
-                    Vec3 to = player.position().add(0.0D, 1.3D, 0.0D);
-                    Vec3 p = from.lerp(to, t);
-                    level.sendParticles(BLOOD_FINE, p.x, p.y, p.z, 3, 0.08D, 0.08D, 0.08D, 0.0D);
-                });
-            }
+            // La sangre fluye de la presa hacia el vampiro en tres hilos que laten.
+            com.heavenhell.entity.ShadowRiteEntity.spawn(level, chest, com.heavenhell.entity.ShadowRiteEntity.BITE, 14, 1.0F, 1.0F,
+                    player.position().add(0.0D, 1.3D, 0.0D).subtract(chest));
         });
         return true;
     }
@@ -187,31 +210,16 @@ final class VampireSkills {
         final Vec3 target = destination;
         SwordAnim.BLOOD_STEP.play(player);
         sound(player, SoundEvents.SLIME_SQUISH, 1.0F, 0.5F);
-        // El cuerpo se deshace en sangre que se arremolina hacia arriba...
-        for (int i = 0; i < 4; i++) {
-            final int step = i;
-            SkillManager.schedule(1 + i, () -> {
-                if (valid(player)) {
-                    level.sendParticles(BLOOD, player.getX(), player.getY() + 0.2D + step * 0.45D, player.getZ(),
-                            14, 0.28D, 0.1D, 0.28D, 0.03D);
-                }
-            });
-        }
+        // El cuerpo se deshace en sangre: una estela marca el camino y queda un estallido en la salida y en la llegada.
+        com.heavenhell.entity.ShadowRiteEntity.spawn(level, player.position(), com.heavenhell.entity.ShadowRiteEntity.BLOOD_STEP, 16, 1.8F, 1.0F,
+                target.subtract(player.position()));
         // ...y se vuelve a formar en el destino.
         SkillManager.schedule(5, () -> {
             if (!valid(player)) {
                 return;
             }
-            Vec3 from = player.position();
-            for (int i = 0; i <= 8; i++) {
-                Vec3 p = from.lerp(target, i / 8.0D).add(0.0D, 0.9D, 0.0D);
-                level.sendParticles(BLOOD_FINE, p.x, p.y, p.z, 3, 0.15D, 0.3D, 0.15D, 0.0D);
-            }
             player.connection.teleport(target.x, target.y, target.z, player.getYRot(), player.getXRot());
             player.fallDistance = 0.0F;
-            for (int i = 0; i < 4; i++) {
-                level.sendParticles(BLOOD, target.x, target.y + 1.8D - i * 0.5D, target.z, 12, 0.3D, 0.1D, 0.3D, 0.02D);
-            }
             sound(player, SoundEvents.SLIME_BLOCK_PLACE, 1.0F, 0.6F);
             sound(player, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.4F, 0.5F);
         });

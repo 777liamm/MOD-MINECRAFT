@@ -50,6 +50,7 @@ public final class SkillBarHud {
         }
         Minecraft mc = Minecraft.getInstance();
         Font font = mc.font;
+        ChargeHud.render(g, width, height);
         SystemTheme theme = SystemTheme.forFaction(ClientPlayerData.getFaction());
         long now = net.minecraft.Util.getMillis();
         int slots = SkillManager.SLOTS;

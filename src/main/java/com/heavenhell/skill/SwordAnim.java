@@ -27,7 +27,9 @@ public enum SwordAnim {
     CAST_BOLT,
     CAST_GROUND,
     CAST_HOLD,
-    CAST_LEAP;
+    CAST_LEAP,
+    LANCE_CHARGE,
+    LANCE_THROW;
 
     public static SwordAnim byOrdinal(int ordinal) {
         SwordAnim[] all = values();

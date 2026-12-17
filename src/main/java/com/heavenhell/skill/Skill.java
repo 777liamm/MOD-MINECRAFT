@@ -19,6 +19,21 @@ public final class Skill {
         boolean cast(ServerPlayer player, PlayerSystemData data, PlayerSkillState state);
     }
 
+    /** Habilidad de carga: al apretar la tecla empieza a cargarse; devuelve false si no puede empezar. */
+    @FunctionalInterface
+    public interface ChargeStart {
+        boolean start(ServerPlayer player, PlayerSystemData data, PlayerSkillState state);
+    }
+
+    /**
+     * Al soltar la tecla. `held` son los ticks cargados (-1 si se canceló) y `charge` va de 0 a 1.
+     * Devuelve el enfriamiento en ticks, o -1 si no salió nada (no gasta maná ni enfría).
+     */
+    @FunctionalInterface
+    public interface ChargeRelease {
+        int release(ServerPlayer player, PlayerSystemData data, PlayerSkillState state, int held, float charge);
+    }
+
     private final String id;
     private final SystemClass systemClass;
     private final Kind kind;
@@ -26,6 +41,35 @@ public final class Skill {
     private final int manaCost;
     private final int cooldownTicks;
     private final Caster caster;
+    private int maxCharge;
+    private ChargeStart chargeStart;
+    private ChargeRelease chargeRelease;
+
+    /** Habilidad que se carga manteniendo la tecla y se lanza al soltarla. */
+    static Skill charged(String id, SystemClass systemClass, int unlockLevel, int manaCost, int maxCharge,
+                         ChargeStart start, ChargeRelease release) {
+        Skill s = new Skill(id, systemClass, Kind.ACTIVE, unlockLevel, manaCost, 0, null);
+        s.maxCharge = maxCharge;
+        s.chargeStart = start;
+        s.chargeRelease = release;
+        return s;
+    }
+
+    public boolean isCharged() {
+        return chargeStart != null;
+    }
+
+    public int getMaxCharge() {
+        return maxCharge;
+    }
+
+    public ChargeStart getChargeStart() {
+        return chargeStart;
+    }
+
+    public ChargeRelease getChargeRelease() {
+        return chargeRelease;
+    }
 
     Skill(String id, SystemClass systemClass, Kind kind, int unlockLevel, int manaCost, int cooldownTicks, Caster caster) {
         this.id = id;

@@ -28,6 +28,16 @@ public class ShadowRiteRenderer extends EntityRenderer<ShadowRiteEntity> {
     private static final float[] RIM = {0.40F, 0.29F, 0.72F};
     private static final float[] CORE = {0.80F, 0.72F, 1.00F};
 
+    // Sangre del Vampiro: carmesí oscuro con borde rojo vivo y núcleo rosado.
+    private static final float[] B_INK = {0.30F, 0.02F, 0.05F};
+    private static final float[] B_RIM = {0.86F, 0.17F, 0.23F};
+    private static final float[] B_CORE = {1.00F, 0.72F, 0.74F};
+
+    /** Paleta del efecto que se está dibujando (el render ocurre en un solo hilo). */
+    private static float[] cInk = INK;
+    private static float[] cRim = RIM;
+    private static float[] cCore = CORE;
+
     public ShadowRiteRenderer(EntityRendererProvider.Context context) {
         super(context);
     }
@@ -55,18 +65,26 @@ public class ShadowRiteRenderer extends EntityRenderer<ShadowRiteEntity> {
                 (float) (cam.y - Mth.lerp(partialTick, e.yo, e.getY())),
                 (float) (cam.z - Mth.lerp(partialTick, e.zo, e.getZ()))};
         float seed = (e.getId() * 0.6180339F) % 7.0F;
+        boolean blood = e.getKind() >= ShadowRiteEntity.BLOOD_BURST;
+        cInk = blood ? B_INK : INK;
+        cRim = blood ? B_RIM : RIM;
+        cCore = blood ? B_CORE : CORE;
         pose.pushPose();
         Matrix4f m = pose.last().pose();
         VertexConsumer body = buffer.getBuffer(HHRenderTypes.AURA_BODY);
         switch (e.getKind()) {
             case ShadowRiteEntity.GRASP -> grasp(body, null, m, c, e, age, life, seed, true);
-            case ShadowRiteEntity.STEP -> step(body, null, m, c, e, age, life, seed, true);
+            case ShadowRiteEntity.STEP, ShadowRiteEntity.BLOOD_STEP -> step(body, null, m, c, e, age, life, seed, true);
+            case ShadowRiteEntity.BLOOD_BURST -> bloodBurst(body, null, m, c, e, age, life, seed, true);
+            case ShadowRiteEntity.BITE -> bite(body, null, m, c, e, age, life, seed, true);
             default -> ritual(body, null, m, c, e, age, life, seed, true);
         }
         VertexConsumer add = buffer.getBuffer(HHRenderTypes.AURA_ADD);
         switch (e.getKind()) {
             case ShadowRiteEntity.GRASP -> grasp(null, add, m, c, e, age, life, seed, false);
-            case ShadowRiteEntity.STEP -> step(null, add, m, c, e, age, life, seed, false);
+            case ShadowRiteEntity.STEP, ShadowRiteEntity.BLOOD_STEP -> step(null, add, m, c, e, age, life, seed, false);
+            case ShadowRiteEntity.BLOOD_BURST -> bloodBurst(null, add, m, c, e, age, life, seed, false);
+            case ShadowRiteEntity.BITE -> bite(null, add, m, c, e, age, life, seed, false);
             default -> ritual(null, add, m, c, e, age, life, seed, false);
         }
         pose.popPose();
@@ -81,13 +99,13 @@ public class ShadowRiteRenderer extends EntityRenderer<ShadowRiteEntity> {
         final int tendrils = 8;
         if (pass) {
             // Mancha oscura bajo el sello.
-            ring(body, m, 0.02F, radius * 0.04F, radius, 40, INK, 0.0F, 0.62F * fadeOut, 0.0F, seed, false);
+            ring(body, m, 0.02F, radius * 0.04F, radius, 40, cInk, 0.0F, 0.62F * fadeOut, 0.0F, seed, false);
         } else {
             // Sello: dos anillos que giran en sentidos opuestos, con marcas de runa.
-            ring(add, m, 0.03F, radius * 0.93F, radius, 44, RIM, 0.55F * fadeOut, 0.15F * fadeOut, age * 0.04F, seed, true);
-            ring(add, m, 0.035F, radius * 0.56F, radius * 0.6F, 32, RIM, 0.4F * fadeOut, 0.4F * fadeOut, -age * 0.07F, seed + 2.0F, true);
-            ticks(add, m, 0.04F, radius * 0.6F, radius * 0.9F, 12, 0.05F, age * 0.04F + seed, RIM, 0.55F * fadeOut);
-            ticks(add, m, 0.04F, radius * 0.3F, radius * 0.52F, 7, 0.045F, -age * 0.07F, CORE, 0.4F * fadeOut * ease(age / 12.0F));
+            ring(add, m, 0.03F, radius * 0.93F, radius, 44, cRim, 0.55F * fadeOut, 0.15F * fadeOut, age * 0.04F, seed, true);
+            ring(add, m, 0.035F, radius * 0.56F, radius * 0.6F, 32, cRim, 0.4F * fadeOut, 0.4F * fadeOut, -age * 0.07F, seed + 2.0F, true);
+            ticks(add, m, 0.04F, radius * 0.6F, radius * 0.9F, 12, 0.05F, age * 0.04F + seed, cRim, 0.55F * fadeOut);
+            ticks(add, m, 0.04F, radius * 0.3F, radius * 0.52F, 7, 0.045F, -age * 0.07F, cCore, 0.4F * fadeOut * ease(age / 12.0F));
         }
         for (int k = 0; k < tendrils; k++) {
             float start = 2.0F + k * 1.3F;
@@ -110,13 +128,13 @@ public class ShadowRiteRenderer extends EntityRenderer<ShadowRiteEntity> {
                 w[j] = 0.30F * (float) Math.pow(1.0F - f, 0.65D) * (0.4F + 0.6F * Math.min(1.0F, g * 2.0F)) + 0.015F;
             }
             if (pass) {
-                ribbon(body, m, p, w, cam, INK, 0.0F, INK, 0.92F * fadeOut);
+                ribbon(body, m, p, w, cam, cInk, 0.0F, cInk, 0.92F * fadeOut);
             } else {
                 float[] thin = new float[n];
                 for (int j = 0; j < n; j++) {
                     thin[j] = w[j] * 0.35F;
                 }
-                ribbon(add, m, p, thin, cam, RIM, 0.0F, RIM, 0.65F * fadeOut);
+                ribbon(add, m, p, thin, cam, cRim, 0.0F, cRim, 0.65F * fadeOut);
             }
         }
         // Columna: la silueta se condensa en el centro y se queda quieta hasta que la sombra se alza.
@@ -129,22 +147,22 @@ public class ShadowRiteRenderer extends EntityRenderer<ShadowRiteEntity> {
                 float dx = Mth.cos(a) * hw;
                 float dz = Mth.sin(a) * hw;
                 if (pass) {
-                    vert(body, m, -dx, 0.0F, -dz, INK, 0.85F * fadeOut);
-                    vert(body, m, dx, 0.0F, dz, INK, 0.85F * fadeOut);
-                    vert(body, m, dx * 0.45F, h, dz * 0.45F, INK, 0.0F);
-                    vert(body, m, -dx * 0.45F, h, -dz * 0.45F, INK, 0.0F);
+                    vert(body, m, -dx, 0.0F, -dz, cInk, 0.85F * fadeOut);
+                    vert(body, m, dx, 0.0F, dz, cInk, 0.85F * fadeOut);
+                    vert(body, m, dx * 0.45F, h, dz * 0.45F, cInk, 0.0F);
+                    vert(body, m, -dx * 0.45F, h, -dz * 0.45F, cInk, 0.0F);
                 } else {
-                    vert(add, m, -dx, 0.0F, -dz, RIM, 0.30F * fadeOut);
-                    vert(add, m, dx, 0.0F, dz, RIM, 0.30F * fadeOut);
-                    vert(add, m, dx * 0.45F, h, dz * 0.45F, RIM, 0.0F);
-                    vert(add, m, -dx * 0.45F, h, -dz * 0.45F, RIM, 0.0F);
+                    vert(add, m, -dx, 0.0F, -dz, cRim, 0.30F * fadeOut);
+                    vert(add, m, dx, 0.0F, dz, cRim, 0.30F * fadeOut);
+                    vert(add, m, dx * 0.45F, h, dz * 0.45F, cRim, 0.0F);
+                    vert(add, m, -dx * 0.45F, h, -dz * 0.45F, cRim, 0.0F);
                 }
             }
         }
         if (!pass) {
             float flash = Mth.clamp(1.0F - Math.abs(age - 27.0F) / 4.0F, 0.0F, 1.0F);
             if (flash > 0.0F) {
-                ring(add, m, 0.05F, radius * 0.2F, radius * 0.7F, 32, CORE, 0.0F, 0.55F * flash, 0.0F, seed, false);
+                ring(add, m, 0.05F, radius * 0.2F, radius * 0.7F, 32, cCore, 0.0F, 0.55F * flash, 0.0F, seed, false);
             }
         }
     }
@@ -158,9 +176,9 @@ public class ShadowRiteRenderer extends EntityRenderer<ShadowRiteEntity> {
         float retreat = ease((life - age) / 9.0F);
         final int claws = 7;
         if (pass) {
-            ring(body, m, 0.02F, r0 * 0.05F, r0 * 0.95F * ease(age / 6.0F), 36, INK, 0.0F, 0.6F * retreat, 0.0F, seed, false);
+            ring(body, m, 0.02F, r0 * 0.05F, r0 * 0.95F * ease(age / 6.0F), 36, cInk, 0.0F, 0.6F * retreat, 0.0F, seed, false);
         } else {
-            ring(add, m, 0.03F, r0 * 0.85F * ease(age / 6.0F), r0 * 0.95F * ease(age / 6.0F), 40, RIM, 0.5F * retreat, 0.1F * retreat, age * 0.05F, seed, true);
+            ring(add, m, 0.03F, r0 * 0.85F * ease(age / 6.0F), r0 * 0.95F * ease(age / 6.0F), 40, cRim, 0.5F * retreat, 0.1F * retreat, age * 0.05F, seed, true);
         }
         for (int k = 0; k < claws; k++) {
             float g = ease((age - k * 0.9F) / 10.0F) * retreat;
@@ -183,13 +201,13 @@ public class ShadowRiteRenderer extends EntityRenderer<ShadowRiteEntity> {
                         * (0.4F + 0.6F * Math.min(1.0F, g * 3.0F));
             }
             if (pass) {
-                ribbon(body, m, p, w, cam, INK, 0.0F, INK, 0.95F * retreat);
+                ribbon(body, m, p, w, cam, cInk, 0.0F, cInk, 0.95F * retreat);
             } else {
                 float[] thin = new float[n];
                 for (int j = 0; j < n; j++) {
                     thin[j] = w[j] * 0.3F;
                 }
-                ribbon(add, m, p, thin, cam, RIM, 0.0F, CORE, 0.7F * retreat);
+                ribbon(add, m, p, thin, cam, cRim, 0.0F, cCore, 0.7F * retreat);
             }
         }
         if (!pass) {
@@ -207,7 +225,7 @@ public class ShadowRiteRenderer extends EntityRenderer<ShadowRiteEntity> {
                     p[j][2] = Mth.sin(ang) * rr;
                     w[j] = 0.07F * Mth.sin(f * (float) Math.PI) + 0.01F;
                 }
-                ribbon(add, m, p, w, cam, RIM, 0.0F, RIM, 0.55F * retreat * ease((age - 6.0F) / 6.0F));
+                ribbon(add, m, p, w, cam, cRim, 0.0F, cRim, 0.55F * retreat * ease((age - 6.0F) / 6.0F));
             }
         }
     }
@@ -233,13 +251,13 @@ public class ShadowRiteRenderer extends EntityRenderer<ShadowRiteEntity> {
                 w[j] = (layer == 0 ? 0.62F : 0.36F) * prof * (1.0F - 0.5F * age / life) + 0.03F;
             }
             if (pass) {
-                ribbon(body, m, p, w, cam, INK, 0.0F, INK, (layer == 0 ? 0.9F : 0.6F) * fade);
+                ribbon(body, m, p, w, cam, cInk, 0.0F, cInk, (layer == 0 ? 0.9F : 0.6F) * fade);
             } else if (layer < 2) {
                 float[] thin = new float[n];
                 for (int j = 0; j < n; j++) {
                     thin[j] = w[j] * 0.22F;
                 }
-                ribbon(add, m, p, thin, cam, RIM, 0.0F, CORE, 0.65F * fade);
+                ribbon(add, m, p, thin, cam, cRim, 0.0F, cCore, 0.65F * fade);
             }
         }
         // Estallido de tinta en la salida y en la llegada: espinas que salen hacia todos lados y un anillo en el suelo.
@@ -250,7 +268,7 @@ public class ShadowRiteRenderer extends EntityRenderer<ShadowRiteEntity> {
             float oy = end == 0 ? 0.0F : (float) d.y;
             float oz = end == 0 ? 0.0F : (float) d.z;
             if (!pass) {
-                ring(add, m, oy + 0.04F, 0.2F + 1.3F * burst, 0.3F + 1.4F * burst, 28, RIM, 0.0F, 0.5F * burstFade, 0.0F, seed + end, false);
+                ring(add, m, oy + 0.04F, 0.2F + 1.3F * burst, 0.3F + 1.4F * burst, 28, cRim, 0.0F, 0.5F * burstFade, 0.0F, seed + end, false);
             }
             for (int k = 0; k < 9; k++) {
                 float a = k * TAU / 9.0F + seed * 2.0F + end;
@@ -267,14 +285,97 @@ public class ShadowRiteRenderer extends EntityRenderer<ShadowRiteEntity> {
                     w[j] = 0.16F * (1.0F - f) + 0.01F;
                 }
                 if (pass) {
-                    ribbon(body, m, p, w, cam, INK, 0.0F, INK, 0.9F * burstFade);
+                    ribbon(body, m, p, w, cam, cInk, 0.0F, cInk, 0.9F * burstFade);
                 } else {
                     float[] thin = new float[n];
                     for (int j = 0; j < n; j++) {
                         thin[j] = w[j] * 0.3F;
                     }
-                    ribbon(add, m, p, thin, cam, RIM, 0.0F, RIM, 0.55F * burstFade);
+                    ribbon(add, m, p, thin, cam, cRim, 0.0F, cRim, 0.55F * burstFade);
                 }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ estallido de sangre
+
+    /** La sangre revienta: espinas que salen en todas direcciones y se doblan hacia abajo, gotas sueltas y un destello. */
+    private static void bloodBurst(VertexConsumer body, VertexConsumer add, Matrix4f m, float[] cam, ShadowRiteEntity e,
+                                   float age, float life, float seed, boolean pass) {
+        float size = Math.max(0.4F, e.getRiteHeight());
+        float grow = ease(age / 4.0F);
+        float fade = Mth.clamp((life - age) / (life * 0.6F), 0.0F, 1.0F);
+        final int spikes = 13;
+        for (int k = 0; k < spikes; k++) {
+            float a = k * TAU / spikes + seed + 0.3F * noise(seed, k);
+            float el = 0.95F * noise(seed + k, 1.3F);
+            float len = (0.6F + 0.9F * (0.5F + 0.5F * noise(k, seed))) * size * grow;
+            int n = 6;
+            float[][] p = new float[n][3];
+            float[] w = new float[n];
+            for (int j = 0; j < n; j++) {
+                float f = j / (float) (n - 1);
+                p[j][0] = Mth.cos(a) * Mth.cos(el) * len * f;
+                p[j][1] = Mth.sin(el) * len * f - 0.4F * len * f * f;
+                p[j][2] = Mth.sin(a) * Mth.cos(el) * len * f;
+                w[j] = 0.2F * size * (float) Math.pow(1.0F - f, 0.8D) + 0.012F;
+            }
+            if (pass) {
+                ribbon(body, m, p, w, cam, cInk, 0.0F, cInk, 0.95F * fade);
+            } else {
+                float[] thin = new float[n];
+                for (int j = 0; j < n; j++) {
+                    thin[j] = w[j] * 0.3F;
+                }
+                ribbon(add, m, p, thin, cam, cRim, 0.0F, cRim, 0.6F * fade);
+                // gota suelta que se separa de la punta
+                float f2 = 1.0F + 0.25F * grow;
+                float gx = Mth.cos(a) * Mth.cos(el) * len * f2;
+                float gy = Mth.sin(el) * len * f2 - 0.4F * len * f2 * f2;
+                float gz = Mth.sin(a) * Mth.cos(el) * len * f2;
+                float[][] dp = {{gx, gy, gz}, {gx * 1.06F, gy - 0.05F * size, gz * 1.06F}};
+                ribbon(add, m, dp, new float[] {0.07F * size, 0.04F * size}, cam, cRim, 0.0F, cCore, 0.8F * fade);
+            }
+        }
+        if (!pass && age < 4.0F) {
+            float fl = (1.0F - age / 4.0F) * 0.85F;
+            float r = 0.9F * size * (0.4F + 0.6F * grow);
+            ribbon(add, m, new float[][] {{-r, 0, 0}, {r, 0, 0}}, new float[] {0.16F * size, 0.16F * size}, cam, cCore, 0.0F, cCore, fl);
+            ribbon(add, m, new float[][] {{0, -r, 0}, {0, r, 0}}, new float[] {0.16F * size, 0.16F * size}, cam, cCore, 0.0F, cCore, fl);
+            ribbon(add, m, new float[][] {{0, 0, -r}, {0, 0, r}}, new float[] {0.16F * size, 0.16F * size}, cam, cCore, 0.0F, cCore, fl);
+        }
+    }
+
+    // ------------------------------------------------------------------ mordisco: la sangre fluye hacia el vampiro
+
+    private static void bite(VertexConsumer body, VertexConsumer add, Matrix4f m, float[] cam, ShadowRiteEntity e,
+                             float age, float life, float seed, boolean pass) {
+        Vec3 d = e.getDelta();
+        float fade = Mth.clamp((life - age) / (life * 0.5F), 0.0F, 1.0F);
+        float head = ease(age / 4.0F);
+        for (int lane = 0; lane < 3; lane++) {
+            int n = 20;
+            float[][] p = new float[n][3];
+            float[] w = new float[n];
+            for (int j = 0; j < n; j++) {
+                float f = j / (float) (n - 1);
+                float fh = f * head;
+                float sway = (lane - 1) * 0.2F * Mth.sin(fh * (float) Math.PI) + 0.1F * noise(seed + lane, fh * 5.0F + age * 0.3F);
+                p[j][0] = (float) d.x * fh + sway;
+                p[j][1] = 1.2F + ((float) d.y + 0.1F) * fh + 0.45F * Mth.sin(fh * (float) Math.PI);
+                p[j][2] = (float) d.z * fh - sway;
+                float prof = Mth.sin(f * (float) Math.PI);
+                float pulse = 0.3F + 0.7F * Math.max(0.0F, Mth.sin(f * 9.0F - age * 1.1F + lane * 2.0F));
+                w[j] = 0.17F * pulse * (float) Math.pow(Math.max(0.0F, prof), 0.6D) + 0.012F;
+            }
+            if (pass) {
+                ribbon(body, m, p, w, cam, cInk, 0.0F, cInk, 0.95F * fade);
+            } else {
+                float[] thin = new float[n];
+                for (int j = 0; j < n; j++) {
+                    thin[j] = w[j] * 0.3F;
+                }
+                ribbon(add, m, p, thin, cam, cRim, 0.0F, cCore, 0.7F * fade);
             }
         }
     }

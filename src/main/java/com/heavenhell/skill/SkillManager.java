@@ -116,6 +116,9 @@ public final class SkillManager {
         if (state.mana < 0.0D) {
             state.mana = max;
         }
+        if (state.chargeSlot >= 0) {
+            tickCharge(player, data, state, player.level().getGameTime());
+        }
         if (player.isAlive()) {
             if (VampireSkills.sunBlocksRegen(player, data)) {
                 if (player.tickCount % 20 == 0) {
@@ -176,7 +179,14 @@ public final class SkillManager {
             return;
         }
         Skill skill = Skills.get(data.getEquipped(slot));
-        if (skill == null || skill.isPassive() || skill.getCaster() == null || !skill.availableFor(data)) {
+        if (skill == null || skill.isPassive() || !skill.availableFor(data)) {
+            return;
+        }
+        if (skill.isCharged()) {
+            press(player, data, skill, slot);
+            return;
+        }
+        if (skill.getCaster() == null) {
             return;
         }
         PlayerSkillState state = state(player);
@@ -204,6 +214,81 @@ public final class SkillManager {
         state.cooldownEnd[slot] = now + skill.getCooldownTicks();
         state.globalCooldownEnd = now + GLOBAL_COOLDOWN;
         sendState(player);
+    }
+
+    // ------------------------------------------------------------------ habilidades de carga
+
+    /** Apretó la tecla de una habilidad de carga: empieza a cargarse (el maná y el enfriamiento se cobran al soltar). */
+    private static void press(ServerPlayer player, PlayerSystemData data, Skill skill, int slot) {
+        PlayerSkillState state = state(player);
+        long now = player.level().getGameTime();
+        if (state.chargeSlot >= 0 || now < state.globalCooldownEnd || now < state.cooldownEnd[slot]) {
+            return;
+        }
+        if (state.mana < 0.0D) {
+            state.mana = maxMana(data);
+        }
+        if (state.mana < Math.ceil(skill.getManaCost() * 0.45D)) {
+            player.displayClientMessage(Component.translatable("message.heavenhell.no_mana"), true);
+            return;
+        }
+        state.customRefusal = false;
+        if (!skill.getChargeStart().start(player, data, state)) {
+            if (!state.customRefusal) {
+                player.displayClientMessage(Component.translatable("message.heavenhell.cannot_cast"), true);
+            }
+            state.customRefusal = false;
+            return;
+        }
+        state.chargeSlot = slot;
+        state.chargeStart = now;
+        state.chargeSkill = skill.getId();
+    }
+
+    /** Soltó la tecla: la habilidad sale con la carga que haya juntado. */
+    public static void release(ServerPlayer player, int slot) {
+        PlayerSkillState state = peek(player);
+        if (state != null && state.chargeSlot == slot) {
+            finishCharge(player, state, false);
+        }
+    }
+
+    static void finishCharge(ServerPlayer player, PlayerSkillState state, boolean cancel) {
+        int slot = state.chargeSlot;
+        state.chargeSlot = -1;
+        Skill skill = Skills.get(state.chargeSkill);
+        if (skill == null || !skill.isCharged() || slot < 0) {
+            return;
+        }
+        PlayerSystemData data = ModCapabilities.get(player);
+        long now = player.level().getGameTime();
+        int held = cancel ? -1 : (int) (now - state.chargeStart);
+        float charge = cancel ? 0.0F : Math.max(0.0F, Math.min(1.0F, held / (float) Math.max(1, skill.getMaxCharge())));
+        int cooldown = skill.getChargeRelease().release(player, data, state, held, charge);
+        state.chargeEntity = -1;
+        if (cooldown < 0 || cancel) {
+            return;
+        }
+        state.mana = Math.max(0.0D, state.mana - skill.getManaCost() * (0.45D + 0.55D * charge));
+        state.cooldownEnd[slot] = now + cooldown;
+        state.globalCooldownEnd = now + GLOBAL_COOLDOWN;
+        sendState(player);
+    }
+
+    /** Mientras carga se mueve más lento; si muere, cambia de habilidad o se pasa demasiado tiempo, se cancela. */
+    private static void tickCharge(ServerPlayer player, PlayerSystemData data, PlayerSkillState state, long now) {
+        Skill skill = Skills.get(state.chargeSkill);
+        boolean stillEquipped = skill != null && state.chargeSlot >= 0 && skill.getId().equals(data.getEquipped(state.chargeSlot));
+        if (!player.isAlive() || !stillEquipped) {
+            finishCharge(player, state, true);
+            return;
+        }
+        if (now - state.chargeStart > skill.getMaxCharge() + 100L) {
+            finishCharge(player, state, false);
+            return;
+        }
+        player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN,
+                4, 1, true, false, false));
     }
 
     // ------------------------------------------------------------------ equipar

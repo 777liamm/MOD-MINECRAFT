@@ -2,7 +2,6 @@ package com.heavenhell.entity;
 
 import com.heavenhell.registry.ModEntities;
 import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -32,21 +31,30 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Lanza de sangre. Primero se FORMA delante del lanzador (la sangre se junta en espiral y se endurece en una
- * lanza que apunta a donde mira); al terminar la formación sale disparada en línea recta y atraviesa enemigos.
+ * Lanza de sangre. Mientras el vampiro mantiene la tecla, la sangre se junta delante de él y se endurece en una lanza
+ * (la carga crece con el tiempo); al soltar, sale disparada. Una carga corta da una lanza rápida y débil que se frena
+ * en el primer enemigo; una carga completa da una lanza pesada, de largo alcance, que atraviesa a varios y estalla al
+ * impactar. El modelo y los efectos los dibuja el cliente (BloodLanceRenderer).
  */
 public class BloodLanceEntity extends Entity {
 
-    public static final int FORM_TICKS = 16;
-    private static final DustParticleOptions BLOOD = new DustParticleOptions(new Vector3f(0.62F, 0.05F, 0.10F), 1.2F);
-    private static final DustParticleOptions BLOOD_FINE = new DustParticleOptions(new Vector3f(0.78F, 0.10F, 0.16F), 0.7F);
+    /** Ticks de carga hasta el máximo; coincide con el máximo de la habilidad. */
+    public static final int MAX_CHARGE = 50;
+    private static final DustParticleOptions BLOOD = new DustParticleOptions(new Vector3f(0.62F, 0.05F, 0.10F), 1.1F);
+    private static final DustParticleOptions BLOOD_FINE = new DustParticleOptions(new Vector3f(0.78F, 0.10F, 0.16F), 0.65F);
 
-    private static final EntityDataAccessor<Boolean> DATA_FLYING =
-            SynchedEntityData.defineId(BloodLanceEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DATA_FLYING = SynchedEntityData.defineId(BloodLanceEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Float> DATA_CHARGE = SynchedEntityData.defineId(BloodLanceEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Integer> DATA_OWNER = SynchedEntityData.defineId(BloodLanceEntity.class, EntityDataSerializers.INT);
 
     private UUID ownerId;
+    private float powerMul = 1.0F;
     private float damage = 6.0F;
+    private float radius = 0.7F;
+    private int pierce = 1;
     private int life = 18;
+    private boolean locked;
+    private boolean fullPing;
     private final Set<Integer> alreadyHit = new HashSet<>();
 
     public BloodLanceEntity(EntityType<? extends BloodLanceEntity> type, Level level) {
@@ -54,11 +62,12 @@ public class BloodLanceEntity extends Entity {
         this.noPhysics = true;
     }
 
-    public static BloodLanceEntity create(Level level, LivingEntity owner, float damage) {
+    public static BloodLanceEntity create(Level level, LivingEntity owner, float powerMul) {
         BloodLanceEntity lance = new BloodLanceEntity(ModEntities.BLOOD_LANCE.get(), level);
         lance.ownerId = owner.getUUID();
-        lance.damage = damage;
-        lance.alignToOwner(owner, 0.0F);
+        lance.powerMul = powerMul;
+        lance.entityData.set(DATA_OWNER, owner.getId());
+        lance.alignToOwner(owner);
         lance.xo = lance.getX();
         lance.yo = lance.getY();
         lance.zo = lance.getZ();
@@ -70,20 +79,37 @@ public class BloodLanceEntity extends Entity {
         return this.entityData.get(DATA_FLYING);
     }
 
+    /** 0..1: cuánto se cargó (durante la formación) o con qué carga salió disparada. */
+    public float getCharge() {
+        return this.entityData.get(DATA_CHARGE);
+    }
+
+    public int getOwnerEntityId() {
+        return this.entityData.get(DATA_OWNER);
+    }
+
+    /** El brazo ya está empujando: la carga queda fija hasta que sale. */
+    public void lockCharge(float charge) {
+        this.locked = true;
+        this.entityData.set(DATA_CHARGE, Mth.clamp(charge, 0.0F, 1.0F));
+    }
+
     @Override
     protected void defineSynchedData() {
         this.entityData.define(DATA_FLYING, false);
+        this.entityData.define(DATA_CHARGE, 0.0F);
+        this.entityData.define(DATA_OWNER, -1);
     }
 
-    /** Durante la formación la lanza flota delante del hombro del lanzador, apuntando a donde mira. */
-    private void alignToOwner(LivingEntity owner, float form) {
+    /** Mientras se forma flota delante del lanzador, un poco a la derecha y abajo para no tapar la mira. */
+    private void alignToOwner(LivingEntity owner) {
         Vec3 look = owner.getLookAngle();
         Vec3 right = new Vec3(-look.z, 0.0D, look.x);
         right = right.lengthSqr() < 1.0E-4D ? new Vec3(1.0D, 0.0D, 0.0D) : right.normalize();
         Vec3 pos = owner.getEyePosition()
-                .add(look.scale(1.25D + 0.35D * form))
-                .add(right.scale(-0.12D))
-                .add(0.0D, -0.30D, 0.0D);
+                .add(look.scale(1.9D))
+                .add(right.scale(0.55D))
+                .add(0.0D, -0.32D, 0.0D);
         this.setPos(pos.x, pos.y, pos.z);
         float yaw = (float) (Mth.atan2(-look.x, look.z) * (180.0D / Math.PI));
         float pitch = (float) (-Math.asin(Mth.clamp(look.y, -1.0D, 1.0D)) * (180.0D / Math.PI));
@@ -110,14 +136,25 @@ public class BloodLanceEntity extends Entity {
                 this.discard();
                 return;
             }
-            float form = Mth.clamp(this.tickCount / (float) FORM_TICKS, 0.0F, 1.0F);
-            alignToOwner(living, form);
-            if (this.tickCount % 5 == 1) {
-                server.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.BREWING_STAND_BREW,
-                        SoundSource.PLAYERS, 0.7F, 0.55F + 0.1F * (this.tickCount / 5));
-            }
-            if (this.tickCount >= FORM_TICKS) {
-                launch(server, living);
+            alignToOwner(living);
+            if (!locked) {
+                float c = Mth.clamp(this.tickCount / (float) MAX_CHARGE, 0.0F, 1.0F);
+                this.entityData.set(DATA_CHARGE, c);
+                // La sangre burbujea cada vez más rápido y más agudo a medida que se carga.
+                if (this.tickCount % 6 == 2) {
+                    server.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.BREWING_STAND_BREW,
+                            SoundSource.PLAYERS, 0.55F, 0.5F + 0.5F * c);
+                }
+                if (this.tickCount % 12 == 4 && c < 1.0F) {
+                    server.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.HONEY_BLOCK_SLIDE,
+                            SoundSource.PLAYERS, 0.5F, 0.6F + 0.5F * c);
+                }
+                if (c >= 1.0F && !fullPing) {
+                    fullPing = true;
+                    server.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE,
+                            SoundSource.PLAYERS, 1.0F, 0.55F);
+                    server.sendParticles(BLOOD, this.getX(), this.getY(), this.getZ(), 20, 0.5D, 0.5D, 0.5D, 0.1D);
+                }
             }
             return;
         }
@@ -125,68 +162,102 @@ public class BloodLanceEntity extends Entity {
         Vec3 from = this.position();
         Vec3 motion = this.getDeltaMovement();
         Vec3 to = from.add(motion);
-        BlockHitResult hit = server.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER,
-                ClipContext.Fluid.NONE, this));
-        if (hit.getType() != HitResult.Type.MISS) {
-            impact(server, hit.getLocation(), true);
+        BlockHitResult hit = server.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        Vec3 end = hit.getType() == HitResult.Type.MISS ? to : hit.getLocation();
+        if (damageAlong(server, owner, from, end, motion)) {
+            impact(server, owner, end, false);
             this.discard();
             return;
         }
-        damageAlong(server, owner, from, to, motion);
+        if (hit.getType() != HitResult.Type.MISS) {
+            impact(server, owner, hit.getLocation(), true);
+            this.discard();
+            return;
+        }
         if (--this.life <= 0) {
-            impact(server, to, false);
+            impact(server, owner, to, false);
             this.discard();
             return;
         }
         this.setPos(to.x, to.y, to.z);
     }
 
-    private void launch(ServerLevel server, LivingEntity owner) {
+    /** Sale disparada con la carga acumulada: más carga = más daño, más velocidad, más alcance y atraviesa más. */
+    public void launch(ServerLevel server, LivingEntity owner) {
+        float c = getCharge();
         Vec3 look = owner.getLookAngle();
-        // Retoma el punto exacto de la lanza formada y sale de ahí, en la dirección de la mirada actual.
         float yaw = (float) (Mth.atan2(-look.x, look.z) * (180.0D / Math.PI));
         float pitch = (float) (-Math.asin(Mth.clamp(look.y, -1.0D, 1.0D)) * (180.0D / Math.PI));
         this.setYRot(yaw);
         this.setXRot(pitch);
-        this.setDeltaMovement(look.normalize().scale(2.2D));
+        double speed = Mth.lerp(c, 1.7F, 3.0F);
+        double range = Mth.lerp(c, 11.0F, 38.0F);
+        this.damage = Mth.lerp((float) Math.pow(c, 1.15D), 4.0F, 15.0F) * powerMul;
+        this.radius = Mth.lerp(c, 0.65F, 1.0F);
+        this.pierce = c < 0.35F ? 1 : c < 0.8F ? 3 : 99;
+        this.life = Math.max(1, Mth.ceil(range / speed));
+        this.setDeltaMovement(look.normalize().scale(speed));
         this.entityData.set(DATA_FLYING, true);
-        this.life = 16;
-        server.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.TRIDENT_THROW, SoundSource.PLAYERS, 1.0F, 0.7F);
-        server.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.SLIME_SQUISH, SoundSource.PLAYERS, 0.9F, 0.6F);
-        server.sendParticles(BLOOD, this.getX(), this.getY(), this.getZ(), 14, 0.25D, 0.25D, 0.25D, 0.06D);
+        server.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.TRIDENT_THROW, SoundSource.PLAYERS, 0.9F + 0.3F * c, 0.8F - 0.3F * c);
+        server.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.SLIME_SQUISH, SoundSource.PLAYERS, 0.9F, 0.55F);
+        server.sendParticles(BLOOD, this.getX(), this.getY(), this.getZ(), 10 + (int) (16 * c), 0.25D, 0.25D, 0.25D, 0.07D);
     }
 
-    private void damageAlong(ServerLevel server, Entity owner, Vec3 from, Vec3 to, Vec3 motion) {
-        AABB box = new AABB(from, to).inflate(0.8D);
+    /** Daña a lo que toca el recorrido. Devuelve true si la lanza se agotó (ya atravesó todo lo que podía). */
+    private boolean damageAlong(ServerLevel server, Entity owner, Vec3 from, Vec3 to, Vec3 motion) {
+        AABB box = new AABB(from, to).inflate(radius + 0.1D);
         List<LivingEntity> targets = server.getEntitiesOfClass(LivingEntity.class, box,
                 e -> e.isAlive() && e != owner && !(e instanceof ArmorStand) && !this.alreadyHit.contains(e.getId()));
         Vec3 dir = motion.lengthSqr() > 1.0E-6D ? motion.normalize() : Vec3.ZERO;
+        float c = getCharge();
+        boolean spent = false;
         for (LivingEntity target : targets) {
             this.alreadyHit.add(target.getId());
             target.invulnerableTime = 0;
             if (target.hurt(this.damageSources().indirectMagic(this, owner), this.damage)) {
-                target.knockback(0.6D, -dir.x, -dir.z);
-                target.setDeltaMovement(target.getDeltaMovement().add(0.0D, 0.2D, 0.0D));
+                target.knockback(0.4D + 0.9D * c, -dir.x, -dir.z);
+                target.setDeltaMovement(target.getDeltaMovement().add(0.0D, 0.18D, 0.0D));
                 target.hurtMarked = true;
-                server.sendParticles(BLOOD, target.getX(), target.getY() + target.getBbHeight() * 0.6D, target.getZ(),
-                        22, 0.25D, 0.35D, 0.25D, 0.12D);
-                server.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.TRIDENT_HIT,
-                        SoundSource.PLAYERS, 0.9F, 0.8F);
-                server.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.SLIME_BLOCK_BREAK,
-                        SoundSource.PLAYERS, 0.8F, 0.7F);
+                Vec3 at = new Vec3(target.getX(), target.getY() + target.getBbHeight() * 0.6D, target.getZ());
+                ShadowRiteEntity.spawn(server, at, ShadowRiteEntity.BLOOD_BURST, 12, 0.55F + 0.35F * c, 1.0F, null);
+                server.playSound(null, at.x, at.y, at.z, SoundEvents.TRIDENT_HIT, SoundSource.PLAYERS, 0.9F, 0.8F);
+                server.playSound(null, at.x, at.y, at.z, SoundEvents.SLIME_BLOCK_BREAK, SoundSource.PLAYERS, 0.9F, 0.65F);
+            }
+            if (--pierce <= 0) {
+                spent = true;
+                break;
             }
         }
+        return spent;
     }
 
-    /** La lanza se deshace en gotas al chocar o al agotar su alcance. */
-    private void impact(ServerLevel server, Vec3 at, boolean hitBlock) {
-        server.sendParticles(BLOOD, at.x, at.y, at.z, 26, 0.3D, 0.3D, 0.3D, 0.14D);
-        server.sendParticles(BLOOD_FINE, at.x, at.y, at.z, 18, 0.5D, 0.5D, 0.5D, 0.05D);
-        server.sendParticles(ParticleTypes.CRIMSON_SPORE, at.x, at.y, at.z, 10, 0.4D, 0.4D, 0.4D, 0.02D);
+    /** Al chocar o agotar su alcance la lanza revienta en sangre; con carga completa el estallido hiere alrededor. */
+    private void impact(ServerLevel server, Entity owner, Vec3 at, boolean hitBlock) {
+        float c = getCharge();
+        ShadowRiteEntity.spawn(server, at, ShadowRiteEntity.BLOOD_BURST, 18, 1.0F + 1.1F * c, 1.0F, null);
+        server.sendParticles(BLOOD_FINE, at.x, at.y, at.z, 10, 0.4D, 0.4D, 0.4D, 0.05D);
         com.heavenhell.skill.SwordAnim.impactWord(server, at, 0, com.heavenhell.skill.SpellSchool.BLOOD);
+        server.playSound(null, at.x, at.y, at.z, SoundEvents.SLIME_BLOCK_BREAK, SoundSource.PLAYERS, 1.0F, 0.6F);
         if (hitBlock) {
-            server.playSound(null, at.x, at.y, at.z, SoundEvents.SLIME_BLOCK_BREAK, SoundSource.PLAYERS, 1.0F, 0.6F);
             server.playSound(null, at.x, at.y, at.z, SoundEvents.TRIDENT_HIT_GROUND, SoundSource.PLAYERS, 0.8F, 0.8F);
+        }
+        if (c >= 0.9F) {
+            server.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.6F, 1.4F);
+            AABB area = new AABB(at, at).inflate(3.2D);
+            for (LivingEntity e : server.getEntitiesOfClass(LivingEntity.class, area, t -> t.isAlive() && t != owner && !(t instanceof ArmorStand))) {
+                if (this.alreadyHit.contains(e.getId())) {
+                    continue;
+                }
+                e.invulnerableTime = 0;
+                if (e.hurt(this.damageSources().indirectMagic(this, owner), this.damage * 0.4F)) {
+                    Vec3 away = e.position().subtract(at).multiply(1.0D, 0.0D, 1.0D);
+                    if (away.lengthSqr() > 1.0E-4D) {
+                        away = away.normalize();
+                        e.knockback(0.9D, -away.x, -away.z);
+                    }
+                    e.hurtMarked = true;
+                }
+            }
         }
     }
 
@@ -194,44 +265,16 @@ public class BloodLanceEntity extends Entity {
 
     private void clientTick() {
         Level level = this.level();
-        if (!isFlying()) {
-            // La sangre se junta en espiral hacia el centro de la lanza (el radio se achica con la edad).
-            float p = Mth.clamp(this.tickCount / (float) FORM_TICKS, 0.0F, 1.0F);
-            double radius = 1.7D * (1.0D - p) + 0.12D;
-            for (int arm = 0; arm < 5; arm++) {
-                double a = this.tickCount * 0.62D + arm * (Math.PI * 2.0D / 5.0D);
-                double lift = Math.sin(this.tickCount * 0.35D + arm) * 0.35D * (1.0D - p);
-                level.addParticle(BLOOD, this.getX() + Math.cos(a) * radius, this.getY() + lift,
-                        this.getZ() + Math.sin(a) * radius, 0.0D, 0.0D, 0.0D);
+        if (isFlying()) {
+            Vec3 back = this.getDeltaMovement().normalize().scale(-1.2D);
+            if (this.tickCount % 2 == 0) {
+                level.addParticle(BLOOD_FINE, this.getX() + back.x * this.random.nextDouble(), this.getY() + back.y * this.random.nextDouble() - 0.05D,
+                        this.getZ() + back.z * this.random.nextDouble(), 0.0D, -0.02D, 0.0D);
             }
-            // La sangre se arranca del suelo en hilos que suben y convergen hacia la lanza.
-            for (int i = 0; i < 2; i++) {
-                double ang = this.random.nextDouble() * Math.PI * 2.0D;
-                double r = 1.6D + this.random.nextDouble() * 0.8D;
-                double px = this.getX() + Math.cos(ang) * r;
-                double pz = this.getZ() + Math.sin(ang) * r;
-                level.addParticle(BLOOD_FINE, px, this.getY() - 1.3D, pz,
-                        -Math.cos(ang) * 0.14D, 0.16D, -Math.sin(ang) * 0.14D);
-            }
-            if (this.tickCount < 6) {
-                // Al empezar, la sangre brota desde abajo, como arrancada del suelo.
-                level.addParticle(BLOOD_FINE, this.getX() + (this.random.nextDouble() - 0.5D) * 0.8D,
-                        this.getY() - 1.2D, this.getZ() + (this.random.nextDouble() - 0.5D) * 0.8D,
-                        0.0D, 0.12D, 0.0D);
-            }
-            if (this.tickCount == FORM_TICKS - 1) {
-                for (int i = 0; i < 16; i++) {
-                    double a = i * (Math.PI * 2.0D / 16.0D);
-                    level.addParticle(BLOOD, this.getX(), this.getY(), this.getZ(),
-                            Math.cos(a) * 0.12D, 0.02D, Math.sin(a) * 0.12D);
-                }
-            }
-        } else {
-            Vec3 back = this.getDeltaMovement().normalize().scale(-0.9D);
-            level.addParticle(BLOOD, this.getX() + back.x * this.random.nextDouble(), this.getY() + back.y * this.random.nextDouble(),
-                    this.getZ() + back.z * this.random.nextDouble(), 0.0D, -0.01D, 0.0D);
-            level.addParticle(BLOOD_FINE, this.getX() + back.x, this.getY() + back.y + (this.random.nextDouble() - 0.5D) * 0.15D,
-                    this.getZ() + back.z, 0.0D, -0.02D, 0.0D);
+        } else if (this.tickCount % 3 == 0) {
+            // Gotas que se desprenden de la lanza mientras se forma.
+            level.addParticle(BLOOD_FINE, this.getX() + (this.random.nextDouble() - 0.5D) * 0.8D, this.getY() - 0.1D,
+                    this.getZ() + (this.random.nextDouble() - 0.5D) * 0.8D, 0.0D, -0.03D, 0.0D);
         }
     }
 

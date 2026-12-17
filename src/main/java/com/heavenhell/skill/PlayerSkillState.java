@@ -11,6 +11,11 @@ public final class PlayerSkillState {
     long lastSpell;
     /** Santo: escudo de dolor activo hasta. */
     long consecrateUntil;
+    /** Habilidad de carga en curso: ranura (-1 = ninguna), tick en que empezó, id y entidad asociada. */
+    public int chargeSlot = -1;
+    public long chargeStart;
+    public String chargeSkill = "";
+    public int chargeEntity = -1;
     public double mana = -1.0D;
     public final long[] cooldownEnd = new long[SkillManager.SLOTS];
     public long globalCooldownEnd;

@@ -96,12 +96,24 @@ public final class ClientEvents {
             }
         }
 
+        boolean canCast = minecraft.screen == null && ClientPlayerData.isActive()
+                && ClientPlayerData.getSystemClass() != SystemClass.NONE && !ClientAwakeningState.isCinematic();
         for (int i = 0; i < ModKeybinds.SKILL_SLOTS.length; i++) {
+            boolean pressed = false;
             while (ModKeybinds.SKILL_SLOTS[i].consumeClick()) {
-                if (minecraft.screen == null && ClientPlayerData.isActive()
-                        && ClientPlayerData.getSystemClass() != SystemClass.NONE && !ClientAwakeningState.isCinematic()) {
-                    ModNetwork.sendToServer(new C2SCastSkillPacket(i));
+                pressed = true;
+            }
+            if (pressed && canCast) {
+                ModNetwork.sendToServer(new C2SCastSkillPacket(i));
+                com.heavenhell.skill.Skill skill = com.heavenhell.skill.Skills.get(ClientPlayerData.getEquipped(i));
+                if (skill != null && skill.isCharged() && com.heavenhell.client.ClientCharge.slot() < 0) {
+                    com.heavenhell.client.ClientCharge.begin(i);
                 }
+            }
+            // Las habilidades de carga se lanzan al soltar la tecla (o si se abre una ventana).
+            if (com.heavenhell.client.ClientCharge.slot() == i && (!ModKeybinds.SKILL_SLOTS[i].isDown() || !canCast)) {
+                ModNetwork.sendToServer(new C2SCastSkillPacket(i, true));
+                com.heavenhell.client.ClientCharge.end();
             }
         }
     }
