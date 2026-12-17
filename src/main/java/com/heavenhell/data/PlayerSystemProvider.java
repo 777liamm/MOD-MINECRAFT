@@ -11,7 +11,7 @@ import org.jetbrains.annotations.Nullable;
 public class PlayerSystemProvider implements ICapabilitySerializable<CompoundTag> {
 
     private final PlayerSystemData data = new PlayerSystemData();
-    private final LazyOptional<PlayerSystemData> optional = LazyOptional.of(() -> data);
+    private LazyOptional<PlayerSystemData> optional = LazyOptional.of(() -> data);
 
     @NotNull
     @Override
@@ -32,7 +32,14 @@ public class PlayerSystemProvider implements ICapabilitySerializable<CompoundTag
         data.load(nbt);
     }
 
+    /**
+     * Forge invalida las capabilities cuando el jugador muere y se lo quita del mundo, justo antes del evento Clone.
+     * Si el LazyOptional quedara invalidado para siempre, el Clone no podría leer los datos del jugador muerto y el
+     * nuevo jugador explotaría al tickear ("Falta la capability"). Por eso, al invalidar se prepara uno nuevo para
+     * cuando Forge reviva las capabilities.
+     */
     public void invalidate() {
         optional.invalidate();
+        optional = LazyOptional.of(() -> data);
     }
 }
