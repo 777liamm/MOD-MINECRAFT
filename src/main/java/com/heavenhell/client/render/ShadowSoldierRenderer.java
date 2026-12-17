@@ -40,9 +40,10 @@ public class ShadowSoldierRenderer extends HumanoidMobRenderer<ShadowSoldierEnti
     protected void scale(ShadowSoldierEntity entity, PoseStack pose, float partialTick) {
         float s = entity.isKnight() ? 1.25F : 1.0F;
         pose.scale(s, s, s);
-        float rise = Math.max(0.0F, entity.getRiseTicks() - partialTick) / 24.0F;
+        // En scale() el eje Y está invertido: un valor positivo hunde el modelo bajo el suelo mientras se alza.
+        float rise = Math.max(0.0F, entity.getRiseTicks() - partialTick) / (float) ShadowSoldierEntity.RISE;
         if (rise > 0.0F) {
-            pose.translate(0.0D, -rise * 1.9D, 0.0D);
+            pose.translate(0.0D, rise * rise * 2.1D, 0.0D);
         }
     }
 

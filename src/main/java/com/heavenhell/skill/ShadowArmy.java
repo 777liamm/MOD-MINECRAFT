@@ -30,7 +30,8 @@ import java.util.UUID;
 /**
  * El ejército del Monarca de las sombras. Solo se extraen sombras de monstruos del Otro Mundo (los de este mod) y de
  * los jefes: al morir cerca de un Monarca dejan una sombra flotando unos segundos, y la habilidad Extracción puede
- * convertirla en un soldado. Los jefes dan caballeros, con menos probabilidad de éxito.
+ * convertirla en un soldado. Los jefes dan caballeros, con menos probabilidad de éxito. Las sombras duran un rato,
+ * guardan un puesto y obedecen órdenes: el que pelea es el Monarca, no su ejército.
  */
 final class ShadowArmy {
 
@@ -72,7 +73,24 @@ final class ShadowArmy {
     }
 
     static int maxWeight(PlayerSystemData data) {
-        return Math.min(10, 2 + data.getLevel() / 10);
+        return Math.min(6, 2 + data.getLevel() / 15);
+    }
+
+    /** Cuánto dura una sombra: de 45 s a casi 2 min según el nivel. */
+    static int lifeTicks(PlayerSystemData data) {
+        return 20 * (45 + Math.min(data.getLevel(), 70));
+    }
+
+    /** Baja desde `pos` hasta encontrar suelo firme, para que nada quede flotando. */
+    static Vec3 snapGround(ServerLevel level, Vec3 pos) {
+        net.minecraft.core.BlockPos.MutableBlockPos bp = new net.minecraft.core.BlockPos.MutableBlockPos(pos.x, Math.floor(pos.y) + 1, pos.z);
+        for (int i = 0; i < 24; i++) {
+            if (!level.getBlockState(bp.below()).getCollisionShape(level, bp.below()).isEmpty()) {
+                return new Vec3(pos.x, bp.getY(), pos.z);
+            }
+            bp.move(0, -1, 0);
+        }
+        return pos;
     }
 
     static int weight(ServerPlayer owner) {
@@ -171,8 +189,9 @@ final class ShadowArmy {
         SwordAnim.CAST_GROUND.play(player);
         SwordAnim.glyph(player, SpellSchool.SHADOW, 34);
         SpellUtil.sound(player, SoundEvents.WARDEN_EMERGE, 0.6F, 0.6F);
-        Vec3 pos = r.pos;
+        Vec3 pos = snapGround(level, r.pos);
         int ownerLevel = data.getLevel();
+        int life = lifeTicks(data);
         // La mano del Monarca se extiende hacia la sombra: una línea de humo del jugador al lugar.
         for (int i = 0; i < 6; i++) {
             final int step = i;
@@ -190,7 +209,7 @@ final class ShadowArmy {
                 return;
             }
             if (player.getRandom().nextDouble() < chance) {
-                ShadowSoldierEntity.spawn(player, knight, pos, ownerLevel);
+                ShadowSoldierEntity.spawn(player, knight, pos, ownerLevel, life);
                 level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, pos.x, pos.y + 0.5D, pos.z, 30, 0.4D, 0.7D, 0.4D, 0.08D);
                 SpellUtil.soundAt(level, pos, SoundEvents.WITHER_SPAWN, 0.4F, 1.6F);
                 player.displayClientMessage(Component.translatable("message.heavenhell.shadow_extracted"), true);
@@ -203,6 +222,7 @@ final class ShadowArmy {
         return true;
     }
 
+    /** Marca al enemigo que mirás para que las sombras lo ataquen, o, si mirás un lugar, les cambia el puesto a ese punto. */
     static boolean recall(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
         List<ShadowSoldierEntity> army = army(player);
         if (army.isEmpty()) {
@@ -210,19 +230,105 @@ final class ShadowArmy {
             return false;
         }
         ServerLevel level = player.serverLevel();
-        SwordAnim.CAST_GROUND.play(player);
-        SwordAnim.glyph(player, SpellSchool.SHADOW, 22);
-        SpellUtil.sound(player, SoundEvents.ENDERMAN_TELEPORT, 0.7F, 0.5F);
+        LivingEntity target = lookTarget(player, 32.0D);
+        SwordAnim.CAST_HOLD.play(player);
+        SwordAnim.glyph(player, SpellSchool.SHADOW, 16);
+        if (target != null) {
+            for (ShadowSoldierEntity s : army) {
+                s.designate(target);
+            }
+            target.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, 100, 0, false, false));
+            SpellUtil.sound(player, SoundEvents.WITHER_AMBIENT, 0.5F, 1.5F);
+            level.sendParticles(SpellUtil.SHADOW, target.getX(), target.getY() + target.getBbHeight() + 0.4D, target.getZ(), 16, 0.3D, 0.2D, 0.3D, 0.03D);
+            player.displayClientMessage(Component.translatable("message.heavenhell.shadows_attack", army.size()), true);
+            return true;
+        }
+        net.minecraft.world.phys.BlockHitResult hit = level.clip(new net.minecraft.world.level.ClipContext(player.getEyePosition(),
+                player.getEyePosition().add(player.getLookAngle().scale(40.0D)), net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, player));
+        if (hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS) {
+            SkillManager.refuse(player, state, "message.heavenhell.no_room");
+            return false;
+        }
+        Vec3 spot = snapGround(level, hit.getLocation().add(0.0D, 0.5D, 0.0D));
         int i = 0;
         for (ShadowSoldierEntity s : army) {
             double a = i++ * (Math.PI * 2.0D / army.size());
-            Vec3 p = player.position().add(Math.cos(a) * 2.4D, 0.0D, Math.sin(a) * 2.4D);
-            level.sendParticles(SpellUtil.SHADOW, s.getX(), s.getY() + 1.0D, s.getZ(), 14, 0.3D, 0.6D, 0.3D, 0.05D);
-            s.teleportTo(p.x, player.getY(), p.z);
-            s.getNavigation().stop();
-            level.sendParticles(SpellUtil.SHADOW, p.x, player.getY() + 1.0D, p.z, 14, 0.3D, 0.6D, 0.3D, 0.05D);
+            Vec3 post = spot.add(Math.cos(a) * 1.8D, 0.0D, Math.sin(a) * 1.8D);
+            s.setPost(post);
+            s.getNavigation().moveTo(post.x, post.y, post.z, 1.2D);
         }
-        player.displayClientMessage(Component.translatable("message.heavenhell.shadows_recalled", army.size()), true);
+        for (int k = 0; k < 20; k++) {
+            double a = k * (Math.PI * 2.0D / 20.0D);
+            level.sendParticles(SpellUtil.SHADOW, spot.x + Math.cos(a) * 1.8D, spot.y + 0.1D, spot.z + Math.sin(a) * 1.8D, 1, 0.02D, 0.02D, 0.02D, 0.0D);
+        }
+        SpellUtil.soundAt(level, spot, SoundEvents.WITHER_AMBIENT, 0.4F, 1.2F);
+        player.displayClientMessage(Component.translatable("message.heavenhell.shadows_post", army.size()), true);
+        return true;
+    }
+
+    /** Enemigo más cercano a la mira (nunca una de tus sombras). */
+    private static LivingEntity lookTarget(ServerPlayer player, double range) {
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle();
+        LivingEntity best = null;
+        double bestDot = 0.95D;
+        for (LivingEntity e : player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(range),
+                e -> e != player && e.isAlive() && !(e instanceof ShadowSoldierEntity) && !(e instanceof net.minecraft.world.entity.decoration.ArmorStand))) {
+            Vec3 to = e.getBoundingBox().getCenter().subtract(eye);
+            if (to.length() > range || !player.hasLineOfSight(e)) {
+                continue;
+            }
+            double dot = to.normalize().dot(look);
+            if (dot > bestDot) {
+                bestDot = dot;
+                best = e;
+            }
+        }
+        return best;
+    }
+
+    /** Intercambiás de lugar con la sombra que mirás; donde estabas estalla en un pulso que daña y frena a los que rodeabas. */
+    static boolean swap(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle();
+        ShadowSoldierEntity pick = null;
+        double bestDot = 0.9D;
+        for (ShadowSoldierEntity s : army(player)) {
+            Vec3 to = s.getBoundingBox().getCenter().subtract(eye);
+            if (to.length() > 40.0D) {
+                continue;
+            }
+            double dot = to.normalize().dot(look);
+            if (dot > bestDot) {
+                bestDot = dot;
+                pick = s;
+            }
+        }
+        if (pick == null) {
+            SkillManager.refuse(player, state, "message.heavenhell.no_swap_target");
+            return false;
+        }
+        ServerLevel level = player.serverLevel();
+        Vec3 a = player.position();
+        Vec3 b = pick.position();
+        float dmg = (float) (4.0D + data.getAttribute(SystemAttribute.SPIRIT) * 0.08D);
+        for (LivingEntity e : SpellUtil.around(player, a.add(0.0D, 1.0D, 0.0D), 3.4D)) {
+            if (e instanceof ShadowSoldierEntity) {
+                continue;
+            }
+            SpellUtil.hurt(player, e, dmg);
+            e.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 40, 2));
+        }
+        SwordAnim.CAST_LEAP.play(player);
+        level.sendParticles(SpellUtil.SHADOW, a.x, a.y + 1.0D, a.z, 40, 0.5D, 0.8D, 0.5D, 0.08D);
+        level.sendParticles(SpellUtil.SHADOW, b.x, b.y + 1.0D, b.z, 40, 0.5D, 0.8D, 0.5D, 0.08D);
+        SpellUtil.sound(player, SoundEvents.ENDERMAN_TELEPORT, 0.9F, 0.5F);
+        player.teleportTo(level, b.x, b.y, b.z, player.getYRot(), player.getXRot());
+        pick.teleportTo(a.x, a.y, a.z);
+        pick.setPost(a);
+        pick.getNavigation().stop();
+        SpellUtil.soundAt(level, b, SoundEvents.ENDERMAN_TELEPORT, 0.9F, 0.8F);
         return true;
     }
 }

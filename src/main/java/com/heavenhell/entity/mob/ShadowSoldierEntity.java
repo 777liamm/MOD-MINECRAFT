@@ -15,6 +15,8 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -27,25 +29,34 @@ import net.minecraft.world.entity.ai.goal.target.TargetGoal;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 import java.util.EnumSet;
+import java.util.List;
 import java.util.UUID;
 
 /**
- * Soldado de sombra: una sombra extraída de un monstruo del Otro Mundo por un Monarca de las sombras. Sigue a su
- * dueño, ataca lo que él ataca y lo que lo ataca, y nunca lo daña. Hay dos formas: el soldado (rápido) y el
- * caballero (grande y resistente). Su fuerza crece con el nivel del dueño.
+ * Soldado de sombra: una sombra extraída de un monstruo del Otro Mundo por un Monarca de las sombras. Dura un tiempo
+ * limitado y no sigue a su dueño: guarda un puesto, ataca a los hostiles que se acercan a él y obedece órdenes (atacar
+ * a un objetivo marcado o cambiar de puesto). Es débil a propósito: quien pelea es el Monarca.
+ * Hay dos formas: el soldado (rápido) y el caballero (grande y resistente).
  */
 public class ShadowSoldierEntity extends PathfinderMob {
 
     private static final EntityDataAccessor<Boolean> KNIGHT = SynchedEntityData.defineId(ShadowSoldierEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Ticks que tarda en alzarse del suelo; el cliente lo calcula con tickCount, así no depende de datos sincronizados. */
+    public static final int RISE = 24;
     private static final DustParticleOptions SHADOW = new DustParticleOptions(new Vector3f(0.18F, 0.13F, 0.28F), 1.2F);
 
     private UUID ownerId;
     private int ownerMissing;
-    private int riseTicks = 24;
+    private int life = 1200;
+    private Vec3 anchor;
+    private int orderTarget = -1;
+    private int orderUntil;
+    private int scan;
 
     public ShadowSoldierEntity(EntityType<? extends ShadowSoldierEntity> type, Level level) {
         super(type, level);
@@ -55,7 +66,7 @@ public class ShadowSoldierEntity extends PathfinderMob {
 
     public static AttributeSupplier.Builder createAttributes() {
         return PathfinderMob.createMobAttributes()
-                .add(Attributes.MAX_HEALTH, 30.0D)
+                .add(Attributes.MAX_HEALTH, 14.0D)
                 .add(Attributes.ARMOR, 2.0D)
                 .add(Attributes.MOVEMENT_SPEED, 0.34D)
                 .add(Attributes.ATTACK_DAMAGE, 6.0D)
@@ -64,16 +75,18 @@ public class ShadowSoldierEntity extends PathfinderMob {
     }
 
     /** Crea un soldado para `owner` en `pos`, con la fuerza que le da el nivel del dueño. */
-    public static ShadowSoldierEntity spawn(ServerPlayer owner, boolean knight, Vec3 pos, int ownerLevel) {
+    public static ShadowSoldierEntity spawn(ServerPlayer owner, boolean knight, Vec3 pos, int ownerLevel, int lifeTicks) {
         ServerLevel level = owner.serverLevel();
         ShadowSoldierEntity s = new ShadowSoldierEntity(ModEntities.SHADOW_SOLDIER.get(), level);
         s.ownerId = owner.getUUID();
         s.entityData.set(KNIGHT, knight);
-        double hp = (knight ? 80.0D : 30.0D) + ownerLevel * (knight ? 1.4D : 0.7D);
-        double dmg = (knight ? 9.0D : 5.5D) + ownerLevel * (knight ? 0.18D : 0.12D);
+        double hp = (knight ? 34.0D : 14.0D) + ownerLevel * (knight ? 0.6D : 0.3D);
+        double dmg = (knight ? 5.0D : 3.0D) + ownerLevel * (knight ? 0.1D : 0.05D);
+        s.life = lifeTicks;
+        s.anchor = pos;
         s.getAttribute(Attributes.MAX_HEALTH).setBaseValue(hp);
         s.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(dmg);
-        s.getAttribute(Attributes.ARMOR).setBaseValue(knight ? 8.0D : 2.0D);
+        s.getAttribute(Attributes.ARMOR).setBaseValue(knight ? 6.0D : 1.0D);
         s.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(knight ? 0.29D : 0.34D);
         s.setHealth((float) hp);
         s.moveTo(pos.x, pos.y, pos.z, owner.getYRot(), 0.0F);
@@ -84,12 +97,9 @@ public class ShadowSoldierEntity extends PathfinderMob {
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        this.goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.25D, true));
-        this.goalSelector.addGoal(2, new FollowOwnerGoal(this));
-        this.goalSelector.addGoal(3, new WaterAvoidingRandomStrollGoal(this, 0.6D));
+        this.goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.3D, true));
+        this.goalSelector.addGoal(2, new HoldPostGoal(this));
         this.goalSelector.addGoal(4, new RandomLookAroundGoal(this));
-        this.targetSelector.addGoal(1, new OwnerTargetGoal(this, true));
-        this.targetSelector.addGoal(2, new OwnerTargetGoal(this, false));
     }
 
     @Override
@@ -120,6 +130,12 @@ public class ShadowSoldierEntity extends PathfinderMob {
             tag.putUUID("Owner", ownerId);
         }
         tag.putBoolean("Knight", isKnight());
+        tag.putInt("Life", life);
+        if (anchor != null) {
+            tag.putDouble("AX", anchor.x);
+            tag.putDouble("AY", anchor.y);
+            tag.putDouble("AZ", anchor.z);
+        }
     }
 
     @Override
@@ -127,12 +143,35 @@ public class ShadowSoldierEntity extends PathfinderMob {
         super.readAdditionalSaveData(tag);
         this.ownerId = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         this.entityData.set(KNIGHT, tag.getBoolean("Knight"));
-        this.riseTicks = 0;
+        this.life = tag.contains("Life") ? tag.getInt("Life") : 1200;
+        this.anchor = tag.contains("AX") ? new Vec3(tag.getDouble("AX"), tag.getDouble("AY"), tag.getDouble("AZ")) : null;
     }
 
-    /** Cuántos ticks lleva alzándose del suelo (el modelo y las partículas lo usan). */
+    public Vec3 getAnchor() {
+        return anchor != null ? anchor : position();
+    }
+
+    /** Cambia el puesto de la sombra y cancela cualquier orden de ataque. */
+    public void setPost(Vec3 post) {
+        this.anchor = post;
+        this.orderTarget = -1;
+        this.setTarget(null);
+    }
+
+    /** Ordena atacar a un objetivo, sin importar lo lejos que esté del puesto, hasta que muera o pasen unos segundos. */
+    public void designate(LivingEntity target) {
+        this.orderTarget = target.getId();
+        this.orderUntil = this.tickCount + 240;
+        this.setTarget(target);
+    }
+
+    public int getLife() {
+        return life;
+    }
+
+    /** Ticks que le faltan para terminar de alzarse del suelo (0 = ya de pie). Igual en cliente y servidor. */
     public int getRiseTicks() {
-        return riseTicks;
+        return Math.max(0, RISE - this.tickCount);
     }
 
     @Override
@@ -162,7 +201,7 @@ public class ShadowSoldierEntity extends PathfinderMob {
         if (attacker != null && (attacker == getOwner() || isAlliedTo(attacker))) {
             return false;
         }
-        if (riseTicks > 0) {
+        if (getRiseTicks() > 0) {
             return false;
         }
         return super.hurt(source, amount);
@@ -183,11 +222,20 @@ public class ShadowSoldierEntity extends PathfinderMob {
         if (!(this.level() instanceof ServerLevel level)) {
             return;
         }
-        if (riseTicks > 0) {
-            riseTicks--;
+        if (getRiseTicks() > 0) {
             level.sendParticles(SHADOW, getX(), getY() + 0.2D, getZ(), 4, 0.4D, 0.1D, 0.4D, 0.04D);
             getNavigation().stop();
             return;
+        }
+        if (--life <= 0) {
+            level.sendParticles(SHADOW, getX(), getY() + 1.0D, getZ(), 24, 0.4D, 0.8D, 0.4D, 0.05D);
+            level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, getX(), getY() + 0.5D, getZ(), 8, 0.3D, 0.4D, 0.3D, 0.03D);
+            discard();
+            return;
+        }
+        if (--scan <= 0) {
+            scan = 10;
+            chooseTarget();
         }
         if (this.tickCount % 4 == 0) {
             level.sendParticles(SHADOW, getX(), getY() + getBbHeight() * 0.6D, getZ(), 1, 0.25D, getBbHeight() * 0.35D, 0.25D, 0.005D);
@@ -235,29 +283,67 @@ public class ShadowSoldierEntity extends PathfinderMob {
 
     // ------------------------------------------------------------------ comportamiento
 
-    private static final class FollowOwnerGoal extends Goal {
+    /** Elige a quién atacar: primero la orden del dueño; si no hay, el hostil más cercano a su puesto. */
+    private void chooseTarget() {
+        LivingEntity cur = getTarget();
+        if (orderTarget >= 0) {
+            Entity e = this.level().getEntity(orderTarget);
+            if (e instanceof LivingEntity t && t.isAlive() && this.tickCount < orderUntil) {
+                if (cur != t) {
+                    setTarget(t);
+                }
+                return;
+            }
+            orderTarget = -1;
+            setTarget(null);
+            cur = null;
+        }
+        Vec3 a = getAnchor();
+        if (cur != null && (!validTarget(cur) || cur.distanceToSqr(a.x, a.y, a.z) > 18.0D * 18.0D)) {
+            setTarget(null);
+            cur = null;
+        }
+        if (cur == null) {
+            AABB box = new AABB(a, a).inflate(11.0D, 5.0D, 11.0D);
+            List<Mob> list = this.level().getEntitiesOfClass(Mob.class, box, m -> m instanceof Enemy && validTarget(m));
+            Mob best = null;
+            double bd = Double.MAX_VALUE;
+            for (Mob m : list) {
+                double d = m.distanceToSqr(this);
+                if (d < bd) {
+                    bd = d;
+                    best = m;
+                }
+            }
+            if (best != null) {
+                setTarget(best);
+            }
+        }
+    }
+
+    /** Vuelve al puesto cuando no hay nada que atacar. */
+    private static final class HoldPostGoal extends Goal {
         private final ShadowSoldierEntity soldier;
-        private ServerPlayer owner;
         private int recalc;
 
-        FollowOwnerGoal(ShadowSoldierEntity soldier) {
+        HoldPostGoal(ShadowSoldierEntity soldier) {
             this.soldier = soldier;
-            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        private double distSqr() {
+            Vec3 a = soldier.getAnchor();
+            return soldier.distanceToSqr(a.x, a.y, a.z);
         }
 
         @Override
         public boolean canUse() {
-            ServerPlayer o = soldier.getOwner();
-            if (o == null || o.level() != soldier.level() || soldier.riseTicks > 0) {
-                return false;
-            }
-            this.owner = o;
-            return soldier.distanceToSqr(o) > 49.0D;
+            return soldier.getTarget() == null && soldier.getRiseTicks() == 0 && distSqr() > 6.0D;
         }
 
         @Override
         public boolean canContinueToUse() {
-            return owner != null && owner.isAlive() && owner.level() == soldier.level() && soldier.distanceToSqr(owner) > 12.0D;
+            return soldier.getTarget() == null && distSqr() > 1.5D;
         }
 
         @Override
@@ -267,57 +353,19 @@ public class ShadowSoldierEntity extends PathfinderMob {
 
         @Override
         public void tick() {
-            soldier.getLookControl().setLookAt(owner, 10.0F, soldier.getMaxHeadXRot());
-            if (soldier.distanceToSqr(owner) > 900.0D) {
-                Vec3 p = owner.position().add((soldier.getRandom().nextDouble() - 0.5D) * 4.0D, 0.0D, (soldier.getRandom().nextDouble() - 0.5D) * 4.0D);
-                soldier.teleportTo(p.x, owner.getY(), p.z);
+            Vec3 a = soldier.getAnchor();
+            if (distSqr() > 48.0D * 48.0D) {
+                soldier.teleportTo(a.x, a.y, a.z);
                 soldier.getNavigation().stop();
             } else if (--recalc <= 0) {
-                recalc = 10;
-                soldier.getNavigation().moveTo(owner, 1.3D);
+                recalc = 15;
+                soldier.getNavigation().moveTo(a.x, a.y, a.z, 1.1D);
             }
         }
 
         @Override
         public void stop() {
             soldier.getNavigation().stop();
-        }
-    }
-
-    /** Ataca lo que atacó el dueño o lo que lo hirió. */
-    private static final class OwnerTargetGoal extends TargetGoal {
-        private final ShadowSoldierEntity soldier;
-        private final boolean hurtBy;
-        private LivingEntity candidate;
-        private int timestamp;
-
-        OwnerTargetGoal(ShadowSoldierEntity soldier, boolean hurtBy) {
-            super(soldier, false);
-            this.soldier = soldier;
-            this.hurtBy = hurtBy;
-            setFlags(EnumSet.of(Flag.TARGET));
-        }
-
-        @Override
-        public boolean canUse() {
-            ServerPlayer owner = soldier.getOwner();
-            if (owner == null || soldier.riseTicks > 0) {
-                return false;
-            }
-            LivingEntity c = hurtBy ? owner.getLastHurtByMob() : owner.getLastHurtMob();
-            int ts = hurtBy ? owner.getLastHurtByMobTimestamp() : owner.getLastHurtMobTimestamp();
-            if (ts == timestamp || !soldier.validTarget(c)) {
-                return false;
-            }
-            this.candidate = c;
-            this.timestamp = ts;
-            return true;
-        }
-
-        @Override
-        public void start() {
-            soldier.setTarget(candidate);
-            super.start();
         }
     }
 }

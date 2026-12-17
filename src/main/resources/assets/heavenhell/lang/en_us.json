@@ -232,7 +232,7 @@
   "skill.heavenhell.dark_fire": "Dark Fire",
   "skill.heavenhell.dark_fire.desc": "A black fire burns on the ground where you aim for a few seconds, scorching anyone inside.",
   "skill.heavenhell.sovereign": "Shadow Sovereign",
-  "skill.heavenhell.sovereign.desc": "Passive. You regenerate mana 50% faster in darkness.",
+  "skill.heavenhell.sovereign.desc": "Passive. You regenerate mana 50% faster in darkness, and your melee hits deal 4% more damage for every shadow in your service.",
   "skill.heavenhell.shadow_grasp": "Shadow Grasp",
   "skill.heavenhell.shadow_grasp.desc": "Hands of shadow rise from the ground and seize your target: it is held still for a moment and takes damage.",
   "skill.heavenhell.shadow_step": "Shadow Step",
@@ -396,9 +396,9 @@
   "message.heavenhell.herald_dark_defeated": "[SYSTEM] The Herald of Dusk has fallen.",
   "entity.heavenhell.shadow_soldier": "Shadow Soldier",
   "skill.heavenhell.shadow_extract": "Shadow Extraction",
-  "skill.heavenhell.shadow_extract.desc": "When a monster of the Other World or a boss falls near you, it leaves a shadow for a few seconds. Extract it to make it serve you: it can fail, and bosses are harder.",
-  "skill.heavenhell.shadow_recall": "Summon Shadows",
-  "skill.heavenhell.shadow_recall.desc": "All your nearby shadows appear around you.",
+  "skill.heavenhell.shadow_extract.desc": "When a monster of the Other World or a boss falls near you, it leaves a shadow for a few seconds. Extract it to have it serve you for a while: it can fail, bosses are harder, and shadows dissolve over time.",
+  "skill.heavenhell.shadow_recall": "Shadow Command",
+  "skill.heavenhell.shadow_recall.desc": "Your shadows do not follow you: they hold a post. Look at an enemy to order them to attack it, or look at a spot to move their post there.",
   "message.heavenhell.shadow_rises": "[SYSTEM] A shadow rises. Extract it.",
   "message.heavenhell.shadow_extracted": "[SYSTEM] Shadow extracted. It serves you now.",
   "message.heavenhell.shadow_failed": "[SYSTEM] The shadow dissolved.",
@@ -423,5 +423,10 @@
   "skill.heavenhell.meditation.desc": "Stay still for a few seconds to recover part of your mana. Moving or being hit breaks it.",
   "screen.heavenhell.skills.general": "General skill",
   "message.heavenhell.instinct": "[SYSTEM] Instinct: %s presences nearby.",
-  "message.heavenhell.meditation_broken": "[SYSTEM] Your meditation was interrupted."
+  "message.heavenhell.meditation_broken": "[SYSTEM] Your meditation was interrupted.",
+  "skill.heavenhell.shadow_swap": "Shadow Swap",
+  "skill.heavenhell.shadow_swap.desc": "Trade places with the shadow you are looking at. Where you stood, a pulse bursts out, damaging and slowing those around you.",
+  "message.heavenhell.shadows_attack": "[SYSTEM] %s shadows attack your target.",
+  "message.heavenhell.shadows_post": "[SYSTEM] %s shadows take their new post.",
+  "message.heavenhell.no_swap_target": "Look at one of your shadows."
 }

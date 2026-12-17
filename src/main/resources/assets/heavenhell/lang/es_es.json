@@ -232,7 +232,7 @@
   "skill.heavenhell.dark_fire": "Fuego oscuro",
   "skill.heavenhell.dark_fire.desc": "Un fuego negro arde en el suelo donde apuntas durante unos segundos y quema a quien lo pise.",
   "skill.heavenhell.sovereign": "Soberano de las sombras",
-  "skill.heavenhell.sovereign.desc": "Pasiva. En la oscuridad recuperas maná un 50% más rápido.",
+  "skill.heavenhell.sovereign.desc": "Pasiva. En la oscuridad recuperas maná un 50% más rápido, y tus golpes cuerpo a cuerpo hacen un 4% más de daño por cada sombra a tu servicio.",
   "skill.heavenhell.shadow_grasp": "Agarre de sombras",
   "skill.heavenhell.shadow_grasp.desc": "Manos de sombra surgen del suelo y aferran a quien miras: queda inmóvil un instante y recibe daño.",
   "skill.heavenhell.shadow_step": "Paso de sombra",
@@ -396,9 +396,9 @@
   "message.heavenhell.herald_dark_defeated": "[SISTEMA] El Heraldo del Ocaso ha caído.",
   "entity.heavenhell.shadow_soldier": "Soldado de sombra",
   "skill.heavenhell.shadow_extract": "Extracción de sombra",
-  "skill.heavenhell.shadow_extract.desc": "Cuando un monstruo del Otro Mundo o un jefe cae cerca de ti, deja una sombra durante unos segundos. Extráela para que te sirva: puede deshacerse, y los jefes son más difíciles.",
-  "skill.heavenhell.shadow_recall": "Convocar sombras",
-  "skill.heavenhell.shadow_recall.desc": "Todas tus sombras cercanas aparecen a tu alrededor.",
+  "skill.heavenhell.shadow_extract.desc": "Cuando un monstruo del Otro Mundo o un jefe cae cerca de ti, deja una sombra durante unos segundos. Extráela para que te sirva un rato: puede deshacerse, los jefes son más difíciles y las sombras se disuelven con el tiempo.",
+  "skill.heavenhell.shadow_recall": "Mando de sombras",
+  "skill.heavenhell.shadow_recall.desc": "Tus sombras no te siguen: guardan un puesto. Mira a un enemigo para ordenarles que lo ataquen, o mira un lugar para mover su puesto allí.",
   "message.heavenhell.shadow_rises": "[SISTEMA] Una sombra se alza. Extráela.",
   "message.heavenhell.shadow_extracted": "[SISTEMA] Sombra extraída. Ahora te sirve.",
   "message.heavenhell.shadow_failed": "[SISTEMA] La sombra se deshizo.",
@@ -423,5 +423,10 @@
   "skill.heavenhell.meditation.desc": "Te quedas quieto unos segundos y recuperas una parte de tu maná. Si te mueves o te golpean, se corta.",
   "screen.heavenhell.skills.general": "Habilidad general",
   "message.heavenhell.instinct": "[SISTEMA] Instinto: %s presencias cerca.",
-  "message.heavenhell.meditation_broken": "[SISTEMA] Tu meditación se interrumpió."
+  "message.heavenhell.meditation_broken": "[SISTEMA] Tu meditación se interrumpió.",
+  "skill.heavenhell.shadow_swap": "Intercambio de sombra",
+  "skill.heavenhell.shadow_swap.desc": "Cambias de lugar con la sombra que miras. Donde estabas estalla un pulso que daña y frena a los que te rodeaban.",
+  "message.heavenhell.shadows_attack": "[SISTEMA] %s sombras atacan a tu objetivo.",
+  "message.heavenhell.shadows_post": "[SISTEMA] %s sombras toman su nuevo puesto.",
+  "message.heavenhell.no_swap_target": "Mira a una de tus sombras."
 }

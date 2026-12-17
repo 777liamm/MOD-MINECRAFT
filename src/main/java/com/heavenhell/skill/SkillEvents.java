@@ -119,6 +119,11 @@ public final class SkillEvents {
                 float roll = player.getRandom().nextFloat() * 60.0F - 30.0F;
                 AuraSlashEntity.fire(player.level(), player, origin, dir, AuraSlashEntity.DARK, roll, 0.6F, damage, 8.0F, 1.2F);
             }
+        } else if (data.getSystemClass() == SystemClass.SHADOW_MONARCH) {
+            int w = ShadowArmy.weight(player);
+            if (w > 0) {
+                event.setAmount(event.getAmount() * (1.0F + 0.04F * w));
+            }
         } else if (data.getSystemClass() == SystemClass.DIVINE_KNIGHT) {
             int stacks = state.momentumExpire >= now ? state.momentum : 0;
             event.setAmount(event.getAmount() * (1.0F + 0.04F * stacks));
