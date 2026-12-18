@@ -4,7 +4,6 @@ import com.heavenhell.classes.SystemClass;
 import com.heavenhell.data.PlayerSystemData;
 import com.heavenhell.entity.BloodLanceEntity;
 import com.heavenhell.skill.Skill.Kind;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -19,7 +18,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 import java.util.Comparator;
 import java.util.List;
@@ -30,8 +28,6 @@ import java.util.List;
  */
 final class VampireSkills {
 
-    private static final DustParticleOptions BLOOD = new DustParticleOptions(new Vector3f(0.62F, 0.05F, 0.10F), 1.2F);
-    private static final DustParticleOptions BLOOD_FINE = new DustParticleOptions(new Vector3f(0.78F, 0.10F, 0.16F), 0.7F);
 
     private VampireSkills() {
     }
@@ -60,7 +56,7 @@ final class VampireSkills {
             return false;
         }
         player.setHealth(player.getHealth() - cost);
-        player.serverLevel().sendParticles(BLOOD, player.getX(), player.getY() + 1.2D, player.getZ(), 10, 0.25D, 0.35D, 0.25D, 0.05D);
+        BloodFx.send(player.serverLevel(), BloodFx.COST, player.position().add(0.0D, 1.2D, 0.0D), Vec3.ZERO, 0.0F);
         return true;
     }
 
@@ -160,7 +156,6 @@ final class VampireSkills {
             Vec3 chest = victim.position().add(0.0D, victim.getBbHeight() * 0.7D, 0.0D);
             victim.invulnerableTime = 0;
             victim.hurt(player.damageSources().playerAttack(player), 3.0F * power(player));
-            com.heavenhell.entity.ShadowRiteEntity.spawn(level, chest, com.heavenhell.entity.ShadowRiteEntity.BLOOD_BURST, 10, 0.5F, 1.0F, null);
             sound(player, SoundEvents.PLAYER_ATTACK_STRONG, 0.8F, 0.7F);
             sound(player, SoundEvents.HONEY_DRINK, 1.0F, 0.6F);
 
@@ -177,8 +172,7 @@ final class VampireSkills {
             player.heal(1.0F);
 
             // La sangre fluye de la presa hacia el vampiro en tres hilos que laten.
-            com.heavenhell.entity.ShadowRiteEntity.spawn(level, chest, com.heavenhell.entity.ShadowRiteEntity.BITE, 14, 1.0F, 1.0F,
-                    player.position().add(0.0D, 1.3D, 0.0D).subtract(chest));
+            BloodFx.send(level, BloodFx.BITE, chest, player.position().add(0.0D, 1.3D, 0.0D).subtract(chest), 1.0F);
         });
         return true;
     }
@@ -211,8 +205,7 @@ final class VampireSkills {
         SwordAnim.BLOOD_STEP.play(player);
         sound(player, SoundEvents.SLIME_SQUISH, 1.0F, 0.5F);
         // El cuerpo se deshace en sangre: una estela marca el camino y queda un estallido en la salida y en la llegada.
-        com.heavenhell.entity.ShadowRiteEntity.spawn(level, player.position(), com.heavenhell.entity.ShadowRiteEntity.BLOOD_STEP, 16, 1.8F, 1.0F,
-                target.subtract(player.position()));
+        BloodFx.send(level, BloodFx.STEP, player.position(), target.subtract(player.position()), 1.0F);
         // ...y se vuelve a formar en el destino.
         SkillManager.schedule(5, () -> {
             if (!valid(player)) {

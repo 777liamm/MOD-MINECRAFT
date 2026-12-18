@@ -9,13 +9,14 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;
 
 /**
- * Anillo de carga alrededor de la mira mientras se mantiene una habilidad de carga: se llena de rojo oscuro a rojo vivo,
- * una marca señala hasta dónde llega la carga corta, y al completarse late.
+ * Barra de carga bajo la mira mientras se mantiene una habilidad de carga: una pequeña placa del Sistema con un pozo
+ * donde sube la sangre (borde ondulante, brillo arriba, oscura abajo). Una muesca marca hasta dónde llega la carga
+ * corta; al completarse, el marco late.
  */
 public final class ChargeHud {
 
-    private static final int SEGMENTS = 72;
-    private static final int RADIUS = 18;
+    private static final int W = 78;
+    private static final int H = 12;
 
     private ChargeHud() {
     }
@@ -32,31 +33,51 @@ public final class ChargeHud {
         }
         float held = (mc.level.getGameTime() - ClientCharge.start()) + mc.getFrameTime();
         float c = Mth.clamp(held / Math.max(1, skill.getMaxCharge()), 0.0F, 1.0F);
-        int cx = width / 2;
-        int cy = height / 2;
-        int filled = Math.round(SEGMENTS * c);
         boolean full = c >= 1.0F;
-        float pulse = full ? 0.65F + 0.35F * Mth.sin(held * 0.6F) : 1.0F;
-        for (int i = 0; i < SEGMENTS; i++) {
-            double a = -Math.PI / 2.0D + i * (Math.PI * 2.0D / SEGMENTS);
-            int x = cx + (int) Math.round(Math.cos(a) * RADIUS);
-            int y = cy + (int) Math.round(Math.sin(a) * RADIUS);
-            int color;
-            if (i < filled) {
-                float t = i / (float) SEGMENTS;
-                int r = (int) (Mth.lerp(t, 118, 255) * pulse);
-                int gg = (int) (Mth.lerp(t, 14, 74) * pulse);
-                int b = (int) (Mth.lerp(t, 26, 92) * pulse);
-                color = 0xFF000000 | (r << 16) | (gg << 8) | b;
-            } else {
-                color = 0x55181012;
+        float beat = full ? 0.5F + 0.5F * Mth.sin(held * 0.6F) : 0.0F;
+
+        int x = width / 2 - W / 2;
+        int y = height / 2 + 24;
+
+        // placa: sombra, borde carmesí, filo interior violeta apagado, pozo oscuro
+        g.fill(x - 1, y - 1, x + W + 1, y + H + 1, 0x66000000);
+        int edge = full ? lerpColor(0xFF7A1624, 0xFFD23A4C, beat) : 0xFF7A1624;
+        g.fill(x, y, x + W, y + H, edge);
+        g.fill(x + 1, y + 1, x + W - 1, y + H - 1, 0xFF1A0C16);
+        g.fill(x + 2, y + 2, x + W - 2, y + H - 2, 0xFF3C2358);
+        int ix = x + 3;
+        int iy = y + 3;
+        int iw = W - 6;
+        int ih = H - 6;
+        g.fill(ix, iy, ix + iw, iy + ih, 0xFF0E0508);
+
+        // sangre: sube de izquierda a derecha con el borde ondulando
+        int fillW = Math.round(iw * c);
+        for (int row = 0; row < ih; row++) {
+            int end = fillW;
+            if (c > 0.0F && c < 1.0F) {
+                end += Math.round(Mth.sin(held * 0.45F + row * 1.3F) * 1.4F);
             }
-            g.fill(x, y, x + 2, y + 2, color);
+            end = Mth.clamp(end, 0, iw);
+            if (end <= 0) {
+                continue;
+            }
+            int color = row == 0 ? 0xFFE05A64 : row < ih - 1 ? 0xFFAA1E2E : 0xFF5C0A16;
+            if (full) {
+                color = lerpColor(color, 0xFFFF8A92, beat * 0.35F);
+            }
+            g.fill(ix, iy + row, ix + end, iy + row + 1, color);
         }
-        // Marca del límite de la carga corta (cuarto de vuelta).
-        double qa = -Math.PI / 2.0D + 0.25D * Math.PI * 2.0D;
-        int qx = cx + (int) Math.round(Math.cos(qa) * (RADIUS + 4));
-        int qy = cy + (int) Math.round(Math.sin(qa) * (RADIUS + 4));
-        g.fill(qx, qy, qx + 3, qy + 1, 0xAAFFFFFF);
+
+        // muesca de la carga corta (un cuarto)
+        int nx = ix + iw / 4;
+        g.fill(nx, y + 1, nx + 1, y + H - 1, 0x99D8B4B8);
+    }
+
+    private static int lerpColor(int a, int b, float t) {
+        int r = (int) Mth.lerp(t, (a >> 16) & 0xFF, (b >> 16) & 0xFF);
+        int gg = (int) Mth.lerp(t, (a >> 8) & 0xFF, (b >> 8) & 0xFF);
+        int bl = (int) Mth.lerp(t, a & 0xFF, b & 0xFF);
+        return 0xFF000000 | (r << 16) | (gg << 8) | bl;
     }
 }

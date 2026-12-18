@@ -203,10 +203,6 @@ public class AuraSlashEntity extends Entity {
                 server.sendParticles(ParticleTypes.CRIT, target.getX(), cy, target.getZ(), 14, 0.3D, 0.4D, 0.3D, 0.4D);
                 server.sendParticles(ParticleTypes.EXPLOSION, target.getX(), cy, target.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
                 server.playSound(null, target.getX(), cy, target.getZ(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1.0F, light ? 1.3F : 0.7F);
-                if (this.alreadyHit.size() <= 2) {
-                    com.heavenhell.skill.SwordAnim.impactWord(server, new Vec3(target.getX(), cy + 0.4D, target.getZ()), 3,
-                            light ? com.heavenhell.skill.SpellSchool.HOLY : com.heavenhell.skill.SpellSchool.SHADOW);
-                }
             }
         }
     }
