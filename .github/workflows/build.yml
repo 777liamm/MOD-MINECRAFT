@@ -24,7 +24,10 @@ jobs:
       - name: API de Player Animator (diagnostico)
         run: |
           chmod +x gradlew
-          ./gradlew paApi --no-daemon -q | grep PA_ | head -150 || true
+          jar=$(./gradlew paApi --no-daemon -q | grep PA_JAR= | cut -d= -f2)
+          for c in 'api.layered.ModifierLayer' 'api.layered.KeyframeAnimationPlayer' 'minecraftApi.PlayerAnimationFactory' 'minecraftApi.PlayerAnimationAccess' 'minecraftApi.PlayerAnimationAccess$PlayerAssociatedAnimationData' 'minecraftApi.PlayerAnimationRegistry' 'core.data.KeyframeAnimation$AnimationBuilder' 'core.data.KeyframeAnimation$StateCollection' 'core.data.KeyframeAnimation$StateCollection$State' 'api.layered.modifier.AbstractFadeModifier' 'core.util.Ease' 'api.layered.IAnimation'; do
+            echo "PA_SIG ==== $c"; javap -cp "$jar" -public "dev.kosmx.playerAnim.$c" 2>&1 | sed 's/^/PA_SIG /'
+          done || true
 
       - name: Compilar
         run: |
