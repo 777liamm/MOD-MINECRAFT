@@ -263,7 +263,7 @@ public final class SkillManager {
         PlayerSystemData data = ModCapabilities.get(player);
         long now = player.level().getGameTime();
         int held = cancel ? -1 : (int) (now - state.chargeStart);
-        float charge = cancel ? 0.0F : Math.max(0.0F, Math.min(1.0F, held / (float) Math.max(1, skill.getMaxCharge())));
+        float charge = cancel ? 0.0F : Math.max(0.0F, Math.min(Math.min(1.0F, skill.getChargeCap(player)), held / (float) Math.max(1, skill.getMaxCharge())));
         int cooldown = skill.getChargeRelease().release(player, data, state, held, charge);
         state.chargeEntity = -1;
         if (cooldown < 0 || cancel) {

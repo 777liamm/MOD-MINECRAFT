@@ -137,7 +137,8 @@ public class BloodLanceEntity extends Entity {
             }
             alignToOwner(living);
             if (!locked) {
-                float c = Mth.clamp(this.tickCount / (float) MAX_CHARGE, 0.0F, 1.0F);
+                float cap = owner instanceof net.minecraft.world.entity.player.Player pl ? com.heavenhell.skill.VampireSkills.lanceCap(pl) : 1.0F;
+                float c = Mth.clamp(this.tickCount / (float) MAX_CHARGE, 0.0F, Math.min(1.0F, cap));
                 this.entityData.set(DATA_CHARGE, c);
                 // La sangre burbujea cada vez más rápido y más agudo a medida que se carga.
                 if (this.tickCount % 6 == 2) {

@@ -35,7 +35,14 @@ public final class SkillEvents {
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer player) {
-            SkillManager.playerTick(player);
+            if (player.isRemoved()) {
+                return;
+            }
+            try {
+                SkillManager.playerTick(player);
+            } catch (IllegalStateException e) {
+                com.heavenhell.HeavenHellMod.LOGGER.error("Error en el tick de habilidades de {}", com.heavenhell.data.ModCapabilities.describe(player), e);
+            }
         }
     }
 

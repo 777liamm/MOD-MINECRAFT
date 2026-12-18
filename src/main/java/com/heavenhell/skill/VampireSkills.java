@@ -26,7 +26,7 @@ import java.util.List;
  * Vampiro: magia de sangre. Cada hechizo cuesta vida además de maná, el poder sube (poco) con la vida máxima,
  * y el mordisco absorbe sobre todo maná. Debilidad: a pleno sol no recupera maná.
  */
-final class VampireSkills {
+public final class VampireSkills {
 
 
     private VampireSkills() {
@@ -35,7 +35,7 @@ final class VampireSkills {
     static void register() {
         Skills.add(new Skill("noble_blood", SystemClass.VAMPIRE, Kind.PASSIVE, 1, 0, 0, null));
         Skills.add(Skill.charged("blood_lance", SystemClass.VAMPIRE, 1, 30, BloodLanceEntity.MAX_CHARGE,
-                VampireSkills::lanceStart, VampireSkills::lanceRelease));
+                VampireSkills::lanceStart, VampireSkills::lanceRelease).withChargeCap(p -> lanceCap(p)));
         Skills.add(new Skill("vampiric_bite", SystemClass.VAMPIRE, Kind.ACTIVE, 1, 0, 160, VampireSkills::bite));
         Skills.add(new Skill("blood_step", SystemClass.VAMPIRE, Kind.ACTIVE, 5, 15, 120, VampireSkills::bloodStep));
     }
@@ -81,8 +81,22 @@ final class VampireSkills {
     // ------------------------------------------------------------------ Lanza de sangre
 
     /** Empieza a cargar: la sangre se junta delante del vampiro mientras mantiene la tecla. */
+    /** Corazones de sangre que cuesta la lanza según la carga (el mismo cálculo que al soltarla). */
+    public static float lanceCostHearts(float charge) {
+        return Mth.lerp(charge, 0.6F, 2.6F);
+    }
+
+    /**
+     * Hasta dónde puede cargar la lanza con la sangre que le queda: siempre se reserva un corazón. Con muy poca sangre
+     * el tope es 0 y ni siquiera puede empezar a cargar.
+     */
+    public static float lanceCap(net.minecraft.world.entity.player.Player player) {
+        float hearts = (player.getHealth() - 2.0F) / 2.0F;
+        return Mth.clamp((hearts - 0.6F) / 2.0F, 0.0F, 1.0F);
+    }
+
     private static boolean lanceStart(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
-        if (player.getHealth() <= 7.0F) {
+        if (lanceCap(player) < 0.06F) {
             SkillManager.refuse(player, state, "message.heavenhell.too_weak");
             return false;
         }
@@ -108,7 +122,7 @@ final class VampireSkills {
             lance.discard();
             return -1;
         }
-        if (!payBlood(player, state, Mth.lerp(charge, 0.6F, 2.6F))) {
+        if (!payBlood(player, state, lanceCostHearts(charge))) {
             lance.discard();
             return -1;
         }

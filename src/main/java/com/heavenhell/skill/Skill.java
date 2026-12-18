@@ -44,6 +44,7 @@ public final class Skill {
     private int maxCharge;
     private ChargeStart chargeStart;
     private ChargeRelease chargeRelease;
+    private java.util.function.ToDoubleFunction<net.minecraft.world.entity.player.Player> chargeCap = player -> 1.0D;
 
     /** Habilidad que se carga manteniendo la tecla y se lanza al soltarla. */
     static Skill charged(String id, SystemClass systemClass, int unlockLevel, int manaCost, int maxCharge,
@@ -53,6 +54,17 @@ public final class Skill {
         s.chargeStart = start;
         s.chargeRelease = release;
         return s;
+    }
+
+    /** Limita hasta dónde puede llegar la carga según el estado del jugador (p. ej. la sangre que le queda). */
+    Skill withChargeCap(java.util.function.ToDoubleFunction<net.minecraft.world.entity.player.Player> cap) {
+        this.chargeCap = cap;
+        return this;
+    }
+
+    /** Fracción máxima de carga (0 a 1) que el jugador puede pagar ahora mismo. */
+    public float getChargeCap(net.minecraft.world.entity.player.Player player) {
+        return (float) Math.max(0.0D, Math.min(1.0D, chargeCap.applyAsDouble(player)));
     }
 
     public boolean isCharged() {

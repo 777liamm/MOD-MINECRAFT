@@ -17,9 +17,16 @@ public final class MissionEvents {
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer player) {
-            MissionManager.tick(player);
-            if (player.tickCount % 40 == 0) {
-                com.heavenhell.title.TitleManager.check(player);
+            if (player.isRemoved()) {
+                return;
+            }
+            try {
+                MissionManager.tick(player);
+                if (player.tickCount % 40 == 0) {
+                    com.heavenhell.title.TitleManager.check(player);
+                }
+            } catch (IllegalStateException e) {
+                com.heavenhell.HeavenHellMod.LOGGER.error("Error en el tick de misiones de {}", com.heavenhell.data.ModCapabilities.describe(player), e);
             }
         }
     }

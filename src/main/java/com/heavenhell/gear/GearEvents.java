@@ -24,10 +24,17 @@ public final class GearEvents {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player) || player.tickCount % 10 != 0) {
             return;
         }
-        int signature = GearBonuses.signature(player);
-        Integer last = LAST.put(player.getUUID(), signature);
-        if (last == null || last != signature) {
-            Progression.applyAttributes(player);
+        if (player.isRemoved()) {
+            return;
+        }
+        try {
+            int signature = GearBonuses.signature(player);
+            Integer last = LAST.put(player.getUUID(), signature);
+            if (last == null || last != signature) {
+                Progression.applyAttributes(player);
+            }
+        } catch (IllegalStateException e) {
+            com.heavenhell.HeavenHellMod.LOGGER.error("Error en el tick de equipo de {}", com.heavenhell.data.ModCapabilities.describe(player), e);
         }
     }
 
