@@ -24,7 +24,7 @@ import java.util.Optional;
 
 public final class ModNetwork {
 
-    private static final String PROTOCOL_VERSION = "7";
+    private static final String PROTOCOL_VERSION = "8";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(HeavenHellMod.MODID, "main"),
@@ -103,6 +103,12 @@ public final class ModNetwork {
                 com.heavenhell.network.packet.S2CBloodFxPacket::encode,
                 com.heavenhell.network.packet.S2CBloodFxPacket::decode,
                 com.heavenhell.network.packet.S2CBloodFxPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
+        CHANNEL.registerMessage(nextId++, com.heavenhell.network.packet.S2CMagicFxPacket.class,
+                com.heavenhell.network.packet.S2CMagicFxPacket::encode,
+                com.heavenhell.network.packet.S2CMagicFxPacket::decode,
+                com.heavenhell.network.packet.S2CMagicFxPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
 
         CHANNEL.registerMessage(nextId++, com.heavenhell.network.packet.C2SForgeAscendPacket.class,
