@@ -21,6 +21,11 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v3
 
+      - name: API de Player Animator (diagnostico)
+        run: |
+          chmod +x gradlew
+          ./gradlew paApi --no-daemon -q | grep PA_ | head -150 || true
+
       - name: Compilar
         run: |
           chmod +x gradlew

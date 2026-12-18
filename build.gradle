@@ -52,6 +52,10 @@ repositories {
         name = 'Illusive Soulworks (Curios)'
         url = 'https://maven.theillusivec4.top/'
     }
+    maven {
+        name = 'KosmX (Player Animator)'
+        url = 'https://maven.kosmx.dev/'
+    }
 }
 
 dependencies {
@@ -60,6 +64,9 @@ dependencies {
     // Curios API: espacios de equipo extra (manto, anillos, amuletos). Dependencia obligatoria en juego.
     compileOnly fg.deobf("top.theillusivec4.curios:curios-forge:5.14.1+1.20.1:api")
     runtimeOnly fg.deobf("top.theillusivec4.curios:curios-forge:5.14.1+1.20.1")
+
+    // Player Animator: animaciones de brazos, torso y cabeza del jugador (poses de conjuro).
+    implementation fg.deobf("dev.kosmx.player-anim:player-animation-lib-forge:1.0.2-rc1+1.20")
 }
 
 tasks.named('jar', Jar).configure {
@@ -79,4 +86,16 @@ tasks.named('jar', Jar).configure {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+}
+
+// Diagnostico: lista la API real de Player Animator en el log de CI.
+tasks.register('paApi') {
+    doLast {
+        def jar = configurations.compileClasspath.files.find { it.name.contains('player-animation-lib') }
+        println "PA_JAR=" + jar
+        if (jar != null) {
+            def zip = new java.util.zip.ZipFile(jar)
+            zip.entries().each { e -> if (e.name.endsWith('.class') && e.name.startsWith('dev/kosmx/playerAnim/')) println "PA_CLASS " + e.name }
+        }
+    }
 }

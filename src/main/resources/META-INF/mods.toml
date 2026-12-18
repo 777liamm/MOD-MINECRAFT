@@ -32,3 +32,10 @@ la Luz o la Oscuridad.
     versionRange="[5.14.1,)"
     ordering="NONE"
     side="BOTH"
+
+[[dependencies.heavenhell]]
+    modId="playeranimator"
+    mandatory=true
+    versionRange="[1.0.2,)"
+    ordering="NONE"
+    side="BOTH"
