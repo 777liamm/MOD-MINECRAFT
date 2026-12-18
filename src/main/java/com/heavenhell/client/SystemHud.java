@@ -1,5 +1,6 @@
 package com.heavenhell.client;
 
+import com.heavenhell.client.gui.ChargeHud;
 import com.heavenhell.client.gui.SystemTheme;
 import com.heavenhell.client.gui.UiUtil;
 import net.minecraft.Util;
