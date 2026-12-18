@@ -86,6 +86,7 @@ public final class SwordAnimClient {
     // ------------------------------------------------------------------ control
 
     public static void start(int entityId, SwordAnim anim) {
+        CastPose.play(entityId, anim);
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
         if (level == null || anim == null) {
@@ -100,6 +101,7 @@ public final class SwordAnimClient {
     }
 
     public static void reset() {
+        CastPose.clear();
         ACTIVE.clear();
         BODY_PUSHED.clear();
         handPushed = false;
