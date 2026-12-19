@@ -87,7 +87,7 @@ public final class MagicFxClient {
         for (int i = 0; i < 2 + (int) (4 * p); i++) {
             add(level, flame(school), x + gauss(r, 0.3D), y, z + gauss(r, 0.3D), gauss(r, 0.02D), 0.05D + r.nextDouble() * 0.05D, gauss(r, 0.02D));
         }
-        add(level, ring(school), x, y, z, 1.6D + 2.2D * p, 14);
+        addRing(level, school, x, y, z, 1.6D + 2.2D * p, 14);
         MagicShake.add(x, y, z, 0.18F + 0.45F * p);
     }
 
@@ -110,7 +110,7 @@ public final class MagicFxClient {
             add(level, mist(school), x + Math.cos(a) * rad, y + 0.15D, z + Math.sin(a) * rad, gauss(r, 0.01D), 0.03D, gauss(r, 0.01D));
         }
         if (r.nextFloat() < 0.35F) {
-            add(level, ring(school), x, y, z, radius * 1.05D, 10);
+            addRing(level, school, x, y, z, radius * 1.05D, 10);
         }
     }
 
@@ -126,7 +126,7 @@ public final class MagicFxClient {
             double py = y + f * height;
             add(level, mote(school), x + ox, py, z + oz, -ox, 0.25D, -oz);
         }
-        add(level, ring(school), x, y, z, 1.4D, 16);
+        addRing(level, school, x, y, z, 1.4D, 16);
         for (int i = 0; i < 3; i++) {
             add(level, drift(school), x + gauss(r, 0.4D), y + 0.2D, z + gauss(r, 0.4D), 0.0D, 0.05D + r.nextDouble() * 0.04D, 0.0D);
         }
@@ -179,13 +179,13 @@ public final class MagicFxClient {
                 add(level, ModParticles.HOLY_FEATHER.get(), x + gauss(r, radius * 0.5D), y + 2.2D + r.nextDouble(), z + gauss(r, radius * 0.5D), 0.0D, -0.01D, 0.0D);
             }
         }
-        add(level, ring(school), x, y, z, radius * 1.2D, 14);
+        addRing(level, school, x, y, z, radius * 1.2D, 14);
     }
 
     /** Onda al ras del suelo: corona que se abre y llamas, humo o esquirlas que salen disparadas hacia afuera. */
     private static void wave(ClientLevel level, RandomSource r, int school, double x, double y, double z, double radius, float p) {
-        add(level, ring(school), x, y, z, radius, 14);
-        add(level, ring(school), x, y, z, radius * 0.6D, 10);
+        addRing(level, school, x, y, z, radius, 14);
+        addRing(level, school, x, y, z, radius * 0.6D, 10);
         int n = 18 + (int) (14 * p);
         for (int i = 0; i < n; i++) {
             double a = i * Math.PI * 2.0D / n + r.nextDouble() * 0.2D;
@@ -240,6 +240,11 @@ public final class MagicFxClient {
     /** La partícula a la deriva propia de cada escuela: brasa, jirón o destello. */
     private static ParticleOptions drift(int s) {
         return s == MagicFx.SOUL ? ModParticles.SOUL_WISP.get() : s == MagicFx.HOLY ? ModParticles.HOLY_SPARK.get() : ModParticles.UMBRA_EMBER.get();
+    }
+
+    /** Corona de suelo: la velocidad X lleva el tamaño y la Y la duración (así lo lee BloodFlatParticle). */
+    private static void addRing(ClientLevel level, int school, double x, double y, double z, double size, int life) {
+        level.addParticle(ring(school), true, x, y, z, size, life, 0.0D);
     }
 
     private static void add(ClientLevel level, ParticleOptions type, double x, double y, double z, double vx, double vy, double vz) {
