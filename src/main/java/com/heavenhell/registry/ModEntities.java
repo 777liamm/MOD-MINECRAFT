@@ -4,6 +4,7 @@ import com.heavenhell.HeavenHellMod;
 import com.heavenhell.entity.AuraSlashEntity;
 import com.heavenhell.entity.BloodLanceEntity;
 import com.heavenhell.entity.SpellBoltEntity;
+import com.heavenhell.entity.SpellFormEntity;
 import com.heavenhell.entity.mob.AbaddonEntity;
 import com.heavenhell.entity.mob.AbyssLocustEntity;
 import com.heavenhell.entity.mob.RiftLarvaEntity;
@@ -49,6 +50,16 @@ public final class ModEntities {
                     .fireImmune()
                     .noSave()
                     .build("spell_bolt"));
+
+    /** Formas de magia con cuerpo propio: columnas de llama, sellos del suelo, aros y cadenas. */
+    public static final RegistryObject<EntityType<SpellFormEntity>> SPELL_FORM = ENTITIES.register("spell_form",
+            () -> EntityType.Builder.<SpellFormEntity>of(SpellFormEntity::new, MobCategory.MISC)
+                    .sized(0.2F, 0.2F)
+                    .clientTrackingRange(12)
+                    .updateInterval(2)
+                    .fireImmune()
+                    .noSave()
+                    .build("spell_form"));
 
     /** Criaturas de la grieta: mobs normales, hostiles a todos. */
     public static final RegistryObject<EntityType<RiftLarvaEntity>> RIFT_LARVA = ENTITIES.register("rift_larva",

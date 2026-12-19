@@ -52,6 +52,7 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.SHADOW_RITE.get(), com.heavenhell.client.render.ShadowRiteRenderer::new);
         event.registerEntityRenderer(ModEntities.BLOOD_LANCE.get(), com.heavenhell.client.render.BloodLanceRenderer::new);
         event.registerEntityRenderer(ModEntities.SPELL_BOLT.get(), com.heavenhell.client.render.SpellBoltRenderer::new);
+        event.registerEntityRenderer(ModEntities.SPELL_FORM.get(), com.heavenhell.client.render.SpellFormRenderer::new);
         event.registerEntityRenderer(ModEntities.RIFT_LARVA.get(), ctx -> new RiftMobRenderer<RiftLarvaEntity, RiftLarvaModel>(
                 ctx, new RiftLarvaModel(ctx.bakeLayer(ModModelLayers.RIFT_LARVA)), 0.3F, tex("rift_larva"), tex("rift_larva_glow")));
         event.registerEntityRenderer(ModEntities.RIFT_WATCHER.get(), ctx -> new RiftMobRenderer<RiftWatcherEntity, RiftWatcherModel>(
