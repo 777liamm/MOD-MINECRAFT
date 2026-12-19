@@ -225,9 +225,14 @@ final class DarkSkills {
         data.setSouls(grade, data.getSouls(grade) + 1);
         ServerLevel level = player.serverLevel();
         Vec3 p = victim.position().add(0.0D, victim.getBbHeight() * 0.6D, 0.0D);
-        for (int i = 0; i < 8; i++) {
-            level.sendParticles(ParticleTypes.SOUL, p.x, p.y + i * 0.15D, p.z, 1, 0.1D, 0.1D, 0.1D, 0.02D);
-        }
+        Vec3 toPlayer = player.position().add(0.0D, 1.1D, 0.0D).subtract(p);
+        // El alma sale del cuerpo y viaja hasta el Devoraalmas; las más fuertes llevan más luz.
+        MagicFx.send(level, MagicFx.SOUL, MagicFx.GATHER, p, toPlayer, 0.35F + 0.30F * grade);
+        SkillManager.schedule(10, () -> {
+            if (SpellUtil.valid(player)) {
+                MagicFx.send(player.serverLevel(), MagicFx.SOUL, MagicFx.ASCEND, player.position(), new Vec3(0.9D, 0.0D, 0.0D), 0.3F + 0.25F * grade);
+            }
+        });
         SpellUtil.soundAt(level, p, SoundEvents.SOUL_ESCAPE, 0.7F, 0.8F + grade * 0.3F);
         player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.heavenhell.soul_taken",
                 net.minecraft.network.chat.Component.translatable("soul.heavenhell.grade." + grade)), true);
@@ -261,13 +266,16 @@ final class DarkSkills {
             }
             ServerLevel level = player.serverLevel();
             Vec3 chest = target.position().add(0.0D, target.getBbHeight() * 0.6D, 0.0D);
-            Vec3 hand = player.getEyePosition().add(player.getLookAngle().scale(0.5D));
-            for (int i = 0; i <= 20; i++) {
-                Vec3 p = hand.lerp(chest, i / 20.0D);
-                level.sendParticles(ParticleTypes.SOUL, p.x, p.y, p.z, 1, 0.05D, 0.05D, 0.05D, 0.01D);
-            }
+            Vec3 hand = player.getEyePosition().add(player.getLookAngle().scale(0.6D)).add(0.0D, -0.3D, 0.0D);
+            // Una garra de alma sale de la mano, se cierra sobre el pecho de la presa y arranca un jirón que vuelve.
+            MagicFx.send(level, MagicFx.SOUL, MagicFx.BEAM, hand, chest.subtract(hand), 0.8F);
             SpellUtil.hurt(player, target, damage);
-            level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, chest.x, chest.y, chest.z, 14, 0.3D, 0.4D, 0.3D, 0.06D);
+            MagicFx.send(level, MagicFx.SOUL, MagicFx.BURST, chest, 0.35F);
+            SkillManager.schedule(4, () -> {
+                if (SpellUtil.valid(player)) {
+                    MagicFx.send(level, MagicFx.SOUL, MagicFx.GATHER, chest, player.position().add(0.0D, 1.1D, 0.0D).subtract(chest), 0.5F);
+                }
+            });
             SpellUtil.soundAt(level, chest, SoundEvents.WITHER_HURT, 0.5F, 1.4F);
         });
         return true;
@@ -288,17 +296,16 @@ final class DarkSkills {
         SpellUtil.sound(player, SoundEvents.SOUL_ESCAPE, 1.0F, 0.5F);
         final float healFinal = heal;
         final double manaFinal = mana;
-        for (int i = 0; i < 10; i++) {
+        for (int i = 0; i < 5; i++) {
             final int step = i;
-            SkillManager.schedule(i * 2, () -> {
+            SkillManager.schedule(i * 4, () -> {
                 if (!SpellUtil.valid(player)) {
                     return;
                 }
                 ServerLevel level = player.serverLevel();
-                double a = step * 1.1D;
-                double r = 2.2D - step * 0.2D;
-                level.sendParticles(ParticleTypes.SOUL, player.getX() + Math.cos(a) * r, player.getY() + 0.3D + step * 0.15D,
-                        player.getZ() + Math.sin(a) * r, 2, 0.0D, 0.0D, 0.0D, 0.0D);
+                // Las almas guardadas se levantan alrededor y se hunden en el pecho, cada vez más rápido.
+                MagicFx.send(level, MagicFx.SOUL, MagicFx.GATHER, player.position().add(0.0D, 1.1D, 0.0D), Vec3.ZERO, 0.6F + 0.08F * step);
+                MagicFx.send(level, MagicFx.SOUL, MagicFx.ASCEND, player.position(), new Vec3(1.6D - step * 0.2D, 0.0D, 0.0D), 0.5F + 0.1F * step);
             });
         }
         SkillManager.schedule(20, () -> {
@@ -308,7 +315,7 @@ final class DarkSkills {
             player.heal(healFinal);
             PlayerSkillState s = SkillManager.state(player);
             s.mana = Math.min(SkillManager.maxMana(com.heavenhell.data.ModCapabilities.get(player)), s.mana + manaFinal);
-            player.serverLevel().sendParticles(ParticleTypes.SOUL_FIRE_FLAME, player.getX(), player.getY() + 1.0D, player.getZ(), 16, 0.3D, 0.6D, 0.3D, 0.05D);
+            MagicFx.send(player.serverLevel(), MagicFx.SOUL, MagicFx.BURST, player.position().add(0.0D, 0.2D, 0.0D), 0.35F);
             SpellUtil.sound(player, SoundEvents.GENERIC_EAT, 0.8F, 0.5F);
         });
         return true;
@@ -333,16 +340,21 @@ final class DarkSkills {
         SwordAnim.CAST_GROUND.play(player);
         SwordAnim.glyph(player, SpellSchool.SHADOW, 24);
         SpellUtil.sound(player, SoundEvents.SOUL_ESCAPE, 1.0F, 0.4F);
+        // Las almas se juntan en el pecho (preparación) y se sueltan todas de golpe en una onda.
+        MagicFx.send(player.serverLevel(), MagicFx.SOUL, MagicFx.GATHER, player.position().add(0.0D, 1.1D, 0.0D), Vec3.ZERO, 1.0F);
+        SkillManager.schedule(6, () -> {
+            if (SpellUtil.valid(player)) {
+                MagicFx.send(player.serverLevel(), MagicFx.SOUL, MagicFx.GATHER, player.position().add(0.0D, 1.1D, 0.0D), Vec3.ZERO, 1.0F);
+            }
+        });
         SkillManager.schedule(12, () -> {
             if (!SpellUtil.valid(player)) {
                 return;
             }
             ServerLevel level = player.serverLevel();
             Vec3 c = player.position().add(0.0D, 0.9D, 0.0D);
-            for (int ring = 1; ring <= 4; ring++) {
-                SpellUtil.ring(level, c, ring * 1.1D, 10 + ring * 6, ParticleTypes.SOUL_FIRE_FLAME);
-            }
-            level.sendParticles(ParticleTypes.SOUL, c.x, c.y, c.z, 30, 1.2D, 0.6D, 1.2D, 0.1D);
+            MagicFx.send(level, MagicFx.SOUL, MagicFx.WAVE, player.position(), new Vec3(4.8D, 0.0D, 0.0D), Math.min(1.0F, 0.4F + total * 0.08F));
+            MagicFx.send(level, MagicFx.SOUL, MagicFx.BURST, c, 0.8F);
             SpellUtil.soundAt(level, c, SoundEvents.WITHER_BREAK_BLOCK, 0.8F, 0.8F);
             List<LivingEntity> hit = SpellUtil.around(player, c, 4.5D);
             for (LivingEntity e : hit) {

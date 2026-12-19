@@ -213,6 +213,9 @@ public final class MagicFxClient {
         if (r.nextFloat() < 0.3F + 0.3F * p) {
             add(level, flame(school), x + back.x * 0.3D, y + back.y * 0.3D, z + back.z * 0.3D, gauss(r, 0.01D), 0.01D, gauss(r, 0.01D));
         }
+        if (school == MagicFx.HOLY && r.nextFloat() < 0.22F) {
+            add(level, ModParticles.HOLY_FEATHER.get(), x + back.x * 0.5D, y + back.y * 0.5D, z + back.z * 0.5D, gauss(r, 0.01D), 0.0D, gauss(r, 0.01D));
+        }
     }
 
     // ------------------------------------------------------------------ vocabulario por escuela

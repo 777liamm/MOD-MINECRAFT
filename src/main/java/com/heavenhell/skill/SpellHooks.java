@@ -60,7 +60,9 @@ public final class SpellHooks {
                     SpellUtil.hurt(owner, target, damage);
                     LightSkills.seal(owner, target, now);
                 }
-                level.sendParticles(SpellUtil.GOLD, chest.x, chest.y, chest.z, 12, 0.2D, 0.3D, 0.2D, 0.05D);
+                // El talismán se pega y el sello se enrosca sobre el cuerpo.
+                MagicFx.send(level, MagicFx.HOLY, MagicFx.MARK, target.position(), new Vec3(0.0D, target.getBbHeight(), 0.0D), 0.6F);
+                MagicFx.send(level, MagicFx.HOLY, MagicFx.BURST, chest, 0.2F);
                 SpellUtil.soundAt(level, chest, SoundEvents.ENCHANTMENT_TABLE_USE, 1.0F, 0.7F);
                 return true;
             }
@@ -72,8 +74,7 @@ public final class SpellHooks {
                 if (variant == SpellBoltEntity.CELESTIAL_SPEAR) {
                     target.knockback(0.5D, -dir.x, -dir.z);
                 }
-                level.sendParticles(ParticleTypes.END_ROD, chest.x, chest.y, chest.z, 10, 0.25D, 0.3D, 0.25D, 0.08D);
-                level.sendParticles(SpellUtil.GOLD, chest.x, chest.y, chest.z, 12, 0.25D, 0.3D, 0.25D, 0.06D);
+                MagicFx.send(level, MagicFx.HOLY, MagicFx.BURST, chest, variant == SpellBoltEntity.CELESTIAL_SPEAR ? 0.7F : 0.35F);
                 SpellUtil.soundAt(level, chest, SoundEvents.AMETHYST_BLOCK_BREAK, 1.0F, 1.5F);
                 SpellUtil.soundAt(level, chest, SoundEvents.TRIDENT_HIT, 0.7F, 1.3F);
                 return false;
@@ -87,8 +88,7 @@ public final class SpellHooks {
             explodeOrb(level, owner, bolt, at, damage);
             return;
         }
-        level.sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 8, 0.2D, 0.2D, 0.2D, 0.06D);
-        level.sendParticles(SpellUtil.GOLD, at.x, at.y, at.z, 10, 0.25D, 0.25D, 0.25D, 0.05D);
+        MagicFx.send(level, MagicFx.HOLY, MagicFx.BURST, at, variant == SpellBoltEntity.CELESTIAL_SPEAR ? 0.6F : 0.3F);
         SpellUtil.soundAt(level, at, SoundEvents.AMETHYST_BLOCK_BREAK, 1.0F, 1.3F);
         if (variant == SpellBoltEntity.CELESTIAL_SPEAR) {
             SpellUtil.soundAt(level, at, SoundEvents.TRIDENT_HIT_GROUND, 1.0F, 0.9F);

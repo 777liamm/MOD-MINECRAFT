@@ -150,7 +150,9 @@ final class SpellUtil {
         Vec3 d = dir.normalize();
         for (double t = 0.0D; t <= range; t += 0.5D) {
             Vec3 p = from.add(d.scale(t));
-            level.sendParticles(particles, p.x, p.y, p.z, 1, 0.02D, 0.02D, 0.02D, 0.0D);
+            if (particles != null) {
+                level.sendParticles(particles, p.x, p.y, p.z, 1, 0.02D, 0.02D, 0.02D, 0.0D);
+            }
             for (LivingEntity e : around(player, p, width)) {
                 if (hit.add(e.getId())) {
                     hurt(player, e, damage);

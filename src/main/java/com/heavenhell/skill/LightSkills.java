@@ -99,13 +99,14 @@ final class LightSkills {
                 return;
             }
             ServerLevel lv = player.serverLevel();
+            Vec3 hand = player.getEyePosition().add(player.getLookAngle().scale(0.6D)).add(0.0D, -0.3D, 0.0D);
             for (int i = 0; i < ids.size(); i++) {
                 if (lv.getEntity(ids.get(i)) instanceof LivingEntity le && le.isAlive()) {
                     Vec3 c = le.position().add(0.0D, le.getBbHeight() * 0.5D, 0.0D);
-                    for (int r = 1; r <= 3; r++) {
-                        SpellUtil.ring(lv, c, r * 0.5D, 8 + r * 4, SpellUtil.GOLD);
-                    }
-                    lv.sendParticles(ParticleTypes.END_ROD, c.x, c.y, c.z, 20, 0.4D, 0.5D, 0.4D, 0.12D);
+                    // Cada sello estalla en una columna de luz que sube desde los pies del marcado.
+                    MagicFx.send(lv, MagicFx.HOLY, MagicFx.BEAM, hand, c.subtract(hand), 0.7F);
+                    MagicFx.send(lv, MagicFx.HOLY, MagicFx.PILLAR, le.position(), new Vec3(1.1D + le.getBbWidth() * 0.4D, 3.6D, 0.0D), 1.0F);
+                    MagicFx.send(lv, MagicFx.HOLY, MagicFx.BURST, c, 0.7F);
                     SpellUtil.hurt(player, le, damages.get(i));
                     SpellUtil.soundAt(lv, c, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0F, 0.8F);
                     Marks.SEALS.remove(ids.get(i));
@@ -145,6 +146,8 @@ final class LightSkills {
         SwordAnim.glyph(player, SpellSchool.HOLY, 24);
         SpellUtil.sound(player, SoundEvents.CHAIN_PLACE, 1.0F, 0.7F);
         final Vec3 anchor = target.position();
+        MagicFx.send(player.serverLevel(), MagicFx.HOLY, MagicFx.MARK, anchor, new Vec3(0.0D, target.getBbHeight(), 0.0D), 0.9F);
+        MagicFx.send(player.serverLevel(), MagicFx.HOLY, MagicFx.WAVE, anchor, new Vec3(2.4D, 0.0D, 0.0D), 0.2F);
         for (int i = 0; i < 14; i++) {
             final int step = i;
             SkillManager.schedule(8 + i * 5, () -> {
@@ -154,20 +157,21 @@ final class LightSkills {
                 ServerLevel level = player.serverLevel();
                 Vec3 chest = target.position().add(0.0D, target.getBbHeight() * 0.5D, 0.0D);
                 Vec3 hand = player.getEyePosition().add(player.getLookAngle().scale(0.5D));
-                SpellUtil.line(level, hand, chest, SpellUtil.GOLD_FINE, 14);
-                SpellUtil.ring(level, anchor.add(0.0D, 0.15D, 0.0D), 2.0D, 20, SpellUtil.GOLD);
+                if (step % 2 == 0) {
+                    MagicFx.send(level, MagicFx.HOLY, MagicFx.BEAM, hand, chest.subtract(hand), 0.6F);
+                }
                 Vec3 off = target.position().subtract(anchor).multiply(1.0D, 0.0D, 1.0D);
                 if (off.length() > 2.0D) {
                     Vec3 back = off.normalize().scale(-0.4D);
                     target.setDeltaMovement(back.x, target.getDeltaMovement().y, back.z);
                     target.hurtMarked = true;
                     SpellUtil.soundAt(level, chest, SoundEvents.CHAIN_HIT, 0.8F, 1.0F);
+                    MagicFx.send(level, MagicFx.HOLY, MagicFx.BURST, chest, 0.3F);
                 }
                 target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 12, 2));
                 if (step % 2 == 0) {
                     SpellUtil.hurt(player, target, 1.5F * power);
-                    level.sendParticles(ParticleTypes.FLAME, chest.x, chest.y, chest.z, 6, 0.3D, 0.4D, 0.3D, 0.01D);
-                    level.sendParticles(ParticleTypes.END_ROD, chest.x, chest.y, chest.z, 4, 0.3D, 0.4D, 0.3D, 0.03D);
+                    MagicFx.send(level, MagicFx.HOLY, MagicFx.MARK, target.position(), new Vec3(0.0D, target.getBbHeight(), 0.0D), 0.3F);
                 }
             });
         }
@@ -191,11 +195,8 @@ final class LightSkills {
                 double a = level.random.nextDouble() * Math.PI * 2.0D;
                 double r = Math.sqrt(level.random.nextDouble()) * 5.0D;
                 Vec3 p = new Vec3(center.x + Math.cos(a) * r, center.y, center.z + Math.sin(a) * r);
-                for (int y = 0; y < 14; y++) {
-                    level.sendParticles(ParticleTypes.END_ROD, p.x, p.y + y * 0.7D, p.z, 1, 0.02D, 0.02D, 0.02D, 0.0D);
-                }
-                level.sendParticles(SpellUtil.GOLD, p.x, p.y + 0.2D, p.z, 10, 0.4D, 0.2D, 0.4D, 0.06D);
-                SpellUtil.ring(level, p.add(0.0D, 0.1D, 0.0D), 1.4D, 14, SpellUtil.GOLD);
+                MagicFx.send(level, MagicFx.HOLY, MagicFx.PILLAR, p, new Vec3(1.0D, 8.0D, 0.0D), 1.0F);
+                MagicFx.send(level, MagicFx.HOLY, MagicFx.BURST, p.add(0.0D, 0.2D, 0.0D), 0.35F);
                 SpellUtil.soundAt(level, p, SoundEvents.LIGHTNING_BOLT_THUNDER, 0.25F, 2.0F);
                 SpellUtil.soundAt(level, p, SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, 1.8F);
                 for (LivingEntity e : SpellUtil.around(player, p.add(0.0D, 1.0D, 0.0D), 1.7D)) {
@@ -234,10 +235,10 @@ final class LightSkills {
                 }
                 ServerLevel lv = player.serverLevel();
                 Vec3 chest = target.position().add(0.0D, target.getBbHeight() * 0.5D, 0.0D);
-                SpellUtil.line(lv, player.getEyePosition().add(player.getLookAngle().scale(0.5D)), chest, SpellUtil.GOLD_FINE, 16);
+                Vec3 hand = player.getEyePosition().add(player.getLookAngle().scale(0.5D)).add(0.0D, -0.3D, 0.0D);
+                MagicFx.send(lv, MagicFx.HOLY, MagicFx.BEAM, hand, chest.subtract(hand), 0.7F);
+                MagicFx.send(lv, MagicFx.HOLY, MagicFx.ASCEND, target.position(), new Vec3(0.9D, 0.0D, 0.0D), 0.9F);
                 target.heal(8.0F);
-                lv.sendParticles(ParticleTypes.HAPPY_VILLAGER, chest.x, chest.y, chest.z, 10, 0.3D, 0.5D, 0.3D, 0.02D);
-                lv.sendParticles(ParticleTypes.END_ROD, chest.x, chest.y, chest.z, 8, 0.3D, 0.5D, 0.3D, 0.05D);
                 SpellUtil.soundAt(lv, chest, SoundEvents.PLAYER_LEVELUP, 0.5F, 1.6F);
             });
             return true;
@@ -251,9 +252,7 @@ final class LightSkills {
                 return;
             }
             player.heal(4.0F);
-            ServerLevel lv = player.serverLevel();
-            lv.sendParticles(ParticleTypes.HAPPY_VILLAGER, player.getX(), player.getY() + 1.0D, player.getZ(), 10, 0.3D, 0.6D, 0.3D, 0.02D);
-            lv.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.0D, player.getZ(), 8, 0.3D, 0.6D, 0.3D, 0.05D);
+            MagicFx.send(player.serverLevel(), MagicFx.HOLY, MagicFx.ASCEND, player.position(), new Vec3(0.9D, 0.0D, 0.0D), 0.6F);
         });
         return true;
     }
@@ -278,10 +277,8 @@ final class LightSkills {
             }
             ServerLevel level = player.serverLevel();
             Vec3 c = player.position().add(0.0D, 0.9D, 0.0D);
-            for (int r = 1; r <= 5; r++) {
-                SpellUtil.ring(level, c, r * 0.95D, 10 + r * 6, SpellUtil.GOLD);
-            }
-            level.sendParticles(ParticleTypes.END_ROD, c.x, c.y, c.z, 36, 1.4D, 0.8D, 1.4D, 0.12D);
+            MagicFx.send(level, MagicFx.HOLY, MagicFx.WAVE, player.position(), new Vec3(5.0D, 0.0D, 0.0D), Math.min(1.0F, 0.4F + pen * 0.02F));
+            MagicFx.send(level, MagicFx.HOLY, MagicFx.ASCEND, player.position(), new Vec3(1.3D, 0.0D, 0.0D), 1.0F);
             SpellUtil.soundAt(level, c, SoundEvents.GENERIC_EXPLODE, 0.3F, 1.8F);
             SpellUtil.soundAt(level, c, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0F, 0.7F);
             for (LivingEntity e : SpellUtil.around(player, c, 4.5D)) {
@@ -306,9 +303,8 @@ final class LightSkills {
                     return;
                 }
                 ServerLevel level = player.serverLevel();
-                SpellUtil.ring(level, center.add(0.0D, 0.1D, 0.0D), 4.0D, 36, SpellUtil.GOLD);
-                SpellUtil.ring(level, center.add(0.0D, 0.1D, 0.0D), 2.0D, 20, SpellUtil.GOLD_FINE);
-                level.sendParticles(ParticleTypes.END_ROD, center.x, center.y + 0.3D, center.z, 8, 2.5D, 0.2D, 2.5D, 0.03D);
+                MagicFx.send(level, MagicFx.HOLY, MagicFx.PILLAR, center, new Vec3(3.8D, 1.6D, 0.0D), 0.55F);
+                MagicFx.send(level, MagicFx.HOLY, MagicFx.ASCEND, center, new Vec3(3.0D, 0.0D, 0.0D), 0.5F);
                 for (LivingEntity e : SpellUtil.around(player, center.add(0.0D, 1.0D, 0.0D), 4.0D)) {
                     if (SpellUtil.isAlly(player, e)) {
                         e.heal(1.5F);
@@ -332,8 +328,8 @@ final class LightSkills {
         SpellUtil.sound(player, SoundEvents.BEACON_POWER_SELECT, 1.0F, 0.8F);
         player.setAbsorptionAmount(Math.max(player.getAbsorptionAmount(), 6.0F));
         ServerLevel level = player.serverLevel();
-        SpellUtil.ring(level, player.position().add(0.0D, 1.0D, 0.0D), 0.9D, 20, SpellUtil.GOLD);
-        level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.0D, player.getZ(), 12, 0.4D, 0.7D, 0.4D, 0.05D);
+        MagicFx.send(level, MagicFx.HOLY, MagicFx.MARK, player.position(), new Vec3(0.0D, 1.8D, 0.0D), 0.7F);
+        MagicFx.send(level, MagicFx.HOLY, MagicFx.ASCEND, player.position(), new Vec3(0.8D, 0.0D, 0.0D), 0.5F);
         return true;
     }
 
@@ -354,10 +350,11 @@ final class LightSkills {
                 player.fallDistance = 0.0F;
                 ServerLevel level = player.serverLevel();
                 Vec3 right = look.cross(new Vec3(0.0D, 1.0D, 0.0D)).normalize();
-                for (int s = -1; s <= 1; s += 2) {
-                    Vec3 w = player.position().add(0.0D, 1.3D, 0.0D).add(right.scale(0.5D * s)).subtract(look.scale(0.3D));
-                    level.sendParticles(ParticleTypes.END_ROD, w.x, w.y, w.z, 1, 0.05D, 0.15D, 0.05D, 0.0D);
-                    level.sendParticles(SpellUtil.GOLD_FINE, w.x + right.x * 0.4D * s, w.y - 0.1D, w.z + right.z * 0.4D * s, 1, 0.05D, 0.1D, 0.05D, 0.0D);
+                if (player.tickCount % 2 == 0) {
+                    for (int s = -1; s <= 1; s += 2) {
+                        Vec3 w = player.position().add(0.0D, 1.3D, 0.0D).add(right.scale(0.55D * s)).subtract(look.scale(0.3D));
+                        MagicFx.send(level, MagicFx.HOLY, MagicFx.TRAIL, w, look, 0.9F);
+                    }
                 }
                 if (player.tickCount % 6 == 0) {
                     SpellUtil.sound(player, SoundEvents.PHANTOM_FLAP, 0.4F, 1.4F);
@@ -370,6 +367,7 @@ final class LightSkills {
     private static boolean wingedLeap(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
         SwordAnim.CAST_LEAP.play(player);
         SpellUtil.sound(player, SoundEvents.PHANTOM_FLAP, 1.0F, 0.9F);
+        MagicFx.send(player.serverLevel(), MagicFx.HOLY, MagicFx.BURST, player.position().add(0.0D, 0.1D, 0.0D), 0.45F);
         Vec3 flat = player.getLookAngle().multiply(1.0D, 0.0D, 1.0D);
         flat = flat.lengthSqr() < 1.0E-4D ? Vec3.ZERO : flat.normalize();
         player.setDeltaMovement(flat.x * 0.9D, 0.85D, flat.z * 0.9D);
@@ -386,9 +384,10 @@ final class LightSkills {
             SpellUtil.sound(player, SoundEvents.FIREWORK_ROCKET_BLAST, 0.8F, 1.6F);
             for (int j = -2; j <= 2; j++) {
                 Vec3 dir = look.yRot((float) Math.toRadians(j * 14.0D)).add(0.0D, -0.35D, 0.0D);
-                SpellUtil.ray(player, eye, dir, 12.0D, 0.7D, 3.0F, ParticleTypes.END_ROD);
+                SpellUtil.ray(player, eye, dir, 12.0D, 0.7D, 3.0F, null);
+                MagicFx.send(level, MagicFx.HOLY, MagicFx.BEAM, eye, dir.normalize().scale(12.0D), 0.5F);
             }
-            level.sendParticles(SpellUtil.GOLD, eye.x, eye.y, eye.z, 14, 0.6D, 0.3D, 0.6D, 0.04D);
+            MagicFx.send(level, MagicFx.HOLY, MagicFx.BURST, eye, 0.3F);
         });
         return true;
     }
@@ -444,13 +443,12 @@ final class LightSkills {
             }
             ServerLevel level = player.serverLevel();
             player.fallDistance = 0.0F;
-            level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.0D, player.getZ(), 4, 0.2D, 0.6D, 0.2D, 0.02D);
+            MagicFx.send(level, MagicFx.HOLY, MagicFx.TRAIL, player.position().add(0.0D, 1.2D, 0.0D), new Vec3(0.0D, -1.0D, 0.0D), 1.0F);
             if (player.onGround() || attempt > 20) {
                 Vec3 c = player.position().add(0.0D, 0.3D, 0.0D);
-                for (int r = 1; r <= 4; r++) {
-                    SpellUtil.ring(level, c, r * 1.0D, 12 + r * 6, SpellUtil.GOLD);
-                }
-                level.sendParticles(ParticleTypes.END_ROD, c.x, c.y, c.z, 40, 1.5D, 0.4D, 1.5D, 0.15D);
+                MagicFx.send(level, MagicFx.HOLY, MagicFx.WAVE, player.position(), new Vec3(5.5D, 0.0D, 0.0D), 1.0F);
+                MagicFx.send(level, MagicFx.HOLY, MagicFx.PILLAR, player.position(), new Vec3(2.6D, 6.0D, 0.0D), 1.0F);
+                MagicFx.send(level, MagicFx.HOLY, MagicFx.BURST, c, 1.0F);
                 level.sendParticles(ParticleTypes.FLASH, c.x, c.y + 0.5D, c.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
                 SpellUtil.soundAt(level, c, SoundEvents.GENERIC_EXPLODE, 0.5F, 1.5F);
                 SpellUtil.soundAt(level, c, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0F, 0.6F);
