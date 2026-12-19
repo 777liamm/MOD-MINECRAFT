@@ -266,9 +266,9 @@ final class DarkSkills {
             Vec3 chest = target.position().add(0.0D, target.getBbHeight() * 0.6D, 0.0D);
             Vec3 hand = player.getEyePosition().add(player.getLookAngle().scale(0.6D)).add(0.0D, -0.3D, 0.0D);
             // Una garra de alma sale de la mano, se cierra sobre el pecho de la presa y arranca un jirón que vuelve.
-            MagicFx.send(level, MagicFx.SOUL, MagicFx.BEAM, hand, chest.subtract(hand), 0.8F);
+            com.heavenhell.entity.SpellFormEntity.tether(level, com.heavenhell.entity.SpellFormEntity.SOUL, player, target, 16);
             SpellUtil.hurt(player, target, damage);
-            MagicFx.send(level, MagicFx.SOUL, MagicFx.BURST, chest, 0.35F);
+            com.heavenhell.entity.SpellFormEntity.blast(level, com.heavenhell.entity.SpellFormEntity.SOUL, chest, 1.3F, 12);
             SkillManager.schedule(4, () -> {
                 if (SpellUtil.valid(player)) {
                     MagicFx.send(level, MagicFx.SOUL, MagicFx.GATHER, chest, player.position().add(0.0D, 1.1D, 0.0D).subtract(chest), 0.5F);
@@ -356,7 +356,7 @@ final class DarkSkills {
                 double ang = k * Math.PI / 3.0D + 0.3D;
                 com.heavenhell.entity.SpellFormEntity.flame(level, com.heavenhell.entity.SpellFormEntity.SOUL, player.position().add(Math.cos(ang) * 2.6D, 0.0D, Math.sin(ang) * 2.6D), 0.55F, 2.4F, 20);
             }
-            MagicFx.send(level, MagicFx.SOUL, MagicFx.BURST, c, 0.5F);
+            com.heavenhell.entity.SpellFormEntity.blast(level, com.heavenhell.entity.SpellFormEntity.SOUL, c, 4.2F, 20);
             SpellUtil.soundAt(level, c, SoundEvents.WITHER_BREAK_BLOCK, 0.8F, 0.8F);
             List<LivingEntity> hit = SpellUtil.around(player, c, 4.5D);
             for (LivingEntity e : hit) {

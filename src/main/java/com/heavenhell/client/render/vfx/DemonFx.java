@@ -24,15 +24,15 @@ import java.util.Iterator;
  */
 public final class DemonFx {
 
-    private static final ResourceLocation CORE = tex("demon_orb_core");
-    private static final ResourceLocation SHELL = tex("demon_orb_shell");
-    private static final ResourceLocation RING = tex("demon_ring_broken");
-    private static final ResourceLocation TRAIL = tex("demon_trail");
+    static final ResourceLocation CORE = tex("demon_orb_core");
+    static final ResourceLocation SHELL = tex("demon_orb_shell");
+    static final ResourceLocation RING = tex("demon_ring_broken");
+    static final ResourceLocation TRAIL = tex("demon_trail");
 
     private DemonFx() {
     }
 
-    private static ResourceLocation tex(String n) {
+    static ResourceLocation tex(String n) {
         return new ResourceLocation(HeavenHellMod.MODID, "textures/entity/" + n + ".png");
     }
 
@@ -116,11 +116,11 @@ public final class DemonFx {
 
         // 6) estela con volumen: dos cintas cruzadas siguen el recorrido real
         if (e.isFlying() && e.trail.size() > 1) {
-            trail(e, pt, pose, buffer, age);
+            trail(e, pt, pose, buffer, age, TRAIL, 0.19F);
         }
     }
 
-    private static void trail(SpellBoltEntity e, float pt, PoseStack pose, MultiBufferSource buffer, float age) {
+    static void trail(SpellBoltEntity e, float pt, PoseStack pose, MultiBufferSource buffer, float age, ResourceLocation trailTex, float width) {
         Vec3 now = new Vec3(Mth.lerp(pt, e.xo, e.getX()), Mth.lerp(pt, e.yo, e.getY()), Mth.lerp(pt, e.zo, e.getZ()));
         int n = e.trail.size();
         Vec3[] pts = new Vec3[n + 1];
@@ -130,7 +130,7 @@ public final class DemonFx {
         while (it.hasNext() && idx <= n) {
             pts[idx++] = it.next().subtract(now);
         }
-        VertexConsumer c = buffer.getBuffer(DemonRenderTypes.additive(TRAIL));
+        VertexConsumer c = buffer.getBuffer(DemonRenderTypes.additive(trailTex));
         Matrix4f m = pose.last().pose();
         Matrix3f nm = pose.last().normal();
         float shift = (age * 0.09F) % 1.0F;
@@ -147,8 +147,8 @@ public final class DemonFx {
             Vec3 p2 = d.cross(p1).normalize();
             float t0 = i / (float) (idx - 1);
             float t1 = (i + 1) / (float) (idx - 1);
-            float w0 = 0.19F * (float) Math.pow(1.0F - t0, 0.8F) + 0.01F;
-            float w1 = 0.19F * (float) Math.pow(1.0F - t1, 0.8F) + 0.01F;
+            float w0 = width * (float) Math.pow(1.0F - t0, 0.8F) + 0.01F;
+            float w1 = width * (float) Math.pow(1.0F - t1, 0.8F) + 0.01F;
             int a0 = (int) (235 * Math.pow(1.0F - t0, 1.25F));
             int a1 = (int) (235 * Math.pow(1.0F - t1, 1.25F));
             for (Vec3 p : new Vec3[]{p1, p2}) {
@@ -213,20 +213,20 @@ public final class DemonFx {
 
     // ------------------------------------------------------------------ geometria
 
-    private static float hash(int i) {
+    static float hash(int i) {
         float x = Mth.sin(i * 12.9898F) * 43758.5453F;
         return x - (float) Math.floor(x);
     }
 
     /** Variacion suave del radio segun la direccion y el tiempo: da una forma irregular y viva. */
-    private static float deform(float x, float y, float z, float t, float amp, float freq) {
+    static float deform(float x, float y, float z, float t, float amp, float freq) {
         float a = Mth.sin(x * 3.1F * freq + t * 0.17F) * Mth.cos(y * 2.7F * freq - t * 0.13F + 1.3F);
         float b = Mth.sin(z * 4.3F * freq + t * 0.23F - 0.7F) * Mth.sin((x * 5.1F + y * 3.3F) * freq + t * 0.09F);
         float c = Mth.sin((x + y + z) * 7.7F * freq + t * 0.41F + 2.3F);
         return 1.0F + amp * (0.55F * a + 0.30F * b + 0.15F * c);
     }
 
-    private static void sphere(VertexConsumer c, PoseStack pose, float r, int lon, int lat, float t, float amp, float freq,
+    static void sphere(VertexConsumer c, PoseStack pose, float r, int lon, int lat, float t, float amp, float freq,
                                int cr, int cg, int cb, int alpha, float uvShift) {
         Matrix4f m = pose.last().pose();
         Matrix3f n = pose.last().normal();
@@ -259,7 +259,7 @@ public final class DemonFx {
     }
 
     /** Cuadrado plano en XY con la textura completa. */
-    private static void quad(VertexConsumer c, PoseStack pose, float h, int r, int g, int b, int a) {
+    static void quad(VertexConsumer c, PoseStack pose, float h, int r, int g, int b, int a) {
         Matrix4f m = pose.last().pose();
         Matrix3f n = pose.last().normal();
         a = Mth.clamp(a, 0, 255);
@@ -270,7 +270,7 @@ public final class DemonFx {
     }
 
     /** Esquirla: bipiramide alargada a lo largo de Z (punta larga hacia +Z). */
-    private static void shardMesh(VertexConsumer c, PoseStack pose, float w, float len, int r, int g, int b, int a) {
+    static void shardMesh(VertexConsumer c, PoseStack pose, float w, float len, int r, int g, int b, int a) {
         Matrix4f m = pose.last().pose();
         Matrix3f n = pose.last().normal();
         a = Mth.clamp(a, 0, 255);
@@ -291,12 +291,12 @@ public final class DemonFx {
         }
     }
 
-    private static void put(VertexConsumer c, Matrix4f m, Matrix3f n, float[] p, float u, float v, int r, int g, int b, int a) {
+    static void put(VertexConsumer c, Matrix4f m, Matrix3f n, float[] p, float u, float v, int r, int g, int b, int a) {
         c.vertex(m, p[0], p[1], p[2]).color(r, g, b, Mth.clamp(a, 0, 255)).uv(u, v)
                 .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0.0F, 1.0F, 0.0F).endVertex();
     }
 
-    private static void vtx(VertexConsumer c, Matrix4f m, Matrix3f n, Vec3 p, float u, float v, int r, int g, int b, int a) {
+    static void vtx(VertexConsumer c, Matrix4f m, Matrix3f n, Vec3 p, float u, float v, int r, int g, int b, int a) {
         c.vertex(m, (float) p.x, (float) p.y, (float) p.z).color(r, g, b, Mth.clamp(a, 0, 255)).uv(u, v)
                 .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0.0F, 1.0F, 0.0F).endVertex();
     }

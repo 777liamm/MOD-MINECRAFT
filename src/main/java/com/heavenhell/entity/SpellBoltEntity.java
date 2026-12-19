@@ -187,13 +187,15 @@ public class SpellBoltEntity extends Entity {
 
     private void clientTick() {
         int school = getVariant() == SHADOW_ORB ? com.heavenhell.skill.MagicFx.UMBRA : com.heavenhell.skill.MagicFx.HOLY;
+        if (isFlying()) {
+            this.trail.addFirst(this.position());
+            while (this.trail.size() > 14) {
+                this.trail.removeLast();
+            }
+        }
         if (getVariant() == SHADOW_ORB) {
             // El orbe demoniaco se dibuja con malla propia (DemonFx): aca solo se guarda la estela y alguna brasa suelta.
             if (isFlying()) {
-                this.trail.addFirst(this.position());
-                while (this.trail.size() > 14) {
-                    this.trail.removeLast();
-                }
                 if (this.tickCount % 4 == 0) {
                     Vec3 m = this.getDeltaMovement();
                     final double x = this.getX(), y = this.getY(), z = this.getZ();
@@ -214,7 +216,7 @@ public class SpellBoltEntity extends Entity {
                 net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
                         () -> () -> com.heavenhell.client.particle.MagicFxClient.handle(school, com.heavenhell.skill.MagicFx.HAND, x, y, z, 0.0F, 0.0F, 0.0F, p));
             }
-        } else {
+        } else if (this.tickCount % 3 == 0) {
             Vec3 m = this.getDeltaMovement();
             final double x = this.getX();
             final double y = this.getY();
@@ -223,7 +225,7 @@ public class SpellBoltEntity extends Entity {
             final float dy = (float) m.y;
             final float dz = (float) m.z;
             net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
-                    () -> () -> com.heavenhell.client.particle.MagicFxClient.handle(school, com.heavenhell.skill.MagicFx.TRAIL, x, y, z, dx, dy, dz, 0.6F));
+                    () -> () -> com.heavenhell.client.particle.MagicFxClient.handle(school, com.heavenhell.skill.MagicFx.TRAIL, x, y, z, dx, dy, dz, 0.35F));
         }
     }
 

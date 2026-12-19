@@ -106,7 +106,7 @@ final class LightSkills {
                     // Cada sello estalla en una columna de luz que sube desde los pies del marcado.
                     com.heavenhell.entity.SpellFormEntity.flame(lv, com.heavenhell.entity.SpellFormEntity.HOLY, le.position(), 0.9F + le.getBbWidth() * 0.4F, 3.6F, 22);
                     com.heavenhell.entity.SpellFormEntity.circle(lv, com.heavenhell.entity.SpellFormEntity.HOLY, le.position(), 1.7F, 18);
-                    MagicFx.send(lv, MagicFx.HOLY, MagicFx.BURST, c, 0.5F);
+                    com.heavenhell.entity.SpellFormEntity.blast(lv, com.heavenhell.entity.SpellFormEntity.HOLY, c, 1.7F, 14);
                     SpellUtil.hurt(player, le, damages.get(i));
                     SpellUtil.soundAt(lv, c, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0F, 0.8F);
                     Marks.SEALS.remove(ids.get(i));
@@ -234,8 +234,8 @@ final class LightSkills {
                 ServerLevel lv = player.serverLevel();
                 Vec3 chest = target.position().add(0.0D, target.getBbHeight() * 0.5D, 0.0D);
                 Vec3 hand = player.getEyePosition().add(player.getLookAngle().scale(0.5D)).add(0.0D, -0.3D, 0.0D);
-                MagicFx.send(lv, MagicFx.HOLY, MagicFx.BEAM, hand, chest.subtract(hand), 0.7F);
-                MagicFx.send(lv, MagicFx.HOLY, MagicFx.ASCEND, target.position(), new Vec3(0.9D, 0.0D, 0.0D), 0.9F);
+                com.heavenhell.entity.SpellFormEntity.tether(lv, com.heavenhell.entity.SpellFormEntity.HOLY, player, target, 16);
+                com.heavenhell.entity.SpellFormEntity.rings(lv, com.heavenhell.entity.SpellFormEntity.HOLY, target.position(), 0.8F, target.getBbHeight(), 30);
                 target.heal(8.0F);
                 SpellUtil.soundAt(lv, chest, SoundEvents.PLAYER_LEVELUP, 0.5F, 1.6F);
             });
@@ -341,6 +341,7 @@ final class LightSkills {
     private static boolean wings(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
         SwordAnim.CAST_LEAP.play(player);
         SpellUtil.sound(player, SoundEvents.PHANTOM_FLAP, 1.0F, 1.2F);
+        com.heavenhell.entity.SpellFormEntity.wings(player.serverLevel(), com.heavenhell.entity.SpellFormEntity.HOLY, player, 28);
         for (int i = 0; i < 24; i++) {
             SkillManager.schedule(i, () -> {
                 if (!SpellUtil.valid(player)) {
@@ -353,12 +354,6 @@ final class LightSkills {
                 player.fallDistance = 0.0F;
                 ServerLevel level = player.serverLevel();
                 Vec3 right = look.cross(new Vec3(0.0D, 1.0D, 0.0D)).normalize();
-                if (player.tickCount % 2 == 0) {
-                    for (int s = -1; s <= 1; s += 2) {
-                        Vec3 w = player.position().add(0.0D, 1.3D, 0.0D).add(right.scale(0.55D * s)).subtract(look.scale(0.3D));
-                        MagicFx.send(level, MagicFx.HOLY, MagicFx.TRAIL, w, look, 0.9F);
-                    }
-                }
                 if (player.tickCount % 6 == 0) {
                     SpellUtil.sound(player, SoundEvents.PHANTOM_FLAP, 0.4F, 1.4F);
                 }
@@ -370,7 +365,7 @@ final class LightSkills {
     private static boolean wingedLeap(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
         SwordAnim.CAST_LEAP.play(player);
         SpellUtil.sound(player, SoundEvents.PHANTOM_FLAP, 1.0F, 0.9F);
-        MagicFx.send(player.serverLevel(), MagicFx.HOLY, MagicFx.BURST, player.position().add(0.0D, 0.1D, 0.0D), 0.45F);
+        com.heavenhell.entity.SpellFormEntity.blast(player.serverLevel(), com.heavenhell.entity.SpellFormEntity.HOLY, player.position().add(0.0D, 0.2D, 0.0D), 1.5F, 12);
         Vec3 flat = player.getLookAngle().multiply(1.0D, 0.0D, 1.0D);
         flat = flat.lengthSqr() < 1.0E-4D ? Vec3.ZERO : flat.normalize();
         player.setDeltaMovement(flat.x * 0.9D, 0.85D, flat.z * 0.9D);
@@ -451,7 +446,7 @@ final class LightSkills {
                 Vec3 c = player.position().add(0.0D, 0.3D, 0.0D);
                 com.heavenhell.entity.SpellFormEntity.circle(level, com.heavenhell.entity.SpellFormEntity.HOLY, player.position(), 5.6F, 24);
                 com.heavenhell.entity.SpellFormEntity.flame(level, com.heavenhell.entity.SpellFormEntity.HOLY, player.position(), 2.4F, 6.5F, 22);
-                MagicFx.send(level, MagicFx.HOLY, MagicFx.BURST, c, 0.6F);
+                com.heavenhell.entity.SpellFormEntity.blast(level, com.heavenhell.entity.SpellFormEntity.HOLY, c, 3.6F, 18);
                 level.sendParticles(ParticleTypes.FLASH, c.x, c.y + 0.5D, c.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
                 SpellUtil.soundAt(level, c, SoundEvents.GENERIC_EXPLODE, 0.5F, 1.5F);
                 SpellUtil.soundAt(level, c, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0F, 0.6F);

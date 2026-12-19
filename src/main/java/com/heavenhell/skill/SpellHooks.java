@@ -62,7 +62,7 @@ public final class SpellHooks {
                 }
                 // El talismán se pega y el sello se enrosca sobre el cuerpo.
                 com.heavenhell.entity.SpellFormEntity.rings(level, com.heavenhell.entity.SpellFormEntity.HOLY, target.position(), 0.75F, target.getBbHeight(), 50);
-                MagicFx.send(level, MagicFx.HOLY, MagicFx.BURST, chest, 0.2F);
+                com.heavenhell.entity.SpellFormEntity.blast(level, com.heavenhell.entity.SpellFormEntity.HOLY, chest, 0.8F, 10);
                 SpellUtil.soundAt(level, chest, SoundEvents.ENCHANTMENT_TABLE_USE, 1.0F, 0.7F);
                 return true;
             }
@@ -74,7 +74,7 @@ public final class SpellHooks {
                 if (variant == SpellBoltEntity.CELESTIAL_SPEAR) {
                     target.knockback(0.5D, -dir.x, -dir.z);
                 }
-                MagicFx.send(level, MagicFx.HOLY, MagicFx.BURST, chest, variant == SpellBoltEntity.CELESTIAL_SPEAR ? 0.7F : 0.35F);
+                com.heavenhell.entity.SpellFormEntity.blast(level, com.heavenhell.entity.SpellFormEntity.HOLY, chest, variant == SpellBoltEntity.CELESTIAL_SPEAR ? 2.0F : 1.1F, variant == SpellBoltEntity.CELESTIAL_SPEAR ? 15 : 12);
                 SpellUtil.soundAt(level, chest, SoundEvents.AMETHYST_BLOCK_BREAK, 1.0F, 1.5F);
                 SpellUtil.soundAt(level, chest, SoundEvents.TRIDENT_HIT, 0.7F, 1.3F);
                 return false;
@@ -88,7 +88,7 @@ public final class SpellHooks {
             explodeOrb(level, owner, bolt, at, damage);
             return;
         }
-        MagicFx.send(level, MagicFx.HOLY, MagicFx.BURST, at, variant == SpellBoltEntity.CELESTIAL_SPEAR ? 0.6F : 0.3F);
+        com.heavenhell.entity.SpellFormEntity.blast(level, com.heavenhell.entity.SpellFormEntity.HOLY, at, variant == SpellBoltEntity.CELESTIAL_SPEAR ? 1.8F : 1.0F, variant == SpellBoltEntity.CELESTIAL_SPEAR ? 15 : 12);
         SpellUtil.soundAt(level, at, SoundEvents.AMETHYST_BLOCK_BREAK, 1.0F, 1.3F);
         if (variant == SpellBoltEntity.CELESTIAL_SPEAR) {
             SpellUtil.soundAt(level, at, SoundEvents.TRIDENT_HIT_GROUND, 1.0F, 0.9F);

@@ -27,6 +27,8 @@ public class SpellFormEntity extends Entity {
     public static final int RINGS = 2;
     public static final int CHAIN = 3;
     public static final int BLAST = 4;
+    public static final int TETHER = 5;
+    public static final int WINGS = 6;
 
     public static final int UMBRA = 0;
     public static final int SOUL = 1;
@@ -80,6 +82,16 @@ public class SpellFormEntity extends Entity {
     /** Explosion demoniaca: caparazon que se infla y se desgarra, onda de aros rotos y esquirlas. */
     public static SpellFormEntity blast(ServerLevel level, int school, Vec3 pos, float radius, int life) {
         return spawn(level, BLAST, school, pos, radius, 0.0F, life, -1, -1);
+    }
+
+    /** Atadura de energia de la mano del lanzador al objetivo (garra de alma, hilo de curacion). */
+    public static SpellFormEntity tether(ServerLevel level, int school, LivingEntity owner, LivingEntity target, int life) {
+        return spawn(level, TETHER, school, target.position(), 1.0F, 0.0F, life, owner.getId(), target.getId());
+    }
+
+    /** Alas de plumas que siguen al lanzador mientras dura la habilidad. */
+    public static SpellFormEntity wings(ServerLevel level, int school, LivingEntity owner, int life) {
+        return spawn(level, WINGS, school, owner.position(), 1.0F, 0.0F, life, owner.getId(), -1);
     }
 
     public static SpellFormEntity chain(ServerLevel level, int school, LivingEntity owner, LivingEntity target, int life) {
@@ -136,6 +148,12 @@ public class SpellFormEntity extends Entity {
         if (this.tickCount >= getLife()) {
             this.discard();
             return;
+        }
+        if (getKind() == WINGS) {
+            Entity owner = this.level().getEntity(getOwnerEntityId());
+            if (owner == null || !owner.isAlive()) {
+                this.discard();
+            }
         }
         if (getKind() == CHAIN) {
             Entity target = this.level().getEntity(getTargetEntityId());

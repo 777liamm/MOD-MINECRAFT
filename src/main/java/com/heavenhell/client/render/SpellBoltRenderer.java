@@ -64,6 +64,13 @@ public class SpellBoltRenderer extends EntityRenderer<SpellBoltEntity> {
         }
         ResourceLocation tex = getTextureLocation(entity);
 
+        if (entity.isFlying() && entity.trail.size() > 1) {
+            pose.pushPose();
+            float tw = variant == SpellBoltEntity.CELESTIAL_SPEAR ? 0.22F : variant == SpellBoltEntity.LIGHT_LANCE ? 0.15F : 0.11F;
+            com.heavenhell.client.render.vfx.DemonFx.trail(entity, partialTick, pose, buffer, age,
+                    com.heavenhell.client.render.vfx.ArcaneFx.trailTex(com.heavenhell.client.render.vfx.ArcaneFx.HOLY), tw);
+            pose.popPose();
+        }
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(partialTick, entity.yRotO, entity.getYRot())));
         pose.mulPose(Axis.XP.rotationDegrees(Mth.lerp(partialTick, entity.xRotO, entity.getXRot())));

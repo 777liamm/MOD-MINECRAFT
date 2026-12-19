@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import com.heavenhell.client.render.vfx.ArcaneFx;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
@@ -66,11 +67,19 @@ public class SpellFormRenderer extends EntityRenderer<SpellFormEntity> {
         float life = e.getLife();
         int school = Mth.clamp(e.getSchool(), 0, 2);
         switch (e.getKind()) {
-            case SpellFormEntity.FLAME -> flame(e, school, age, life, pose, buffer);
-            case SpellFormEntity.CIRCLE -> circle(e, school, age, life, pose, buffer);
-            case SpellFormEntity.RINGS -> rings(e, school, age, life, pose, buffer);
+            case SpellFormEntity.FLAME -> ArcaneFx.pillar(ArcaneFx.theme(school), e.getSize(), e.getHeight2(), age, (int) life, pose, buffer);
+            case SpellFormEntity.CIRCLE -> ArcaneFx.sigil(ArcaneFx.theme(school), e.getSize(), age, (int) life, pose, buffer);
+            case SpellFormEntity.RINGS -> ArcaneFx.risingRings(ArcaneFx.theme(school), e.getSize(), e.getHeight2(), age, (int) life, pose, buffer);
             case SpellFormEntity.CHAIN -> chain(e, school, age, life, pt, pose, buffer);
-            case SpellFormEntity.BLAST -> com.heavenhell.client.render.vfx.DemonFx.blast(e.getSize(), age, (int) life, pose, buffer);
+            case SpellFormEntity.BLAST -> {
+                if (ArcaneFx.theme(school).holy()) {
+                    ArcaneFx.holyBlast(e.getSize(), age, (int) life, pose, buffer);
+                } else {
+                    com.heavenhell.client.render.vfx.DemonFx.blast(e.getSize(), age, (int) life, pose, buffer);
+                }
+            }
+            case SpellFormEntity.TETHER -> ArcaneFx.tether(ArcaneFx.theme(school), e, pt, pose, buffer, age, (int) life);
+            case SpellFormEntity.WINGS -> ArcaneFx.wings(e, pt, pose, buffer, age, (int) life);
             default -> {
             }
         }
