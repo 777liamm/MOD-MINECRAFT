@@ -26,6 +26,7 @@ public class SpellFormEntity extends Entity {
     public static final int CIRCLE = 1;
     public static final int RINGS = 2;
     public static final int CHAIN = 3;
+    public static final int BLAST = 4;
 
     public static final int UMBRA = 0;
     public static final int SOUL = 1;
@@ -76,6 +77,11 @@ public class SpellFormEntity extends Entity {
     }
 
     /** Cadena que une la mano del lanzador con el objetivo y lo ata con un collar de eslabones. */
+    /** Explosion demoniaca: caparazon que se infla y se desgarra, onda de aros rotos y esquirlas. */
+    public static SpellFormEntity blast(ServerLevel level, int school, Vec3 pos, float radius, int life) {
+        return spawn(level, BLAST, school, pos, radius, 0.0F, life, -1, -1);
+    }
+
     public static SpellFormEntity chain(ServerLevel level, int school, LivingEntity owner, LivingEntity target, int life) {
         return spawn(level, CHAIN, school, target.position(), target.getBbWidth(), target.getBbHeight(), life, owner.getId(), target.getId());
     }

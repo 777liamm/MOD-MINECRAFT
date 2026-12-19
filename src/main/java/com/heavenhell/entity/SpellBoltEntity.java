@@ -54,6 +54,9 @@ public class SpellBoltEntity extends Entity {
     private static final EntityDataAccessor<Boolean> DATA_FLYING =
             SynchedEntityData.defineId(SpellBoltEntity.class, EntityDataSerializers.BOOLEAN);
 
+    /** Solo cliente: ultimas posiciones (la mas reciente primero) para dibujar la estela con volumen. */
+    public final java.util.ArrayDeque<Vec3> trail = new java.util.ArrayDeque<>();
+
     private UUID ownerId;
     private float damage = 5.0F;
     private double speed = 1.5D;
@@ -184,6 +187,23 @@ public class SpellBoltEntity extends Entity {
 
     private void clientTick() {
         int school = getVariant() == SHADOW_ORB ? com.heavenhell.skill.MagicFx.UMBRA : com.heavenhell.skill.MagicFx.HOLY;
+        if (getVariant() == SHADOW_ORB) {
+            // El orbe demoniaco se dibuja con malla propia (DemonFx): aca solo se guarda la estela y alguna brasa suelta.
+            if (isFlying()) {
+                this.trail.addFirst(this.position());
+                while (this.trail.size() > 14) {
+                    this.trail.removeLast();
+                }
+                if (this.tickCount % 4 == 0) {
+                    Vec3 m = this.getDeltaMovement();
+                    final double x = this.getX(), y = this.getY(), z = this.getZ();
+                    final float dx = (float) m.x, dy = (float) m.y, dz = (float) m.z;
+                    net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+                            () -> () -> com.heavenhell.client.particle.MagicFxClient.handle(school, com.heavenhell.skill.MagicFx.TRAIL, x, y, z, dx, dy, dz, 0.25F));
+                }
+            }
+            return;
+        }
         if (!isFlying()) {
             // Formación: el poder se junta en espiral hacia el punto donde nace el hechizo.
             if (this.tickCount % 2 == 0) {

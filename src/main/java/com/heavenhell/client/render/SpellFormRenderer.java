@@ -70,6 +70,7 @@ public class SpellFormRenderer extends EntityRenderer<SpellFormEntity> {
             case SpellFormEntity.CIRCLE -> circle(e, school, age, life, pose, buffer);
             case SpellFormEntity.RINGS -> rings(e, school, age, life, pose, buffer);
             case SpellFormEntity.CHAIN -> chain(e, school, age, life, pt, pose, buffer);
+            case SpellFormEntity.BLAST -> com.heavenhell.client.render.vfx.DemonFx.blast(e.getSize(), age, (int) life, pose, buffer);
             default -> {
             }
         }

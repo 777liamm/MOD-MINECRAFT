@@ -55,6 +55,13 @@ public class SpellBoltRenderer extends EntityRenderer<SpellBoltEntity> {
         float form = entity.isFlying() || entity.getFormTicks() <= 0 ? 1.0F
                 : Mth.clamp(age / entity.getFormTicks(), 0.0F, 1.0F);
         float eased = form * form * (3.0F - 2.0F * form);
+        if (variant == SpellBoltEntity.SHADOW_ORB) {
+            pose.pushPose();
+            com.heavenhell.client.render.vfx.DemonFx.orb(entity, partialTick, pose, buffer, eased);
+            pose.popPose();
+            super.render(entity, entityYaw, partialTick, pose, buffer, packedLight);
+            return;
+        }
         ResourceLocation tex = getTextureLocation(entity);
 
         pose.pushPose();
@@ -66,42 +73,6 @@ public class SpellBoltRenderer extends EntityRenderer<SpellBoltEntity> {
         float pulse = 0.55F + 0.45F * Mth.sin(age * 0.5F);
 
         switch (variant) {
-            case SpellBoltEntity.SHADOW_ORB -> {
-                float sc = 0.3F + 0.7F * eased;
-                pose.scale(sc, sc, sc);
-                // nucleo y capas de bruma: esferas concentricas translucidas dan un degradado suave
-                pose.pushPose();
-                pose.mulPose(Axis.YP.rotationDegrees(age * 9.0F));
-                Matrix4f m = pose.last().pose();
-                Matrix3f n = pose.last().normal();
-                sphere(solid, m, n, 0.13F, 12, BLACK, 255);
-                sphere(glow, m, n, 0.17F, 12, WET, (int) (150.0F * (0.7F + 0.3F * pulse)));
-                sphere(glow, m, n, 0.24F, 12, BARB, (int) (70.0F * (0.6F + 0.4F * pulse)));
-                sphere(glow, m, n, 0.34F, 10, DARK, (int) (34.0F * pulse) + 10);
-                pose.popPose();
-                // fragmentos de oscuridad girando como esquirlas de cristal
-                for (int i = 0; i < 5; i++) {
-                    pose.pushPose();
-                    pose.mulPose(Axis.YP.rotationDegrees(age * (14.0F + i * 3.0F) + i * 72.0F));
-                    pose.mulPose(Axis.XP.rotationDegrees(24.0F * (i % 3) - 20.0F));
-                    pose.translate(0.0D, 0.0D, 0.30D + 0.03D * Mth.sin(age * 0.2F + i));
-                    pose.mulPose(Axis.ZP.rotationDegrees(age * 25.0F + i * 40.0F));
-                    Matrix4f ms = pose.last().pose();
-                    Matrix3f ns = pose.last().normal();
-                    shard(solid, ms, ns, 0.05F, 0.11F, BASE, BARB);
-                    pose.popPose();
-                }
-                // aros de runas en tres planos
-                VertexConsumer swirl = buffer.getBuffer(RenderType.energySwirl(SIGIL_UMBRA, 0.0F, 0.0F));
-                for (int i = 0; i < 3; i++) {
-                    pose.pushPose();
-                    pose.mulPose(Axis.YP.rotationDegrees(60.0F * i + age * (i % 2 == 0 ? 6.0F : -9.0F)));
-                    pose.mulPose(Axis.XP.rotationDegrees(70.0F - 25.0F * i));
-                    pose.mulPose(Axis.ZP.rotationDegrees(age * (i % 2 == 0 ? -15.0F : 12.0F)));
-                    ring(swirl, pose.last().pose(), pose.last().normal(), 0.42F - 0.04F * i, (int) (200 * eased) + 30);
-                    pose.popPose();
-                }
-            }
             case SpellBoltEntity.TALISMAN -> {
                 float s = 0.3F + 0.7F * eased;
                 pose.mulPose(Axis.ZP.rotationDegrees(age * 24.0F));

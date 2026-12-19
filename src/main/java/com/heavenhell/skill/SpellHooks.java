@@ -98,11 +98,12 @@ public final class SpellHooks {
     /** El orbe abisal se rompe en una explosión de oscuridad: daña en área y deja Corrupción. */
     private static void explodeOrb(ServerLevel level, ServerPlayer owner, SpellBoltEntity bolt, Vec3 at, float damage) {
         // Primero el orbe se traga la luz de alrededor (colapso) y recién después estalla.
-        MagicFx.send(level, MagicFx.UMBRA, MagicFx.GATHER, at, Vec3.ZERO, 0.8F);
+        MagicFx.send(level, MagicFx.UMBRA, MagicFx.GATHER, at, Vec3.ZERO, 0.5F);
         SpellUtil.soundAt(level, at, SoundEvents.SOUL_ESCAPE, 0.9F, 0.5F);
         SpellUtil.soundAt(level, at, SoundEvents.SCULK_CLICKING, 0.8F, 0.6F);
         SkillManager.schedule(5, () -> {
-            MagicFx.send(level, MagicFx.UMBRA, MagicFx.BURST, at, 0.7F);
+            com.heavenhell.entity.SpellFormEntity.blast(level, com.heavenhell.entity.SpellFormEntity.UMBRA, at, 2.8F, 18);
+            MagicFx.send(level, MagicFx.UMBRA, MagicFx.BURST, at, 0.3F);
             SpellUtil.soundAt(level, at, SoundEvents.WITHER_BREAK_BLOCK, 0.7F, 1.3F);
             SpellUtil.soundAt(level, at, SoundEvents.GENERIC_EXPLODE, 0.35F, 1.6F);
             if (owner == null || !owner.isAlive()) {
