@@ -96,12 +96,23 @@ final class DarkSkills {
             }
             ServerLevel level = player.serverLevel();
             Vec3 chest = target.position().add(0.0D, target.getBbHeight() * 0.6D, 0.0D);
-            SpellUtil.line(level, player.getEyePosition().add(player.getLookAngle().scale(0.6D)), chest, SpellUtil.SHADOW, 18);
+            Vec3 hand = player.getEyePosition().add(player.getLookAngle().scale(0.7D)).add(0.0D, -0.3D, 0.0D);
+            // Un hilo de oscuridad une la mano con la presa y una marca se enrosca sobre ella.
+            MagicFx.send(level, MagicFx.UMBRA, MagicFx.BEAM, hand, chest.subtract(hand), 0.8F);
+            MagicFx.send(level, MagicFx.UMBRA, MagicFx.MARK, target.position(), new Vec3(0.0D, target.getBbHeight(), 0.0D), 0.9F);
             addCorruption(player, target, 2, level.getGameTime());
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
             target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 0));
-            level.sendParticles(ParticleTypes.SQUID_INK, chest.x, chest.y, chest.z, 14, 0.3D, 0.4D, 0.3D, 0.05D);
             SpellUtil.soundAt(level, chest, SoundEvents.WITHER_AMBIENT, 0.5F, 1.5F);
+            SpellUtil.soundAt(level, chest, SoundEvents.SCULK_SHRIEKER_SHRIEK, 0.35F, 0.7F);
+            // Mientras dura la maldición, la marca vuelve a latir.
+            for (int pulse = 1; pulse <= 3; pulse++) {
+                SkillManager.schedule(pulse * 24, () -> {
+                    if (target.isAlive() && !target.isRemoved() && Marks.get(Marks.CORRUPTION, target.getId(), level.getGameTime()) != null) {
+                        MagicFx.send(level, MagicFx.UMBRA, MagicFx.MARK, target.position(), new Vec3(0.0D, target.getBbHeight(), 0.0D), 0.5F);
+                    }
+                });
+            }
         });
         return true;
     }
@@ -112,6 +123,7 @@ final class DarkSkills {
         SwordAnim.CAST_GROUND.play(player);
         SwordAnim.glyph(player, SpellSchool.SHADOW, 26);
         SpellUtil.sound(player, SoundEvents.BLAZE_SHOOT, 0.8F, 0.5F);
+        MagicFx.send(player.serverLevel(), MagicFx.UMBRA, MagicFx.WAVE, center, new Vec3(3.2D, 0.0D, 0.0D), 0.6F);
         for (int i = 0; i < 9; i++) {
             final int step = i;
             SkillManager.schedule(8 + i * 10, () -> {
@@ -119,16 +131,14 @@ final class DarkSkills {
                     return;
                 }
                 ServerLevel level = player.serverLevel();
-                SpellUtil.ring(level, center.add(0.0D, 0.1D, 0.0D), 2.8D, 28, SpellUtil.SHADOW);
-                for (int k = 0; k < 14; k++) {
-                    double a = level.random.nextDouble() * Math.PI * 2.0D;
-                    double r = Math.sqrt(level.random.nextDouble()) * 2.6D;
-                    level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, center.x + Math.cos(a) * r, center.y + 0.1D, center.z + Math.sin(a) * r,
-                            1, 0.0D, 0.25D, 0.0D, 0.02D);
+                // Cada pulso: columna de llamas índigo que sube del suelo; al final, un estallido.
+                MagicFx.send(level, MagicFx.UMBRA, MagicFx.PILLAR, center, new Vec3(2.8D, 2.8D, 0.0D), 0.45F + 0.55F * (step / 8.0F));
+                if (step == 8) {
+                    MagicFx.send(level, MagicFx.UMBRA, MagicFx.BURST, center.add(0.0D, 0.2D, 0.0D), 0.8F);
                 }
-                level.sendParticles(SpellUtil.SHADOW, center.x, center.y + 0.6D, center.z, 10, 1.4D, 0.6D, 1.4D, 0.01D);
                 if (step % 2 == 0) {
                     SpellUtil.soundAt(level, center, SoundEvents.FIRE_AMBIENT, 1.0F, 0.6F);
+                    SpellUtil.soundAt(level, center, SoundEvents.SOUL_ESCAPE, 0.5F, 0.7F);
                 }
                 for (LivingEntity e : SpellUtil.around(player, center.add(0.0D, 1.0D, 0.0D), 2.8D)) {
                     SpellUtil.hurt(player, e, 2.5F * power);

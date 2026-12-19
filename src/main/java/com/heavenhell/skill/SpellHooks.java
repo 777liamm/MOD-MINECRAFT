@@ -97,22 +97,25 @@ public final class SpellHooks {
 
     /** El orbe abisal se rompe en una explosión de oscuridad: daña en área y deja Corrupción. */
     private static void explodeOrb(ServerLevel level, ServerPlayer owner, SpellBoltEntity bolt, Vec3 at, float damage) {
-        level.sendParticles(SpellUtil.SHADOW, at.x, at.y, at.z, 30, 0.5D, 0.5D, 0.5D, 0.12D);
-        level.sendParticles(SpellUtil.SHADOW_FINE, at.x, at.y, at.z, 20, 0.8D, 0.8D, 0.8D, 0.04D);
-        level.sendParticles(ParticleTypes.SQUID_INK, at.x, at.y, at.z, 12, 0.5D, 0.5D, 0.5D, 0.08D);
-        level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, at.x, at.y, at.z, 10, 0.4D, 0.4D, 0.4D, 0.06D);
-        SpellUtil.soundAt(level, at, SoundEvents.WITHER_BREAK_BLOCK, 0.7F, 1.3F);
-        SpellUtil.soundAt(level, at, SoundEvents.GENERIC_EXPLODE, 0.35F, 1.6F);
-        if (owner == null) {
-            return;
-        }
-        long now = level.getGameTime();
-        for (LivingEntity e : SpellUtil.around(owner, at, 2.6D)) {
-            Marks.Mark mark = Marks.get(Marks.CORRUPTION, e.getId(), now);
-            int stacks = mark != null ? mark.stacks : 0;
-            SpellUtil.hurt(owner, e, damage * (1.0F + 0.15F * stacks));
-            DarkSkills.addCorruption(owner, e, 1, now);
-        }
+        // Primero el orbe se traga la luz de alrededor (colapso) y recién después estalla.
+        MagicFx.send(level, MagicFx.UMBRA, MagicFx.GATHER, at, Vec3.ZERO, 0.8F);
+        SpellUtil.soundAt(level, at, SoundEvents.SOUL_ESCAPE, 0.9F, 0.5F);
+        SpellUtil.soundAt(level, at, SoundEvents.SCULK_CLICKING, 0.8F, 0.6F);
+        SkillManager.schedule(5, () -> {
+            MagicFx.send(level, MagicFx.UMBRA, MagicFx.BURST, at, 0.7F);
+            SpellUtil.soundAt(level, at, SoundEvents.WITHER_BREAK_BLOCK, 0.7F, 1.3F);
+            SpellUtil.soundAt(level, at, SoundEvents.GENERIC_EXPLODE, 0.35F, 1.6F);
+            if (owner == null || !owner.isAlive()) {
+                return;
+            }
+            long now = level.getGameTime();
+            for (LivingEntity e : SpellUtil.around(owner, at, 2.8D)) {
+                Marks.Mark mark = Marks.get(Marks.CORRUPTION, e.getId(), now);
+                int stacks = mark != null ? mark.stacks : 0;
+                SpellUtil.hurt(owner, e, damage * (1.0F + 0.15F * stacks));
+                DarkSkills.addCorruption(owner, e, 1, now);
+            }
+        });
     }
 
     // ------------------------------------------------------------------ pasivas que tocan el daño

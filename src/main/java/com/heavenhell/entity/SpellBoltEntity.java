@@ -183,27 +183,27 @@ public class SpellBoltEntity extends Entity {
     // ------------------------------------------------------------------ cliente
 
     private void clientTick() {
-        Level level = this.level();
-        int variant = getVariant();
-        boolean shadow = variant == SHADOW_ORB;
-        DustParticleOptions main = shadow ? SHADOW : GOLD;
-        DustParticleOptions fine = shadow ? SHADOW_FINE : GOLD_FINE;
+        int school = getVariant() == SHADOW_ORB ? com.heavenhell.skill.MagicFx.UMBRA : com.heavenhell.skill.MagicFx.HOLY;
         if (!isFlying()) {
-            float p = Mth.clamp(this.tickCount / (float) Math.max(1, getFormTicks()), 0.0F, 1.0F);
-            double radius = 1.3D * (1.0D - p) + 0.1D;
-            for (int arm = 0; arm < 2; arm++) {
-                double a = this.tickCount * 0.7D + arm * Math.PI;
-                level.addParticle(main, this.getX() + Math.cos(a) * radius, this.getY() + Math.sin(this.tickCount * 0.4D + arm) * 0.25D * (1.0D - p),
-                        this.getZ() + Math.sin(a) * radius, 0.0D, 0.0D, 0.0D);
+            // Formación: el poder se junta en espiral hacia el punto donde nace el hechizo.
+            if (this.tickCount % 2 == 0) {
+                float p = Mth.clamp(this.tickCount / (float) Math.max(1, getFormTicks()), 0.0F, 1.0F);
+                final double x = this.getX();
+                final double y = this.getY();
+                final double z = this.getZ();
+                net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+                        () -> () -> com.heavenhell.client.particle.MagicFxClient.handle(school, com.heavenhell.skill.MagicFx.HAND, x, y, z, 0.0F, 0.0F, 0.0F, p));
             }
         } else {
-            Vec3 back = this.getDeltaMovement().normalize().scale(-0.7D);
-            level.addParticle(main, this.getX() + back.x * this.random.nextDouble(), this.getY() + back.y * this.random.nextDouble(),
-                    this.getZ() + back.z * this.random.nextDouble(), 0.0D, 0.0D, 0.0D);
-            level.addParticle(fine, this.getX() + back.x, this.getY() + back.y, this.getZ() + back.z, 0.0D, 0.01D, 0.0D);
-            if (!shadow && this.random.nextInt(3) == 0) {
-                level.addParticle(ParticleTypes.END_ROD, this.getX() + back.x, this.getY() + back.y, this.getZ() + back.z, 0.0D, 0.0D, 0.0D);
-            }
+            Vec3 m = this.getDeltaMovement();
+            final double x = this.getX();
+            final double y = this.getY();
+            final double z = this.getZ();
+            final float dx = (float) m.x;
+            final float dy = (float) m.y;
+            final float dz = (float) m.z;
+            net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+                    () -> () -> com.heavenhell.client.particle.MagicFxClient.handle(school, com.heavenhell.skill.MagicFx.TRAIL, x, y, z, dx, dy, dz, 0.6F));
         }
     }
 
