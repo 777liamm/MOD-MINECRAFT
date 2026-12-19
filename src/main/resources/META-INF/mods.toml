@@ -36,6 +36,6 @@ la Luz o la Oscuridad.
 [[dependencies.heavenhell]]
     modId="playeranimator"
     mandatory=true
-    versionRange="[1.0.2,)"
+    versionRange="[1.0.0,)"
     ordering="NONE"
     side="BOTH"
