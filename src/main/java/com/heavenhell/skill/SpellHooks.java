@@ -61,7 +61,7 @@ public final class SpellHooks {
                     LightSkills.seal(owner, target, now);
                 }
                 // El talismán se pega y el sello se enrosca sobre el cuerpo.
-                MagicFx.send(level, MagicFx.HOLY, MagicFx.MARK, target.position(), new Vec3(0.0D, target.getBbHeight(), 0.0D), 0.6F);
+                com.heavenhell.entity.SpellFormEntity.rings(level, com.heavenhell.entity.SpellFormEntity.HOLY, target.position(), 0.75F, target.getBbHeight(), 50);
                 MagicFx.send(level, MagicFx.HOLY, MagicFx.BURST, chest, 0.2F);
                 SpellUtil.soundAt(level, chest, SoundEvents.ENCHANTMENT_TABLE_USE, 1.0F, 0.7F);
                 return true;

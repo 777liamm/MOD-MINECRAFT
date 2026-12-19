@@ -49,7 +49,7 @@ public final class MagicFxClient {
 
     /** El poder se junta en un punto: cuentas que llegan en espiral, un poco de humo y un par de brasas. */
     private static void hand(ClientLevel level, RandomSource r, int school, double x, double y, double z, float p) {
-        int n = 8 + (int) (10 * p);
+        int n = 5 + (int) (6 * p);
         for (int i = 0; i < n; i++) {
             double a = r.nextDouble() * Math.PI * 2.0D;
             double rad = 0.7D + r.nextDouble() * 0.9D;
@@ -68,23 +68,23 @@ public final class MagicFxClient {
 
     /** Estallido: cristales en todas direcciones, bocanadas de humo, corona de runas en el suelo y mucho vuelo de partículas propias. */
     private static void burst(ClientLevel level, RandomSource r, int school, double x, double y, double z, float p) {
-        int shards = 6 + (int) (14 * p);
+        int shards = 4 + (int) (8 * p);
         for (int i = 0; i < shards; i++) {
             double a = r.nextDouble() * Math.PI * 2.0D;
             double s = 0.12D + r.nextDouble() * (0.18D + 0.25D * p);
             add(level, shard(school), x, y + 0.1D, z, Math.cos(a) * s, 0.08D + r.nextDouble() * 0.22D, Math.sin(a) * s);
         }
-        for (int i = 0; i < 4 + (int) (8 * p); i++) {
+        for (int i = 0; i < 2 + (int) (4 * p); i++) {
             double a = r.nextDouble() * Math.PI * 2.0D;
             double s = 0.02D + r.nextDouble() * 0.07D;
             add(level, mist(school), x + gauss(r, 0.1D), y + 0.1D + r.nextDouble() * 0.3D, z + gauss(r, 0.1D), Math.cos(a) * s, 0.02D + r.nextDouble() * 0.04D, Math.sin(a) * s);
         }
-        for (int i = 0; i < 6 + (int) (10 * p); i++) {
+        for (int i = 0; i < 3 + (int) (5 * p); i++) {
             double a = r.nextDouble() * Math.PI * 2.0D;
             double s = 0.04D + r.nextDouble() * 0.12D;
             add(level, drift(school), x, y + 0.2D, z, Math.cos(a) * s, 0.04D + r.nextDouble() * 0.10D, Math.sin(a) * s);
         }
-        for (int i = 0; i < 2 + (int) (4 * p); i++) {
+        for (int i = 0; i < (int) (2 * p); i++) {
             add(level, flame(school), x + gauss(r, 0.3D), y, z + gauss(r, 0.3D), gauss(r, 0.02D), 0.05D + r.nextDouble() * 0.05D, gauss(r, 0.02D));
         }
         addRing(level, school, x, y, z, 1.6D + 2.2D * p, 14);
