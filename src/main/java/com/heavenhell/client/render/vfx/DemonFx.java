@@ -120,7 +120,7 @@ public final class DemonFx {
         }
     }
 
-    static void trail(SpellBoltEntity e, float pt, PoseStack pose, MultiBufferSource buffer, float age, ResourceLocation trailTex, float width) {
+    public static void trail(SpellBoltEntity e, float pt, PoseStack pose, MultiBufferSource buffer, float age, ResourceLocation trailTex, float width) {
         Vec3 now = new Vec3(Mth.lerp(pt, e.xo, e.getX()), Mth.lerp(pt, e.yo, e.getY()), Mth.lerp(pt, e.zo, e.getZ()));
         int n = e.trail.size();
         Vec3[] pts = new Vec3[n + 1];
