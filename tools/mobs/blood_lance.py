@@ -94,82 +94,53 @@ def chain(prefix, parent, pivot, segs, mat, deco=None, share=None):
 
 
 def build():
+    """Lanza v3: limpia y elegante. Asta recta, aletas barridas hacia adelante, hoja de cristal en forma de hoja con
+    nervadura brillante y tres gotas que orbitan la base de la hoja (la sangre que se junta)."""
     root = Part('lance')
 
-    # ---- asta: seis eslabones que serpentean y se afinan hacia la hoja
-    shaft_defs = [
-        (3, 3, 6, 0.00, 0.00, 0.0),
-        (3, 3, 6, 0.05, -0.07, 0.0),
-        (3, 3, 6, -0.04, 0.08, 0.0),
-        (3, 3, 6, 0.06, -0.05, 0.0),
-        (2, 3, 6, -0.05, 0.06, 0.0),
-        (4, 4, 5, 0.04, -0.04, 0.0),
-    ]
-    shaft = chain('sh', root, (0, 0, 17), shaft_defs, SH, deco=crack_deco(11, 0.35))
+    # asta recta de sangre coagulada, con una vena que brilla
+    shaft_defs = [(3, 3, 6, 0, 0, 0), (3, 3, 6, 0, 0, 0), (3, 3, 6, 0, 0, 0), (3, 3, 6, 0, 0, 0), (3, 3, 4, 0, 0, 0)]
+    shaft = chain('sh', root, (0, 0, 22), shaft_defs, SH, deco=crack_deco(11, 0.10))
 
-    # ---- espinas: brotan hacia atrás, inclinadas hacia afuera, de largos y ángulos distintos
-    # (eslabón, z local, ángulo alrededor del asta, largo, inclinación)
-    thorns = [
-        (0, 2.0, 0.6, 5, 0.50), (1, 3.5, 2.6, 4, 0.60), (1, 1.5, 4.5, 6, 0.40),
-        (2, 4.0, 1.4, 5, 0.55), (2, 1.5, 3.7, 3, 0.70), (3, 3.5, 5.4, 6, 0.45),
-        (3, 1.0, 2.1, 4, 0.65), (4, 3.0, 0.2, 5, 0.50), (5, 2.5, 3.3, 4, 0.60),
-    ]
-    for k, (seg, zl, phi, length, lean) in enumerate(thorns):
-        r = 1.4
-        t = Part('thorn_%d' % k, shaft[seg], pivot=(math.cos(phi) * r, math.sin(phi) * r, -zl),
-                 rot=(-lean * math.sin(phi), lean * math.cos(phi), 0))
-        t.cube((-0.5, -0.5, 0), (1, 1, length), CR, share='thorn%d' % length)
-        if length >= 5:
-            t2 = Part('thorn_%db' % k, t, pivot=(0, 0, length), rot=(-0.35 * math.sin(phi), 0.35 * math.cos(phi), 0))
-            t2.cube((-0.5, -0.5, 0), (1, 1, 2), CR, share='thorn_tip')
+    # pomo: gota de cristal que termina en punta hacia atras
+    pom = Part('pommel', root, pivot=(0, 0, 22))
+    pom.cube((-1.5, -1.5, 0), (3, 3, 2), CR, share='pom_a')
+    pom2 = Part('pommel_tip', pom, pivot=(0, 0, 2))
+    pom2.cube((-1.0, -1.0, 0), (2, 2, 2), CR, share='pom_b')
+    pom3 = Part('pommel_pt', pom2, pivot=(0, 0, 2))
+    pom3.cube((-0.5, -0.5, 0), (1, 1, 2), CR, share='pom_c')
 
-    # ---- coágulo en la base: masa irregular que gotea
-    clots = [((0.0, 0.0, 0.0), (5, 5, 4), (0.5, 0.7, 0.2)), ((1.2, -0.8, 2.5), (3, 3, 3), (0.9, 0.2, 0.6)),
-             ((-1.0, 1.0, 3.5), (3, 2, 3), (0.2, 0.9, 0.4)), ((0.4, 1.4, 1.5), (2, 3, 3), (0.6, 0.3, 0.8))]
-    for k, (off, size, rot) in enumerate(clots):
-        c = Part('clot_%d' % k, root, pivot=(off[0], off[1], 19 + off[2]), rot=rot)
-        c.cube((-size[0] / 2.0, -size[1] / 2.0, -size[2] / 2.0), size, LQ, share='clot%d' % k)
+    # anillos de cristal que abrazan el asta
+    for seg, zl in ((1, 1.5), (3, 2.5)):
+        ring = Part('band_%d' % seg, shaft[seg], pivot=(0, 0, -zl))
+        ring.cube((-2.0, -2.0, -1.0), (4, 4, 1), CR, share='band')
 
-    # ---- hoja: cristal asimétrico, cada tramo ligeramente desviado
-    blade_defs = [
-        (8, 3, 7, 0.00, 0.00, 0.0),
-        (7, 3, 6, 0.02, 0.05, 0.5),
-        (6, 2, 6, -0.03, -0.04, 0.3),
-        (4, 2, 5, 0.03, 0.05, 0.4),
-        (3, 1, 4, -0.02, -0.04, 0.1),
-        (1, 1, 3, 0.01, 0.02, 0.0),
-    ]
-    blade = chain('bl', shaft[-1], (0, 0, -5), blade_defs, CR, deco=spine_deco, share='bl')
-    # ya que 'bl0' cuelga del último eslabón del asta, el pivote está al final de ese eslabón
-    # esquirlas que brotan de la hoja: (eslabón, lado, largo, inclinación)
-    shards = [(0, 1, 9, 0.55), (0, -1, 6, 0.75), (1, 1, 5, 0.65), (1, -1, 8, 0.50), (2, -1, 4, 0.80)]
-    for k, (seg, side, length, lean) in enumerate(shards):
-        w = [8, 7, 6][seg]
-        s = Part('shard_%d' % k, blade[seg], pivot=(side * (w / 2.0 - 0.5), 0, -2.0), rot=(0, -side * lean, 0))
-        s.cube((-1.5, -0.5, -length), (3, 1, length), CR, share='shard%d' % length, deco=spine_deco)
-        s2 = Part('shard_%db' % k, s, pivot=(0, 0, -length), rot=(0, side * 0.25, 0))
-        s2.cube((-0.5, -0.5, -3), (1, 1, 3), CR, share='shard_t%d' % length)
+    # aletas barridas hacia adelante, simetricas, tres tramos que se afinan
+    fin_defs = [(6, 2, 2, 0.0), (6, 2, 2, 0.55), (5, 1, 2, 0.6), (3, 1, 1, 0.7)]
+    for side in (1, -1):
+        prev = shaft[-1]
+        pv = (side * 1.0, 0, -1.5)
+        for i, (length, th, wd, bend) in enumerate(fin_defs):
+            part = Part('fin_%s%d' % ('r' if side > 0 else 'l', i), prev, pivot=pv, rot=(0, side * (bend if i else 0.25), 0))
+            if side > 0:
+                part.cube((0, -th / 2.0, -wd / 2.0), (length, th, wd), CR, share='fin%d' % i)
+            else:
+                part.cube((-length, -th / 2.0, -wd / 2.0), (length, th, wd), CR, share='fin%d' % i)
+            prev = part
+            pv = (side * length, 0, 0)
 
-    # ---- tres garras que se cierran sobre el arranque de la hoja (a lo largo de ±X y -Y, largos distintos)
-    fangs = [(0.0, 5, 0.85), (math.pi, 4, 0.95), (-math.pi / 2, 5, 0.75)]
-    for k, (phi, length, lean) in enumerate(fangs):
-        r = 1.6
-        f1 = Part('fang_%d' % k, shaft[-1], pivot=(math.cos(phi) * r, math.sin(phi) * r, -1.0),
-                  rot=(lean * math.sin(phi), -lean * math.cos(phi), 0))
-        f1.cube((-0.5, -0.5, -length), (1, 1, length), CR, share='fang%d' % length)
-        f2 = Part('fang_%db' % k, f1, pivot=(0, 0, -length),
-                  rot=(-1.5 * math.sin(phi), 1.5 * math.cos(phi), 0))
-        f2.cube((-0.5, -0.5, -3), (1, 1, 3), CR, share='fang_t%d' % k)
+    # hoja en forma de hoja: ancha en el tercio medio, se cierra en punta, con nervadura central brillante
+    blade_defs = [(3, 2, 4, 0, 0, 0), (5, 2, 4, 0, 0, 0), (7, 2, 4, 0, 0, 0), (7, 2, 5, 0, 0, 0), (6, 2, 5, 0, 0, 0),
+                  (5, 2, 5, 0, 0, 0), (4, 2, 4, 0, 0, 0), (3, 2, 4, 0, 0, 0), (2, 2, 4, 0, 0, 0), (1, 2, 4, 0, 0, 0)]
+    chain('bl', shaft[-1], (0, 0, -4), blade_defs, CR, deco=spine_deco, share='bl')
 
-    # ---- tres hilos de sangre que cuelgan del coágulo y ondean
+    # tres gotas orbitando la base de la hoja (se animan en setupAnim)
     for k in range(3):
-        ang = k * 2.0944 + 0.4
-        r1 = Part('rib_%d' % k, root, pivot=(math.cos(ang) * 1.8, math.sin(ang) * 1.8, 20), rot=(0, 0, ang))
-        r1.cube((0, -1, 0), (1, 2, 6), LQ, share='rib_a')
-        r2 = Part('rib_%db' % k, r1, pivot=(0, 0, 6))
-        r2.cube((0, -1, 0), (1, 2, 5), LQ, share='rib_b')
-        r3 = Part('rib_%dc' % k, r2, pivot=(0, 0, 5))
-        r3.cube((0, -0.5, 0), (1, 1, 4), LQ, share='rib_c')
+        orb = Part('orbit_%d' % k, root, pivot=(0, 0, -6), rot=(0, 0, k * 2.0944))
+        d = Part('drop_%d' % k, orb, pivot=(0, 0, 0))
+        d.cube((4.0, -1.0, -1.0), (2, 2, 2), LQ, share='drop_a')
+        t = Part('drop_%dt' % k, d, pivot=(0, 0, 0))
+        t.cube((4.5, -0.5, 1.0), (1, 1, 2), LQ, share='drop_b')
     return [root]
 
 
