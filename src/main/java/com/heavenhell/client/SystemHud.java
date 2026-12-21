@@ -1,6 +1,7 @@
 package com.heavenhell.client;
 
 import com.heavenhell.client.gui.ChargeHud;
+import com.heavenhell.client.gui.HudArt;
 import com.heavenhell.client.gui.SystemTheme;
 import com.heavenhell.client.gui.UiUtil;
 import net.minecraft.Util;
@@ -8,6 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 import java.util.ArrayList;
@@ -17,7 +19,7 @@ import java.util.List;
 /** HUD permanente del Sistema: nivel, barra de XP, aviso de puntos, "+N XP" y banner de subida de nivel. */
 public final class SystemHud {
 
-    public static final int BAR_W = 81;
+    public static final int BAR_W = 85;
     private static final long POPUP_MS = 1800L;
     private static final long BANNER_MS = 4200L;
 
@@ -36,7 +38,7 @@ public final class SystemHud {
 
     /** Arriba de la barra de maná (la de sangre del Vampiro va encima de este valor). */
     public static int manaBarY(int height) {
-        return height - 51;
+        return height - 63;
     }
 
     public static void pushXp(int amount) {
@@ -75,28 +77,23 @@ public final class SystemHud {
     }
 
     /**
-     * Barras al estilo del juego base, sobre la fila del hambre: maná (azul lapislázuli con muescas como la barra de
-     * experiencia), una fina de experiencia del Sistema debajo, y el nivel a la izquierda. Los vampiros ven además su
-     * sangre, que es lo que gastan al conjurar.
+     * Barras del Sistema sobre la fila del hambre: maná con marco biselado y adorno de la facción, una tira fina de
+     * experiencia debajo y la insignia de nivel a la izquierda. Los vampiros ven además su sangre, que es lo que
+     * gastan al conjurar.
      */
     private static void renderBars(GuiGraphics g, Font font, SystemTheme theme, int width, int height, long now) {
         int x = barX(width);
         int y = manaBarY(height);
+        ResourceLocation sheet = HudArt.sheet(ClientPlayerData.getFaction());
+        boolean dark = ClientPlayerData.getFaction() == com.heavenhell.faction.Faction.DARKNESS;
         boolean hasMana = ClientPlayerData.getSystemClass() != com.heavenhell.classes.SystemClass.NONE;
         float mana = hasMana ? ClientSkillState.getMana() : 0.0F;
         float max = Math.max(1.0F, ClientSkillState.getMaxMana());
         float frac = Mth.clamp(mana / max, 0.0F, 1.0F);
 
-        // maná
         if (hasMana) {
-            vanillaBar(g, x, y, BAR_W, 7, frac, 0xFF2A3FA0, 0xFF5878E8, 0xFF8EA8FF);
-            String text = (int) mana + "/" + (int) max;
-            g.pose().pushPose();
-            float s = 0.7F;
-            g.pose().translate(x + BAR_W / 2.0F - font.width(text) * s / 2.0F, y + 0.5F, 0.0F);
-            g.pose().scale(s, s, 1.0F);
-            g.drawString(font, text, 0, 0, 0xFFFFFFFF, true);
-            g.pose().popPose();
+            HudArt.bar(g, sheet, x, y, frac, HudArt.FILL_MANA);
+            barText(g, font, (int) mana + "/" + (int) max, x, y);
         }
 
         // sangre (solo vampiros): la vida es la sangre; se ve cuánta hay y cuánto va a gastar la carga en curso
@@ -104,62 +101,59 @@ public final class SystemHud {
             var player = Minecraft.getInstance().player;
             float hp = player.getHealth();
             float maxHp = Math.max(1.0F, player.getMaxHealth());
-            int by = y - 9;
-            vanillaBar(g, x, by, BAR_W, 7, Mth.clamp(hp / maxHp, 0.0F, 1.0F), 0xFF6A0E1A, 0xFFB02636, 0xFFE0707C);
+            int by = y - 15;
+            HudArt.bar(g, sheet, x, by, Mth.clamp(hp / maxHp, 0.0F, 1.0F), HudArt.FILL_BLOOD);
             float cost = ChargeHud.pendingBloodCost(); // en puntos de vida
             if (cost > 0.0F) {
                 float lo = Mth.clamp((hp - cost) / maxHp, 0.0F, 1.0F);
                 float hi = Mth.clamp(hp / maxHp, 0.0F, 1.0F);
-                int x0 = x + 1 + Math.round((BAR_W - 2) * lo);
-                int x1 = x + 1 + Math.round((BAR_W - 2) * hi);
-                float blink = 0.55F + 0.45F * (float) Math.sin(now / 120.0D);
-                g.fill(x0, by + 1, x1, by + 6, UiUtil.withAlpha(0xFF1A0508, 0.55F + 0.35F * blink));
+                int x0 = x + HudArt.INNER_X + Math.round(HudArt.FILL_W * lo);
+                int x1 = x + HudArt.INNER_X + Math.round(HudArt.FILL_W * hi);
+                float blink = 0.5F + 0.5F * (float) Math.sin(now / 120.0D);
+                int top = by + HudArt.INNER_Y;
+                g.fill(x0, top, x1, top + HudArt.FILL_H, UiUtil.withAlpha(0xFF12040A, 0.6F + 0.3F * blink));
+                g.fill(x0, top, x0 + 1, top + HudArt.FILL_H, UiUtil.withAlpha(0xFFFFB0BA, 0.5F + 0.4F * blink));
             }
-            String text = String.format(java.util.Locale.ROOT, "%.1f/%d", hp / 2.0F, Math.round(maxHp / 2.0F));
-            g.pose().pushPose();
-            float s = 0.7F;
-            g.pose().translate(x + BAR_W / 2.0F - font.width(text) * s / 2.0F, by + 0.5F, 0.0F);
-            g.pose().scale(s, s, 1.0F);
-            g.drawString(font, text, 0, 0, 0xFFFFFFFF, true);
-            g.pose().popPose();
+            barText(g, font, String.format(java.util.Locale.ROOT, "%.1f/%d", hp / 2.0F, Math.round(maxHp / 2.0F)), x, by);
         }
 
-        // experiencia del Sistema: tira fina bajo el maná
+        // experiencia del Sistema
         float xp = Mth.clamp(ClientPlayerData.getXp() / (float) Math.max(1, ClientPlayerData.xpNeeded()), 0.0F, 1.0F);
-        int xy = y + 9;
-        g.fill(x, xy, x + BAR_W, xy + 3, 0xFF000000);
-        g.fill(x + 1, xy + 1, x + BAR_W - 1, xy + 2, 0xFF3B3B3B);
-        int xw = Math.round((BAR_W - 2) * xp);
-        if (xw > 0) {
-            g.fill(x + 1, xy + 1, x + 1 + xw, xy + 2, 0xFF000000 | theme.glow());
-        }
+        int xy = y + 16;
+        HudArt.xpBar(g, sheet, x, xy, xp);
 
-        // nivel, a la izquierda de la tira de experiencia, con aviso si hay puntos sin gastar
+        // insignia de nivel, a la izquierda de las barras; late cuando hay puntos sin gastar
+        int points = ClientPlayerData.getPoints();
+        boolean pulse = points > 0 && Math.sin(now / 330.0D) > 0.0D;
+        int bx = x - HudArt.BADGE - 2;
+        int byb = y + 5;
+        HudArt.badge(g, sheet, bx, byb, pulse);
         String level = String.valueOf(ClientPlayerData.getLevel());
-        g.drawString(font, level, x - 3 - font.width(level), xy - 3, 0xFF000000 | theme.glow(), true);
-        if (ClientPlayerData.getPoints() > 0) {
+        float ls = level.length() > 2 ? 0.55F : 0.7F;
+        g.pose().pushPose();
+        g.pose().translate(bx + HudArt.BADGE / 2.0F - font.width(level) * ls / 2.0F + 0.2F, byb + HudArt.BADGE / 2.0F - 4.0F * ls, 0.0F);
+        g.pose().scale(ls, ls, 1.0F);
+        g.drawString(font, level, 0, 0, dark ? 0xFFF3D6DE : 0xFFFFF3C4, true);
+        g.pose().popPose();
+        if (points > 0) {
             float blink = 0.5F + 0.5F * (float) Math.sin(now / 260.0D);
-            String pts = "+" + ClientPlayerData.getPoints();
-            g.drawString(font, pts, x + BAR_W - font.width(pts), xy + 4, UiUtil.withAlpha(0xFFFFFF, 0.45F + 0.55F * blink), true);
+            String pts = "+" + points;
+            g.pose().pushPose();
+            g.pose().translate(x + HudArt.FRAME_W + 3, xy - 0.5F, 0.0F);
+            g.pose().scale(0.75F, 0.75F, 1.0F);
+            g.drawString(font, pts, 0, 0, UiUtil.withAlpha(dark ? 0xFFFF8A9A : 0xFFFFE08A, 0.55F + 0.45F * blink), true);
+            g.pose().popPose();
         }
     }
 
-    /** Barra con el aspecto de las del juego base: borde negro, fondo gris oscuro, relleno con brillo y muescas. */
-    static void vanillaBar(GuiGraphics g, int x, int y, int w, int h, float frac, int dark, int mid, int light) {
-        g.fill(x, y, x + w, y + h, 0xFF000000);
-        g.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0xFF373737);
-        int fw = Math.round((w - 2) * Mth.clamp(frac, 0.0F, 1.0F));
-        if (fw > 0) {
-            int ih = h - 2;
-            g.fill(x + 1, y + 1, x + 1 + fw, y + 1 + ih, dark);
-            g.fill(x + 1, y + 1, x + 1 + fw, y + 1 + Math.max(1, ih * 2 / 3), mid);
-            g.fill(x + 1, y + 1, x + 1 + fw, y + 2, light);
-        }
-        // muescas como las de la barra de experiencia
-        for (int i = 1; i < 10; i++) {
-            int nx = x + 1 + Math.round((w - 2) * i / 10.0F);
-            g.fill(nx, y + 1, nx + 1, y + h - 1, 0x55000000);
-        }
+    /** Texto chico centrado en la cuenca de una barra. */
+    private static void barText(GuiGraphics g, Font font, String text, int x, int y) {
+        float s = 0.6F;
+        g.pose().pushPose();
+        g.pose().translate(x + HudArt.FRAME_W / 2.0F - font.width(text) * s / 2.0F, y + HudArt.INNER_Y + 0.1F, 0.0F);
+        g.pose().scale(s, s, 1.0F);
+        g.drawString(font, text, 0, 0, 0xFFFFFFFF, true);
+        g.pose().popPose();
     }
 
     private static void renderPopups(GuiGraphics g, Font font, SystemTheme theme, int width, int height, long now) {
@@ -173,7 +167,7 @@ public final class SystemHud {
                 continue;
             }
             float alpha = t < 0.15F ? t / 0.15F : 1.0F - Mth.clamp((t - 0.55F) / 0.45F, 0.0F, 1.0F);
-            int y = manaBarY(height) - 24 - index * 11 - Math.round(t * 8.0F);
+            int y = manaBarY(height) - 32 - index * 11 - Math.round(t * 8.0F);
             Component text = Component.translatable("hud.heavenhell.xp_gain", (int) p[0]);
             g.drawString(font, text, barX(width) + BAR_W / 2 - font.width(text) / 2, y,
                     UiUtil.withAlpha(theme.glow(), alpha), true);

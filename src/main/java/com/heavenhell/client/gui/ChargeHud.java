@@ -16,9 +16,6 @@ import net.minecraft.util.Mth;
  */
 public final class ChargeHud {
 
-    private static final int W = 81;
-    private static final int H = 7;
-
     private ChargeHud() {
     }
 
@@ -61,34 +58,32 @@ public final class ChargeHud {
         boolean full = c >= 0.999F && cap >= 0.999F;
         float beat = full ? 0.5F + 0.5F * Mth.sin(held * 0.6F) : 0.0F;
 
-        int x = width / 2 - W / 2;
-        int y = height / 2 + 22;
+        int x = width / 2 - HudArt.FRAME_W / 2;
+        int y = height / 2 + 18;
+        var sheet = HudArt.sheet(ClientPlayerData.getFaction());
 
-        g.fill(x, y, x + W, y + H, full ? lerpColor(0xFF000000, 0xFFD23A4C, beat) : 0xFF000000);
-        g.fill(x + 1, y + 1, x + W - 1, y + H - 1, 0xFF373737);
-
-        int inner = W - 2;
-        int fw = Math.round(inner * c);
-        for (int row = 0; row < H - 2; row++) {
-            int color = row == 0 ? 0xFFE0707C : row < 3 ? 0xFFB02636 : 0xFF6A0E1A;
-            if (full) {
-                color = lerpColor(color, 0xFFFF9AA2, beat * 0.4F);
-            }
-            g.fill(x + 1, y + 1 + row, x + 1 + fw, y + 2 + row, color);
-        }
+        HudArt.bar(g, sheet, x, y, c, HudArt.FILL_BLOOD);
+        int ix = x + HudArt.INNER_X;
+        int iy = y + HudArt.INNER_Y;
 
         // zona que no se puede pagar: oscura y rayada
-        int capX = x + 1 + Math.round(inner * cap);
-        if (capX < x + W - 1) {
-            g.fill(capX, y + 1, x + W - 1, y + H - 1, 0xFF1C1C1C);
-            for (int sx = capX; sx < x + W - 1; sx += 3) {
-                g.fill(sx, y + 1, sx + 1, y + H - 1, 0x66000000);
+        int capX = ix + Math.round(HudArt.FILL_W * cap);
+        int endX = ix + HudArt.FILL_W;
+        if (capX < endX) {
+            g.fill(capX, iy, endX, iy + HudArt.FILL_H, 0xF0120508);
+            for (int sx = capX + 1; sx < endX; sx += 3) {
+                g.fill(sx, iy, sx + 1, iy + HudArt.FILL_H, 0x55802030);
             }
         }
 
         // muesca de la carga corta (un cuarto)
-        int nx = x + 1 + inner / 4;
-        g.fill(nx, y + 1, nx + 1, y + H - 1, 0x99FFFFFF);
+        int nx = ix + HudArt.FILL_W / 4;
+        g.fill(nx, iy - 1, nx + 1, iy + HudArt.FILL_H + 1, 0xB0FFFFFF);
+
+        // carga completa: el borde late
+        if (full) {
+            UiUtil.outline(g, x, y + 4, HudArt.FRAME_W, 11, UiUtil.withAlpha(0xFFFF8090, 0.25F + 0.5F * beat));
+        }
     }
 
     private static int lerpColor(int a, int b, float t) {
