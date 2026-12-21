@@ -71,6 +71,7 @@ public final class ClientModEvents {
                 ctx, new com.heavenhell.client.model.HeraldModel(ctx.bakeLayer(ModModelLayers.HERALD))));
         event.registerEntityRenderer(ModEntities.ABADDON.get(), ctx -> new RiftMobRenderer<AbaddonEntity, AbaddonModel>(
                 ctx, new AbaddonModel(ctx.bakeLayer(ModModelLayers.ABADDON)), 1.4F, tex("abaddon"), tex("abaddon_glow"), 1.75F));
+        event.registerEntityRenderer(ModEntities.VISITOR.get(), com.heavenhell.client.render.VisitorRenderer::new);
         event.registerEntityRenderer(ModEntities.ABYSS_LOCUST.get(), ctx -> new RiftMobRenderer<AbyssLocustEntity, AbyssLocustModel>(
                 ctx, new AbyssLocustModel(ctx.bakeLayer(ModModelLayers.ABYSS_LOCUST)), 0.2F, tex("abyss_locust"), tex("abyss_locust_glow"), 1.3F));
     }

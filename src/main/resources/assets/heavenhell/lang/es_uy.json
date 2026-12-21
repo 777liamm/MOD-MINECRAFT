@@ -435,5 +435,15 @@
   "subtitles.heavenhell.demon_cast": "Magia abismal",
   "subtitles.heavenhell.demon_impact": "Estallido abismal",
   "subtitles.heavenhell.holy_cast": "Magia sagrada",
-  "subtitles.heavenhell.holy_impact": "Estallido sagrado"
+  "subtitles.heavenhell.holy_impact": "Estallido sagrado",
+  "entity.heavenhell.visitor": "Visitante",
+  "visitor.heavenhell.vampire.name": "Vespera, noble de la sangre",
+  "visitor.heavenhell.vampire.friendly": "Qué noche tan bonita para encontrar talento. Mi casa mira este mundo con curiosidad... y yo, con hambre de saber qué podés hacer. ¿Querés un encargo?",
+  "visitor.heavenhell.vampire.cold": "Hueles a luz. Qué lástima. Guardá el acero, hoy no vine a pelear... ni a ayudarte.",
+  "visitor.heavenhell.vampire.not_yet": "Todavía no elegiste de qué lado de la grieta vas a estar. Volveré cuando tengas algo que ofrecer.",
+  "visitor.heavenhell.vampire.no_task": "Ya cargás con un encargo, o todavía no hay ninguno para vos.",
+  "visitor.heavenhell.ask_task": "Pedir encargo",
+  "visitor.heavenhell.leave": "Despedirse",
+  "visitor.heavenhell.arrival.title": "Alguien cruzó la grieta",
+  "visitor.heavenhell.arrival.body": "Te observa desde cerca."
 }

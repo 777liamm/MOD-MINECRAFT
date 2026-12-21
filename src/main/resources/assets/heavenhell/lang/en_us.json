@@ -435,5 +435,15 @@
   "subtitles.heavenhell.demon_cast": "Abyssal spell",
   "subtitles.heavenhell.demon_impact": "Abyssal burst",
   "subtitles.heavenhell.holy_cast": "Holy spell",
-  "subtitles.heavenhell.holy_impact": "Holy burst"
+  "subtitles.heavenhell.holy_impact": "Holy burst",
+  "entity.heavenhell.visitor": "Visitor",
+  "visitor.heavenhell.vampire.name": "Vespera, noble of the blood",
+  "visitor.heavenhell.vampire.friendly": "What a lovely night to find talent. My house watches this world with curiosity... and I am eager to see what you can do. Care for a task?",
+  "visitor.heavenhell.vampire.cold": "You smell of light. What a shame. Put the steel away, I did not come to fight... or to help you.",
+  "visitor.heavenhell.vampire.not_yet": "You have not yet chosen your side of the rift. I will return when you have something to offer.",
+  "visitor.heavenhell.vampire.no_task": "You already carry a task, or there is none for you yet.",
+  "visitor.heavenhell.ask_task": "Ask for a task",
+  "visitor.heavenhell.leave": "Take leave",
+  "visitor.heavenhell.arrival.title": "Someone crossed the rift",
+  "visitor.heavenhell.arrival.body": "They are watching you from nearby."
 }

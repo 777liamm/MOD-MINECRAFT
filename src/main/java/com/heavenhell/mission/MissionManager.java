@@ -108,6 +108,16 @@ public final class MissionManager {
         start(player, data, options.get(player.getRandom().nextInt(options.size())));
     }
 
+    /** Encargo pedido a una visitante: empieza uno ahora si no hay ninguno activo. */
+    public static boolean requestMission(ServerPlayer player) {
+        PlayerSystemData data = ModCapabilities.get(player);
+        if (data.getState() != AwakeningState.CHOSEN || data.getLevel() < 1 || !data.getMissionId().isEmpty()) {
+            return false;
+        }
+        offer(player, data);
+        return !data.getMissionId().isEmpty();
+    }
+
     private static boolean hasSeal(ServerPlayer player) {
         return player.getInventory().contains(new ItemStack(ModItems.ABADDON_SEAL.get()));
     }

@@ -120,6 +120,14 @@ public final class ModEntities {
                     .fireImmune()
                     .build("herald"));
 
+    /** Visitante del Otro Mundo. */
+    public static final RegistryObject<EntityType<com.heavenhell.entity.mob.VisitorEntity>> VISITOR = ENTITIES.register("visitor",
+            () -> EntityType.Builder.<com.heavenhell.entity.mob.VisitorEntity>of(com.heavenhell.entity.mob.VisitorEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 1.8F)
+                    .clientTrackingRange(10)
+                    .fireImmune()
+                    .build("visitor"));
+
     public static final RegistryObject<EntityType<AbyssLocustEntity>> ABYSS_LOCUST = ENTITIES.register("abyss_locust",
             () -> EntityType.Builder.<AbyssLocustEntity>of(AbyssLocustEntity::new, MobCategory.MONSTER)
                     .sized(0.5F, 0.4F)

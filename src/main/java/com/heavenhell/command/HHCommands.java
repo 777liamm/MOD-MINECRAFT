@@ -56,6 +56,11 @@ public final class HHCommands {
                         .requires(source -> source.hasPermission(2))
                         .then(Commands.literal("awaken")
                                 .executes(ctx -> awaken(ctx.getSource())))
+                        .then(Commands.literal("visitor")
+                                .executes(ctx -> {
+                                    ServerPlayer target = ctx.getSource().getPlayerOrException();
+                                    return com.heavenhell.visit.VisitorManager.visit(target) ? 1 : 0;
+                                }))
                         .then(Commands.literal("reset_world")
                                 .executes(ctx -> resetWorld(ctx.getSource())))
                         .then(Commands.literal("status")
