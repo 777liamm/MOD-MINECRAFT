@@ -21,11 +21,13 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** Decide cuándo aparece una visitante cerca de un jugador. Por ahora: la vampira, de noche, a la Oscuridad. */
+/** Decide cuándo aparece un Visitante cerca de un jugador: los de su bando, la Oscuridad de noche y la Luz de día. */
 @Mod.EventBusSubscriber(modid = HeavenHellMod.MODID)
 public final class VisitorManager {
 
@@ -45,14 +47,14 @@ public final class VisitorManager {
         }
         PlayerSystemData data = ModCapabilities.get(player);
         ServerLevel level = player.serverLevel();
-        if (data.getState() != AwakeningState.CHOSEN || data.getFaction() != Faction.DARKNESS || data.getLevel() < 1
-                || level.dimension() != Level.OVERWORLD || !level.isNight() || !player.isAlive() || player.isSpectator()) {
+        if (data.getState() != AwakeningState.CHOSEN || data.getFaction() == Faction.NONE || data.getLevel() < 1
+                || level.dimension() != Level.OVERWORLD || level.isNight() != (data.getFaction() == Faction.DARKNESS) || !player.isAlive() || player.isSpectator()) {
             return;
         }
         int left = WAIT.getOrDefault(player.getUUID(), FIRST_SECONDS) - 1;
         if (left <= 0) {
             boolean near = !level.getEntitiesOfClass(VisitorEntity.class, player.getBoundingBox().inflate(96.0D)).isEmpty();
-            if (!near && visit(player)) {
+            if (!near && visit(player, randomFor(player, data.getFaction()))) {
                 left = MIN_SECONDS + player.getRandom().nextInt(RANGE_SECONDS);
             } else {
                 left = 30;
@@ -61,8 +63,19 @@ public final class VisitorManager {
         WAIT.put(player.getUUID(), left);
     }
 
+    /** Uno de los Visitantes de ese bando al azar (sin bando: cualquiera). */
+    public static VisitorKind randomFor(ServerPlayer player, Faction faction) {
+        List<VisitorKind> options = new ArrayList<>();
+        for (VisitorKind kind : VisitorKind.values()) {
+            if (faction == Faction.NONE || kind.faction() == faction) {
+                options.add(kind);
+            }
+        }
+        return options.get(player.getRandom().nextInt(options.size()));
+    }
+
     /** Hace aparecer una visitante a unos pasos, sobre el suelo. Devuelve false si no hay lugar. */
-    public static boolean visit(ServerPlayer player) {
+    public static boolean visit(ServerPlayer player, VisitorKind kind) {
         ServerLevel level = player.serverLevel();
         for (int attempt = 0; attempt < 16; attempt++) {
             double angle = player.getRandom().nextDouble() * Math.PI * 2.0D;
@@ -77,6 +90,7 @@ public final class VisitorManager {
             if (visitor == null) {
                 return false;
             }
+            visitor.setKind(kind);
             float yaw = (float) (Math.toDegrees(Math.atan2(player.getZ() - z, player.getX() - x)) - 90.0D);
             visitor.moveTo(x + 0.5D, pos.getY(), z + 0.5D, yaw, 0.0F);
             visitor.setYHeadRot(yaw);
@@ -85,7 +99,8 @@ public final class VisitorManager {
             }
             level.addFreshEntity(visitor);
             level.playSound(null, pos, SoundEvents.ILLUSIONER_PREPARE_MIRROR, SoundSource.NEUTRAL, 1.0F, 0.7F);
-            ModNetwork.sendTo(player, new S2CNotificationPacket(NotificationStyle.DARK,
+            int style = kind.faction() == Faction.LIGHT ? NotificationStyle.LIGHT : NotificationStyle.DARK;
+            ModNetwork.sendTo(player, new S2CNotificationPacket(style,
                     "visitor.heavenhell.arrival.title", "visitor.heavenhell.arrival.body"));
             return true;
         }

@@ -47,6 +47,21 @@ public final class HHCommands {
     private HHCommands() {
     }
 
+    /** /hh visitor [nombre]: hace llegar a un Visitante (sin nombre, uno de tu bando). */
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> visitorCommand() {
+        var node = Commands.literal("visitor").executes(ctx -> {
+            ServerPlayer target = ctx.getSource().getPlayerOrException();
+            var faction = com.heavenhell.data.ModCapabilities.get(target).getFaction();
+            return com.heavenhell.visit.VisitorManager.visit(target,
+                    com.heavenhell.visit.VisitorManager.randomFor(target, faction)) ? 1 : 0;
+        });
+        for (com.heavenhell.visit.VisitorKind kind : com.heavenhell.visit.VisitorKind.values()) {
+            node.then(Commands.literal(kind.id()).executes(ctx ->
+                    com.heavenhell.visit.VisitorManager.visit(ctx.getSource().getPlayerOrException(), kind) ? 1 : 0));
+        }
+        return node;
+    }
+
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         CommandDispatcher<CommandSourceStack> dispatcher = event.getDispatcher();
@@ -56,11 +71,7 @@ public final class HHCommands {
                         .requires(source -> source.hasPermission(2))
                         .then(Commands.literal("awaken")
                                 .executes(ctx -> awaken(ctx.getSource())))
-                        .then(Commands.literal("visitor")
-                                .executes(ctx -> {
-                                    ServerPlayer target = ctx.getSource().getPlayerOrException();
-                                    return com.heavenhell.visit.VisitorManager.visit(target) ? 1 : 0;
-                                }))
+                        .then(visitorCommand())
                         .then(Commands.literal("reset_world")
                                 .executes(ctx -> resetWorld(ctx.getSource())))
                         .then(Commands.literal("status")

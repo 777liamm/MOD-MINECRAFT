@@ -6,6 +6,11 @@ import com.heavenhell.data.PlayerSystemData.AwakeningState;
 import com.heavenhell.faction.Faction;
 import com.heavenhell.network.ModNetwork;
 import com.heavenhell.network.packet.S2COpenVisitorPacket;
+import com.heavenhell.visit.VisitorKind;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -41,6 +46,9 @@ public class VisitorEntity extends PathfinderMob {
 
     private static final int STAY_TICKS = 20 * 60 * 5;
 
+    private static final EntityDataAccessor<Integer> KIND =
+            SynchedEntityData.defineId(VisitorEntity.class, EntityDataSerializers.INT);
+
     private int age;
 
     public VisitorEntity(EntityType<? extends PathfinderMob> type, Level level) {
@@ -54,9 +62,28 @@ public class VisitorEntity extends PathfinderMob {
                 .add(Attributes.MOVEMENT_SPEED, 0.25D);
     }
 
-    /** Bando al que pertenece esta visitante. */
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(KIND, 0);
+    }
+
+    public VisitorKind kind() {
+        return VisitorKind.byOrdinal(entityData.get(KIND));
+    }
+
+    public void setKind(VisitorKind kind) {
+        entityData.set(KIND, kind.ordinal());
+    }
+
+    @Override
+    protected Component getTypeName() {
+        return Component.translatable(kind().langKey("name"));
+    }
+
+    /** Bando del que viene. */
     public Faction visitorFaction() {
-        return Faction.DARKNESS;
+        return kind().faction();
     }
 
     public int attitudeTo(ServerPlayer player) {
@@ -94,7 +121,8 @@ public class VisitorEntity extends PathfinderMob {
             if (++age >= STAY_TICKS) {
                 farewell(server);
             } else if (age % 10 == 0) {
-                server.sendParticles(new DustParticleOptions(new Vector3f(0.55F, 0.05F, 0.14F), 0.9F),
+                server.sendParticles(new DustParticleOptions(visitorFaction() == Faction.LIGHT
+                        ? new Vector3f(0.95F, 0.82F, 0.45F) : new Vector3f(0.55F, 0.05F, 0.14F), 0.9F),
                         getX(), getY() + 0.15D, getZ(), 3, 0.35D, 0.05D, 0.35D, 0.0D);
             }
         }
@@ -131,11 +159,17 @@ public class VisitorEntity extends PathfinderMob {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("VisitAge", age);
+        tag.putString("VisitorKind", kind().name());
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         age = tag.getInt("VisitAge");
+        for (VisitorKind k : VisitorKind.values()) {
+            if (k.name().equals(tag.getString("VisitorKind"))) {
+                setKind(k);
+            }
+        }
     }
 }

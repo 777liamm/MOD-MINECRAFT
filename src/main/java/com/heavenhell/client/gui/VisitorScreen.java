@@ -1,6 +1,8 @@
 package com.heavenhell.client.gui;
 
 import com.heavenhell.entity.mob.VisitorEntity;
+import com.heavenhell.faction.Faction;
+import com.heavenhell.visit.VisitorKind;
 import com.heavenhell.network.ModNetwork;
 import com.heavenhell.network.packet.C2SVisitorMissionPacket;
 import net.minecraft.Util;
@@ -28,13 +30,23 @@ public class VisitorScreen extends Screen {
     private final long openedAt = Util.getMillis();
 
     public VisitorScreen(int entityId, int attitude) {
-        super(Component.translatable("visitor.heavenhell.vampire.name"));
+        super(Component.empty());
         this.entityId = entityId;
         this.attitude = attitude;
     }
 
     public static void open(int entityId, int attitude) {
         Minecraft.getInstance().setScreen(new VisitorScreen(entityId, attitude));
+    }
+
+    private VisitorKind kind() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.level != null && mc.level.getEntity(entityId) instanceof VisitorEntity visitor
+                ? visitor.kind() : VisitorKind.VESPERA;
+    }
+
+    private SystemTheme theme() {
+        return kind().faction() == Faction.LIGHT ? SystemTheme.LIGHT : SystemTheme.DARK;
     }
 
     private int left() {
@@ -53,11 +65,11 @@ public class VisitorScreen extends Screen {
             addRenderableWidget(new SystemButton(x, y, 100, 16, Component.translatable("visitor.heavenhell.ask_task"), b -> {
                 ModNetwork.sendToServer(new C2SVisitorMissionPacket(entityId));
                 onClose();
-            }, SystemTheme.DARK));
+            }, theme()));
             x += 106;
         }
         addRenderableWidget(new SystemButton(x, y, 80, 16, Component.translatable("visitor.heavenhell.leave"),
-                b -> onClose(), SystemTheme.DARK));
+                b -> onClose(), theme()));
     }
 
     @Override
@@ -70,11 +82,11 @@ public class VisitorScreen extends Screen {
         float fade = Mth.clamp((Util.getMillis() - openedAt) / 250.0F, 0.0F, 1.0F);
         int x = left();
         int y = top();
-        SystemTheme theme = SystemTheme.DARK;
+        SystemTheme theme = theme();
         UiUtil.drawPanel(g, x, y, PW, PH, theme, fade, 0.7F);
 
         // retrato
-        g.fill(x + 8, y + 10, x + PORTRAIT_W, y + PH - 10, UiUtil.withAlpha(0xFF12040A, fade));
+        g.fill(x + 8, y + 10, x + PORTRAIT_W, y + PH - 10, UiUtil.withAlpha(theme.buttonBg(), fade));
         UiUtil.outline(g, x + 8, y + 10, PORTRAIT_W - 8, PH - 20, UiUtil.withAlpha(theme.border(), fade));
         if (minecraft != null && minecraft.level != null && minecraft.level.getEntity(entityId) instanceof LivingEntity living) {
             int cx = x + 8 + (PORTRAIT_W - 8) / 2;
@@ -83,15 +95,15 @@ public class VisitorScreen extends Screen {
 
         int tx = x + PORTRAIT_W + 8;
         int tw = PW - PORTRAIT_W - 18;
-        g.drawString(font, Component.translatable("visitor.heavenhell.vampire.name").withStyle(Style.EMPTY.withBold(true)),
-                tx, y + 12, theme.title(), true);
+        g.drawString(font, Component.translatable(kind().langKey("name")).withStyle(Style.EMPTY.withBold(true)),
+                tx, y + 12, theme.title(), false);
         UiUtil.drawDivider(g, tx + tw / 2, y + 26, tw / 2, UiUtil.withAlpha(theme.border(), fade));
 
-        String key = switch (attitude) {
-            case VisitorEntity.FRIENDLY -> "visitor.heavenhell.vampire.friendly";
-            case VisitorEntity.COLD -> "visitor.heavenhell.vampire.cold";
-            default -> "visitor.heavenhell.vampire.not_yet";
-        };
+        String key = kind().langKey(switch (attitude) {
+            case VisitorEntity.FRIENDLY -> "friendly";
+            case VisitorEntity.COLD -> "cold";
+            default -> "not_yet";
+        });
         // el texto se escribe de a poco, como si hablara
         String full = Component.translatable(key).getString();
         int shown = Mth.clamp((int) ((Util.getMillis() - openedAt) / 22L), 0, full.length());

@@ -5,7 +5,7 @@ cuello alto con ribetes de oro viejo, broche de reloj de arena y botas negras.
 """
 from PIL import Image
 
-OUT = 'src/main/resources/assets/heavenhell/textures/entity/visitor/vampire.png'
+OUT = 'src/main/resources/assets/heavenhell/textures/entity/visitor/vespera.png'
 SCR = '/tmp/claude-0/-home-claude/de2fcf1a-3108-55d1-a8f2-ca6d049b8baa/scratchpad/'
 im = Image.new('RGBA', (64, 64), (0, 0, 0, 0))
 

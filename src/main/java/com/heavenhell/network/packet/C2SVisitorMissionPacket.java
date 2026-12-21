@@ -1,6 +1,7 @@
 package com.heavenhell.network.packet;
 
 import com.heavenhell.entity.mob.VisitorEntity;
+import com.heavenhell.faction.Faction;
 import com.heavenhell.mission.MissionManager;
 import com.heavenhell.network.ModNetwork;
 import com.heavenhell.network.NotificationStyle;
@@ -36,8 +37,9 @@ public class C2SVisitorMissionPacket {
                 return;
             }
             if (!MissionManager.requestMission(player)) {
-                ModNetwork.sendTo(player, new S2CNotificationPacket(NotificationStyle.DARK,
-                        "visitor.heavenhell.vampire.name", "visitor.heavenhell.vampire.no_task"));
+                int style = visitor.visitorFaction() == Faction.LIGHT ? NotificationStyle.LIGHT : NotificationStyle.DARK;
+                ModNetwork.sendTo(player, new S2CNotificationPacket(style,
+                        visitor.kind().langKey("name"), "visitor.heavenhell.no_task"));
             }
         });
         ctx.get().setPacketHandled(true);

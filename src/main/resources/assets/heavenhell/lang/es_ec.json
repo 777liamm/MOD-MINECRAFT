@@ -441,9 +441,21 @@
   "visitor.heavenhell.vampire.friendly": "Qué noche tan bonita para encontrar talento. Mi casa mira este mundo con curiosidad... y yo, con hambre de saber qué podés hacer. ¿Querés un encargo?",
   "visitor.heavenhell.vampire.cold": "Hueles a luz. Qué lástima. Guardá el acero, hoy no vine a pelear... ni a ayudarte.",
   "visitor.heavenhell.vampire.not_yet": "Todavía no elegiste de qué lado de la grieta vas a estar. Volveré cuando tengas algo que ofrecer.",
-  "visitor.heavenhell.vampire.no_task": "Ya cargás con un encargo, o todavía no hay ninguno para vos.",
   "visitor.heavenhell.ask_task": "Pedir encargo",
   "visitor.heavenhell.leave": "Despedirse",
   "visitor.heavenhell.arrival.title": "Alguien cruzó la grieta",
-  "visitor.heavenhell.arrival.body": "Te observa desde cerca."
+  "visitor.heavenhell.arrival.body": "Alguien del Otro Mundo te observa de cerca.",
+  "visitor.heavenhell.aurelio.name": "Sir Aurelio, mensajero del alba",
+  "visitor.heavenhell.aurelio.friendly": "¡Salud! Cabalgué desde el otro lado para buscar brazos firmes. La Orden no promete gloria fácil, pero sí una causa. ¿Aceptás un encargo?",
+  "visitor.heavenhell.aurelio.cold": "Siento la sombra en vos. Hoy mi espada se queda en la vaina por cortesía. No abuses de ella.",
+  "visitor.heavenhell.aurelio.not_yet": "Todavía no juraste lealtad a nadie. Pensalo bien; volveré a preguntar.",
+  "visitor.heavenhell.ilse.name": "Ilse, la que ve sin ojos",
+  "visitor.heavenhell.ilse.friendly": "Te vi antes de que llegaras... o quizá fuiste vos quien me vio. Hay un hilo que te lleva a una prueba. ¿Querés seguirlo?",
+  "visitor.heavenhell.ilse.cold": "Tu hilo se tuerce hacia la noche. No voy a cortarlo yo. Tampoco voy a sostenerlo.",
+  "visitor.heavenhell.ilse.not_yet": "Tu hilo todavía no tiene color. Volvé a mí cuando lo tenga.",
+  "visitor.heavenhell.malakar.name": "Malakar, tratante de pactos",
+  "visitor.heavenhell.malakar.friendly": "¡Cliente nuevo! Acá no se regala nada, pero todo trabajo se paga. Tengo un asuntito que necesita manos discretas. ¿Trato?",
+  "visitor.heavenhell.malakar.cold": "Luz. Mal negocio. Sin ofender, pero con los tuyos no fío ni el saludo.",
+  "visitor.heavenhell.malakar.not_yet": "Sin bando no hay contrato, amigo. Elegí primero, firmamos después.",
+  "visitor.heavenhell.no_task": "Ya cargás con un encargo, o todavía no hay ninguno para vos."
 }
