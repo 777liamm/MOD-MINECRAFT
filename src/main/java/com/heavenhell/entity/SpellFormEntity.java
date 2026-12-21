@@ -60,7 +60,19 @@ public class SpellFormEntity extends Entity {
         e.entityData.set(DATA_OWNER, ownerId);
         e.entityData.set(DATA_TARGET, targetId);
         level.addFreshEntity(e);
+        playFormSound(level, kind, school, pos, size);
         return e;
+    }
+
+    /** Sonido propio de cada escuela: impacto en las explosiones, conjuro en el resto. */
+    private static void playFormSound(ServerLevel level, int kind, int school, Vec3 pos, float size) {
+        boolean holy = school == HOLY;
+        boolean impact = kind == BLAST;
+        net.minecraft.sounds.SoundEvent ev = holy
+                ? (impact ? com.heavenhell.registry.ModSounds.HOLY_IMPACT.get() : com.heavenhell.registry.ModSounds.HOLY_CAST.get())
+                : (impact ? com.heavenhell.registry.ModSounds.DEMON_IMPACT.get() : com.heavenhell.registry.ModSounds.DEMON_CAST.get());
+        float vol = 0.7F + Math.min(0.5F, size * 0.08F);
+        level.playSound(null, pos.x, pos.y, pos.z, ev, net.minecraft.sounds.SoundSource.PLAYERS, vol, 0.95F + level.random.nextFloat() * 0.1F);
     }
 
     /** Columna de llamas: radio en la base, altura y duración en ticks. */

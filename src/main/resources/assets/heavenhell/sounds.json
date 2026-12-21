@@ -1,0 +1,6 @@
+{
+  "demon_cast": { "sounds": [ "heavenhell:demon_cast" ], "subtitle": "subtitles.heavenhell.demon_cast" },
+  "demon_impact": { "sounds": [ "heavenhell:demon_impact" ], "subtitle": "subtitles.heavenhell.demon_impact" },
+  "holy_cast": { "sounds": [ "heavenhell:holy_cast" ], "subtitle": "subtitles.heavenhell.holy_cast" },
+  "holy_impact": { "sounds": [ "heavenhell:holy_impact" ], "subtitle": "subtitles.heavenhell.holy_impact" }
+}

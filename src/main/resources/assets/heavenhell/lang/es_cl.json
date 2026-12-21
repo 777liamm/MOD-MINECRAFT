@@ -431,5 +431,9 @@
   "message.heavenhell.no_swap_target": "Mira a una de tus sombras.",
   "entity.heavenhell.shadow_hound": "Sabueso de sombra",
   "entity.heavenhell.shadow_brute": "Coloso de sombra",
-  "entity.heavenhell.shadow_wasp": "Avispa de sombra"
+  "entity.heavenhell.shadow_wasp": "Avispa de sombra",
+  "subtitles.heavenhell.demon_cast": "Magia abismal",
+  "subtitles.heavenhell.demon_impact": "Estallido abismal",
+  "subtitles.heavenhell.holy_cast": "Magia sagrada",
+  "subtitles.heavenhell.holy_impact": "Estallido sagrado"
 }
