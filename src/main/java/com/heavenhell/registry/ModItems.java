@@ -24,6 +24,9 @@ public final class ModItems {
     public static final RegistryObject<Item> AWAKENING_KEY = ITEMS.register("awakening_key",
             () -> new AwakeningKeyItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
 
+    public static final RegistryObject<Item> RIFT_SHARD = ITEMS.register("rift_shard",
+            () -> new com.heavenhell.item.RiftShardItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
+
     public static final RegistryObject<Item> ABADDON_SEAL = ITEMS.register("abaddon_seal",
             () -> new AbaddonSealItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
 

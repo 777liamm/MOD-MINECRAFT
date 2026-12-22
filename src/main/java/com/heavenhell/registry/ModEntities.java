@@ -128,6 +128,15 @@ public final class ModEntities {
                     .fireImmune()
                     .build("visitor"));
 
+    /** Entrada y salida de las mazmorras de grieta. */
+    public static final RegistryObject<EntityType<com.heavenhell.entity.RiftPortalEntity>> RIFT_PORTAL = ENTITIES.register("rift_portal",
+            () -> EntityType.Builder.<com.heavenhell.entity.RiftPortalEntity>of(com.heavenhell.entity.RiftPortalEntity::new, MobCategory.MISC)
+                    .sized(1.0F, 2.8F)
+                    .clientTrackingRange(8)
+                    .fireImmune()
+                    .noSave()
+                    .build("rift_portal"));
+
     public static final RegistryObject<EntityType<AbyssLocustEntity>> ABYSS_LOCUST = ENTITIES.register("abyss_locust",
             () -> EntityType.Builder.<AbyssLocustEntity>of(AbyssLocustEntity::new, MobCategory.MONSTER)
                     .sized(0.5F, 0.4F)
