@@ -86,6 +86,14 @@ public final class ClientModEvents {
         event.registerLayerDefinition(ModModelLayers.RIFT_WATCHER, RiftWatcherModel::createBodyLayer);
         event.registerLayerDefinition(ModModelLayers.STONE_CREEPER, StoneCreeperModel::createBodyLayer);
         event.registerLayerDefinition(ModModelLayers.ABADDON, AbaddonModel::createBodyLayer);
+        event.registerLayerDefinition(com.heavenhell.client.model.VisitorModel.layer(com.heavenhell.visit.VisitorKind.VESPERA),
+                com.heavenhell.client.model.VisitorParts::vespera);
+        event.registerLayerDefinition(com.heavenhell.client.model.VisitorModel.layer(com.heavenhell.visit.VisitorKind.MALAKAR),
+                com.heavenhell.client.model.VisitorParts::malakar);
+        event.registerLayerDefinition(com.heavenhell.client.model.VisitorModel.layer(com.heavenhell.visit.VisitorKind.AURELIO),
+                com.heavenhell.client.model.VisitorParts::aurelio);
+        event.registerLayerDefinition(com.heavenhell.client.model.VisitorModel.layer(com.heavenhell.visit.VisitorKind.ILSE),
+                com.heavenhell.client.model.VisitorParts::ilse);
         event.registerLayerDefinition(ModModelLayers.HERALD, com.heavenhell.client.model.HeraldModel::createBodyLayer);
         event.registerLayerDefinition(ModModelLayers.ABYSS_LOCUST, AbyssLocustModel::createBodyLayer);
         event.registerLayerDefinition(ModModelLayers.SHADOW_SOLDIER, com.heavenhell.client.model.ShadowSoldierLayer::createBodyLayer);

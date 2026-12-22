@@ -121,10 +121,6 @@ def malakar():
            ['KKkKKkKK', 'KsSSSSsK', 'sSSSSSSs', 'sddSSdds', 'SEkSSkES', 'SSSssSSS', 'sWWGWWWs', 'ddKKKKdd'],
            ['KKKKKKKK', 'KKKKKKsS', 'kKKKKsSS', 'kKKSsSSS', 'kkKsdSSS', '.kksssSS', '..dsssKK', '...ddKKK'],
            ['KKKKKKKK', 'KkKKKKkK', 'KKKKKKKK', 'kKKkkKKk', 'kkKKKKkk', 'kkkKKkkk', 'ddkkkkdd', 'dddddddd'], 'd')
-    s.hat(['N......N', 'Nn....nN', '.n....n.', '.m....m.', '........', '........', '........', '........'],
-          ['N......N', 'nN....Nn', '.m....m.'] + ['........'] * 5,
-          ['.....NN.', '...nnNn.', '..mnn...', '..mm....', '......S.', '........', '......G.', '........'],
-          ['N......N', 'n......n', 'm......m'] + ['........'] * 5)
     s.torso(['qPGssGPq', 'pPPGGPPp', 'pPPKKPPp', 'pPGKKGPp', 'pPPKKPPp', 'pPGKKGPp', 'qPPKKPPq', 'LLlGGlLL', 'lLlLLlLl', 'pPPqqPPp', 'pPpqqpPp', 'qppqqppq'],
             ['qPPPPPPq', 'pPPPPPPp', 'pPPqqPPp', 'pPqPPqPp', 'pPPqqPPp', 'pPPPPPPp', 'qPPPPPPq', 'qppppppq', 'LLLLLLLL', 'pPPqqPPp', 'pPpqqpPp', 'qppqqppq'],
             ['pPPp'] * 7 + ['LLLL', 'LllL', 'pPPp', 'pPPp', 'qppq'], 's')

@@ -65,7 +65,7 @@ box(0, 0, 8, 8, 8, head_top, head_bot, side_r, face, mirror(side_r), back)
 # capa exterior de la cabeza: flequillo ladeado y mechones que salen, más las puntas de las orejas
 hat_top = ['........', '.aAAAa..', '.AAaaAA.', '.aAaAAa.', '.aaAAaa.', '..AAaa..', '...aA...', '........']
 hat_front = ['aAAAaAAa', 'AAaaAaAA', 'Aa....aA', 'a......a', 'a.......', 'b.......', '........', '........']
-hat_side = ['aaaAAAAa', 'baAAaaAA', 'baaa..aA', 'bba.....', 'bb...Ss.', 'b.....s.', '........', '........']
+hat_side = ['aaaAAAAa', 'baAAaaAA', 'baaa..aA', 'bba.....', 'bb......', 'b.......', '........', '........']
 hat_back = ['........', '.aAAAaa.', 'aAaaaAAa', 'aaaaaaaa', '.baaaab.', '..bbbb..', '...Aa...', '...aA...']
 box(32, 0, 8, 8, 8, hat_top, ['........'] * 8, hat_side, hat_front, mirror(hat_side), hat_back)
 
