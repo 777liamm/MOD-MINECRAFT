@@ -147,6 +147,15 @@ public final class SkillManager {
         }
     }
 
+    /** Devuelve una parte del maná máximo (al transformarse). */
+    public static void restoreMana(ServerPlayer player, double fraction) {
+        PlayerSystemData data = ModCapabilities.get(player);
+        PlayerSkillState state = state(player);
+        double max = maxMana(data);
+        state.mana = state.mana < 0.0D ? max : Math.min(max, state.mana + max * fraction);
+        sendState(player);
+    }
+
     public static void sendState(ServerPlayer player) {
         PlayerSystemData data = ModCapabilities.get(player);
         PlayerSkillState state = state(player);

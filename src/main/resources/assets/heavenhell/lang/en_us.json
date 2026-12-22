@@ -459,5 +459,15 @@
   "item.heavenhell.visitor_egg_vespera": "Vespera Spawn Egg",
   "item.heavenhell.visitor_egg_malakar": "Malakar Spawn Egg",
   "item.heavenhell.visitor_egg_aurelio": "Sir Aurelio Spawn Egg",
-  "item.heavenhell.visitor_egg_ilse": "Ilse Spawn Egg"
+  "item.heavenhell.visitor_egg_ilse": "Ilse Spawn Egg",
+  "key.heavenhell.transform": "Transform",
+  "form.heavenhell.demon": "Demon Form",
+  "form.heavenhell.demon.desc": "The abyss lends you its wings.",
+  "form.heavenhell.seraph": "Seraph Form",
+  "form.heavenhell.seraph.desc": "The light claims you as its own.",
+  "form.heavenhell.no_faction": "Choose a side first.",
+  "form.heavenhell.level": "You need level %s to transform.",
+  "form.heavenhell.cooldown": "Not yet: %s s left.",
+  "form.heavenhell.hud": "%s  %s s",
+  "form.heavenhell.hud_cooldown": "Transform in %s s"
 }

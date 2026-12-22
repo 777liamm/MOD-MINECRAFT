@@ -15,6 +15,10 @@ public final class ModKeybinds {
     public static final KeyMapping OPEN_SKILLS = new KeyMapping(
             "key.heavenhell.open_skills", GLFW.GLFW_KEY_H, CATEGORY);
 
+    /** Transformación de la facción. */
+    public static final KeyMapping TRANSFORM = new KeyMapping(
+            "key.heavenhell.transform", GLFW.GLFW_KEY_G, CATEGORY);
+
     /** Los seis espacios de habilidad. */
     public static final KeyMapping[] SKILL_SLOTS = {
             slot(1, GLFW.GLFW_KEY_Z),

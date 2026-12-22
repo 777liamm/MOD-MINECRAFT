@@ -67,9 +67,35 @@ public final class SystemHud {
         SystemTheme theme = SystemTheme.forFaction(ClientPlayerData.getFaction());
         long now = Util.getMillis();
 
+        renderForm(g, font, theme, height);
         renderBars(g, font, theme, width, height, now);
         renderPopups(g, font, theme, width, height, now);
         renderBanner(g, font, theme, width, height, now);
+    }
+
+    /** Arriba de las habilidades: cuánto queda de la transformación, o cuánto falta para repetirla. */
+    private static void renderForm(GuiGraphics g, Font font, SystemTheme theme, int height) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) {
+            return;
+        }
+        long time = mc.level.getGameTime();
+        ClientForms.State state = ClientForms.get(mc.player.getId());
+        Component text = null;
+        if (state != null && state.endedAt < 0L) {
+            text = Component.translatable("form.heavenhell.hud", Component.translatable("form.heavenhell." + state.form.id()),
+                    (Math.max(0L, state.endsAt - time) + 19) / 20);
+        } else if (ClientForms.cooldownUntil() > time) {
+            text = Component.translatable("form.heavenhell.hud_cooldown", (ClientForms.cooldownUntil() - time + 19) / 20);
+        }
+        if (text == null) {
+            return;
+        }
+        g.pose().pushPose();
+        g.pose().translate(6.0F, height - 54.0F, 0.0F);
+        g.pose().scale(0.75F, 0.75F, 1.0F);
+        g.drawString(font, text, 0, 0, state != null && state.endedAt < 0L ? 0xFF000000 | theme.glow() : 0xFF9A96A8, true);
+        g.pose().popPose();
     }
 
     private static void dot(GuiGraphics g, int x, int y, int size, int color) {

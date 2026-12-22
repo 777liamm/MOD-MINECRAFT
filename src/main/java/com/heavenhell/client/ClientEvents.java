@@ -89,6 +89,12 @@ public final class ClientEvents {
             }
         }
 
+        while (ModKeybinds.TRANSFORM.consumeClick()) {
+            if (minecraft.screen == null && ClientPlayerData.isActive()) {
+                com.heavenhell.network.ModNetwork.sendToServer(new com.heavenhell.network.packet.C2SToggleFormPacket());
+            }
+        }
+
         while (ModKeybinds.OPEN_SKILLS.consumeClick()) {
             if (minecraft.screen == null && ClientPlayerData.isActive()
                     && ClientPlayerData.getSystemClass() != SystemClass.NONE) {

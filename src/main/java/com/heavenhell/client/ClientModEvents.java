@@ -38,9 +38,20 @@ public final class ClientModEvents {
     }
 
     @SubscribeEvent
+    public static void onAddLayers(net.minecraftforge.client.event.EntityRenderersEvent.AddLayers event) {
+        for (String skin : event.getSkins()) {
+            net.minecraft.client.renderer.entity.LivingEntityRenderer<?, ?> renderer = event.getSkin(skin);
+            if (renderer instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer players) {
+                players.addLayer(new com.heavenhell.client.render.FormLayer(players));
+            }
+        }
+    }
+
+    @SubscribeEvent
     public static void onRegisterKeyMappings(RegisterKeyMappingsEvent event) {
         event.register(ModKeybinds.OPEN_SYSTEM);
         event.register(ModKeybinds.OPEN_SKILLS);
+        event.register(ModKeybinds.TRANSFORM);
         for (net.minecraft.client.KeyMapping key : ModKeybinds.SKILL_SLOTS) {
             event.register(key);
         }
