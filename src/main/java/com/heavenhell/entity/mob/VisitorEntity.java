@@ -12,11 +12,9 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -31,11 +29,18 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import com.heavenhell.visit.VisitorSavedData;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.core.BlockPos;
 import org.joml.Vector3f;
 
 /**
- * Visitante del Otro Mundo: alguien que cruzó la grieta. No es un aldeano: llega, habla, ofrece un encargo y se va.
- * No se le puede dañar.
+ * Visitante del Otro Mundo: alguien que cruzó la grieta. A los de su bando les habla y les da encargos; a los del
+ * bando contrario los ataca, y solo ellos pueden dañarlo.
  */
 public class VisitorEntity extends PathfinderMob {
 
@@ -44,12 +49,13 @@ public class VisitorEntity extends PathfinderMob {
     public static final int FRIENDLY = 1;
     public static final int COLD = 2;
 
-    private static final int STAY_TICKS = 20 * 60 * 5;
-
     private static final EntityDataAccessor<Integer> KIND =
             SynchedEntityData.defineId(VisitorEntity.class, EntityDataSerializers.INT);
 
-    private int age;
+    private static final int HOME_RADIUS = 12;
+
+    /** Partida en la que lo instaló el mundo; -1 si lo puso un jugador. */
+    private int epoch = -1;
 
     public VisitorEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -58,8 +64,11 @@ public class VisitorEntity extends PathfinderMob {
 
     public static AttributeSupplier.Builder createAttributes() {
         return PathfinderMob.createMobAttributes()
-                .add(Attributes.MAX_HEALTH, 40.0D)
-                .add(Attributes.MOVEMENT_SPEED, 0.25D);
+                .add(Attributes.MAX_HEALTH, 120.0D)
+                .add(Attributes.MOVEMENT_SPEED, 0.3D)
+                .add(Attributes.ATTACK_DAMAGE, 9.0D)
+                .add(Attributes.ARMOR, 8.0D)
+                .add(Attributes.FOLLOW_RANGE, 14.0D);
     }
 
     @Override
@@ -94,12 +103,23 @@ public class VisitorEntity extends PathfinderMob {
         return data.getFaction() == visitorFaction() ? FRIENDLY : COLD;
     }
 
+    /** Fija su lugar en el mundo. */
+    public void settle(BlockPos pos, int worldEpoch) {
+        restrictTo(pos, HOME_RADIUS);
+        epoch = worldEpoch;
+    }
+
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(1, new LookAtPlayerGoal(this, Player.class, 10.0F, 1.0F));
-        goalSelector.addGoal(2, new WaterAvoidingRandomStrollGoal(this, 0.6D, 0.001F));
-        goalSelector.addGoal(3, new RandomLookAroundGoal(this));
+        goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.15D, true));
+        goalSelector.addGoal(2, new MoveTowardsRestrictionGoal(this, 0.8D));
+        goalSelector.addGoal(3, new LookAtPlayerGoal(this, Player.class, 10.0F, 1.0F));
+        goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 0.6D, 0.001F));
+        goalSelector.addGoal(5, new RandomLookAroundGoal(this));
+        targetSelector.addGoal(1, new HurtByTargetGoal(this));
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
+                target -> target instanceof ServerPlayer player && attitudeTo(player) == COLD));
     }
 
     @Override
@@ -108,37 +128,48 @@ public class VisitorEntity extends PathfinderMob {
             return InteractionResult.PASS;
         }
         if (player instanceof ServerPlayer serverPlayer) {
+            int attitude = attitudeTo(serverPlayer);
+            if (attitude == COLD) {
+                return InteractionResult.PASS;
+            }
             getNavigation().stop();
-            ModNetwork.sendTo(serverPlayer, new S2COpenVisitorPacket(getId(), attitudeTo(serverPlayer)));
+            ModNetwork.sendTo(serverPlayer, new S2COpenVisitorPacket(getId(), attitude));
         }
         return InteractionResult.sidedSuccess(level().isClientSide);
     }
 
     @Override
     public void aiStep() {
+        updateSwingTime();
         super.aiStep();
         if (level() instanceof ServerLevel server) {
-            if (++age >= STAY_TICKS) {
-                farewell(server);
-            } else if (age % 10 == 0) {
+            if (epoch >= 0 && tickCount % 40 == 1 && epoch != VisitorSavedData.get(server.getServer()).epoch()) {
+                discard();
+                return;
+            }
+            if (getTarget() == null && tickCount % 40 == 0) {
+                heal(4.0F);
+            }
+            if (tickCount % 10 == 0) {
                 server.sendParticles(new DustParticleOptions(visitorFaction() == Faction.LIGHT
-                        ? new Vector3f(0.95F, 0.82F, 0.45F) : new Vector3f(0.55F, 0.05F, 0.14F), 0.9F),
-                        getX(), getY() + 0.15D, getZ(), 3, 0.35D, 0.05D, 0.35D, 0.0D);
+                                ? new Vector3f(0.95F, 0.82F, 0.45F) : new Vector3f(0.55F, 0.05F, 0.14F), 0.9F),
+                        getX(), getY() + 0.15D, getZ(), 2, 0.35D, 0.05D, 0.35D, 0.0D);
             }
         }
     }
 
-    /** Se va por donde vino. */
-    public void farewell(ServerLevel server) {
-        server.sendParticles(ParticleTypes.REVERSE_PORTAL, getX(), getY() + 1.0D, getZ(), 60, 0.3D, 0.8D, 0.3D, 0.05D);
-        server.playSound(null, blockPosition(), SoundEvents.ILLUSIONER_MIRROR_MOVE, getSoundSource(), 1.0F, 0.8F);
-        discard();
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean enemy = source.getEntity() instanceof ServerPlayer player && attitudeTo(player) == COLD;
+        return (enemy || source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) && super.hurt(source, amount);
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
-        // solo /kill y el vacío pueden quitarla
-        return source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) && super.hurt(source, amount);
+    public void die(DamageSource source) {
+        super.die(source);
+        if (epoch >= 0 && level() instanceof ServerLevel server) {
+            VisitorSavedData.get(server.getServer()).markFallen(kind(), server.getGameTime());
+        }
     }
 
     @Override
@@ -158,14 +189,20 @@ public class VisitorEntity extends PathfinderMob {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.putInt("VisitAge", age);
+        tag.putInt("WorldEpoch", epoch);
+        if (hasRestriction()) {
+            tag.put("Home", NbtUtils.writeBlockPos(getRestrictCenter()));
+        }
         tag.putString("VisitorKind", kind().name());
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        age = tag.getInt("VisitAge");
+        epoch = tag.contains("WorldEpoch") ? tag.getInt("WorldEpoch") : -1;
+        if (tag.contains("Home")) {
+            restrictTo(NbtUtils.readBlockPos(tag.getCompound("Home")), HOME_RADIUS);
+        }
         for (VisitorKind k : VisitorKind.values()) {
             if (k.name().equals(tag.getString("VisitorKind"))) {
                 setKind(k);

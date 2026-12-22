@@ -443,8 +443,6 @@
   "visitor.heavenhell.vampire.not_yet": "You have not yet chosen your side of the rift. I will return when you have something to offer.",
   "visitor.heavenhell.ask_task": "Ask for a task",
   "visitor.heavenhell.leave": "Take leave",
-  "visitor.heavenhell.arrival.title": "Someone crossed the rift",
-  "visitor.heavenhell.arrival.body": "Someone from the Other World watches you from nearby.",
   "visitor.heavenhell.aurelio.name": "Sir Aurelio, herald of dawn",
   "visitor.heavenhell.aurelio.friendly": "Well met! I rode from beyond to find steady arms. The Order promises no easy glory, only a cause. Will you take a task?",
   "visitor.heavenhell.aurelio.cold": "I sense the shadow in you. Today my sword stays sheathed out of courtesy. Do not abuse it.",
@@ -457,5 +455,9 @@
   "visitor.heavenhell.malakar.friendly": "A new client! Nothing is free here, but every job is paid. I have a little matter that needs discreet hands. Deal?",
   "visitor.heavenhell.malakar.cold": "Light. Bad business. No offense, but with your lot I do not even lend a greeting.",
   "visitor.heavenhell.malakar.not_yet": "No side, no contract, friend. Choose first, sign later.",
-  "visitor.heavenhell.no_task": "You already carry a task, or there is none for you yet."
+  "visitor.heavenhell.no_task": "You already carry a task, or there is none for you yet.",
+  "item.heavenhell.visitor_egg_vespera": "Vespera Spawn Egg",
+  "item.heavenhell.visitor_egg_malakar": "Malakar Spawn Egg",
+  "item.heavenhell.visitor_egg_aurelio": "Sir Aurelio Spawn Egg",
+  "item.heavenhell.visitor_egg_ilse": "Ilse Spawn Egg"
 }

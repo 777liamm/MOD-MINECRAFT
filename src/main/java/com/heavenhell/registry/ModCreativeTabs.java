@@ -22,6 +22,10 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.ABADDON_SEAL.get());
                         output.accept(ModItems.HERALD_SEAL_LIGHT.get());
                         output.accept(ModItems.HERALD_SEAL_DARK.get());
+                        output.accept(ModItems.VISITOR_EGG_VESPERA.get());
+                        output.accept(ModItems.VISITOR_EGG_MALAKAR.get());
+                        output.accept(ModItems.VISITOR_EGG_AURELIO.get());
+                        output.accept(ModItems.VISITOR_EGG_ILSE.get());
                         output.accept(ModItems.RIFT_LARVA_SPAWN_EGG.get());
                         output.accept(ModItems.RIFT_WATCHER_SPAWN_EGG.get());
                         output.accept(ModItems.STONE_CREEPER_SPAWN_EGG.get());

@@ -27,6 +27,15 @@ public final class ModItems {
     public static final RegistryObject<Item> ABADDON_SEAL = ITEMS.register("abaddon_seal",
             () -> new AbaddonSealItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
 
+    public static final RegistryObject<Item> VISITOR_EGG_VESPERA = ITEMS.register("visitor_egg_vespera",
+            () -> new com.heavenhell.item.VisitorEggItem(com.heavenhell.visit.VisitorKind.VESPERA, new Item.Properties()));
+    public static final RegistryObject<Item> VISITOR_EGG_MALAKAR = ITEMS.register("visitor_egg_malakar",
+            () -> new com.heavenhell.item.VisitorEggItem(com.heavenhell.visit.VisitorKind.MALAKAR, new Item.Properties()));
+    public static final RegistryObject<Item> VISITOR_EGG_AURELIO = ITEMS.register("visitor_egg_aurelio",
+            () -> new com.heavenhell.item.VisitorEggItem(com.heavenhell.visit.VisitorKind.AURELIO, new Item.Properties()));
+    public static final RegistryObject<Item> VISITOR_EGG_ILSE = ITEMS.register("visitor_egg_ilse",
+            () -> new com.heavenhell.item.VisitorEggItem(com.heavenhell.visit.VisitorKind.ILSE, new Item.Properties()));
+
     public static final RegistryObject<Item> HERALD_SEAL_LIGHT = ITEMS.register("herald_seal_light",
             () -> new com.heavenhell.item.HeraldSealItem(com.heavenhell.entity.mob.HeraldEntity.SIDE_LIGHT,
                     new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));

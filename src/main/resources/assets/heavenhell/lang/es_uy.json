@@ -443,8 +443,6 @@
   "visitor.heavenhell.vampire.not_yet": "Todavía no elegiste de qué lado de la grieta vas a estar. Volveré cuando tengas algo que ofrecer.",
   "visitor.heavenhell.ask_task": "Pedir encargo",
   "visitor.heavenhell.leave": "Despedirse",
-  "visitor.heavenhell.arrival.title": "Alguien cruzó la grieta",
-  "visitor.heavenhell.arrival.body": "Alguien del Otro Mundo te observa de cerca.",
   "visitor.heavenhell.aurelio.name": "Sir Aurelio, mensajero del alba",
   "visitor.heavenhell.aurelio.friendly": "¡Salud! Cabalgué desde el otro lado para buscar brazos firmes. La Orden no promete gloria fácil, pero sí una causa. ¿Aceptás un encargo?",
   "visitor.heavenhell.aurelio.cold": "Siento la sombra en vos. Hoy mi espada se queda en la vaina por cortesía. No abuses de ella.",
@@ -457,5 +455,9 @@
   "visitor.heavenhell.malakar.friendly": "¡Cliente nuevo! Acá no se regala nada, pero todo trabajo se paga. Tengo un asuntito que necesita manos discretas. ¿Trato?",
   "visitor.heavenhell.malakar.cold": "Luz. Mal negocio. Sin ofender, pero con los tuyos no fío ni el saludo.",
   "visitor.heavenhell.malakar.not_yet": "Sin bando no hay contrato, amigo. Elegí primero, firmamos después.",
-  "visitor.heavenhell.no_task": "Ya cargás con un encargo, o todavía no hay ninguno para vos."
+  "visitor.heavenhell.no_task": "Ya cargás con un encargo, o todavía no hay ninguno para vos.",
+  "item.heavenhell.visitor_egg_vespera": "Generar a Vespera",
+  "item.heavenhell.visitor_egg_malakar": "Generar a Malakar",
+  "item.heavenhell.visitor_egg_aurelio": "Generar a Sir Aurelio",
+  "item.heavenhell.visitor_egg_ilse": "Generar a Ilse"
 }

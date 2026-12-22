@@ -1,66 +1,122 @@
 package com.heavenhell.visit;
 
 import com.heavenhell.HeavenHellMod;
-import com.heavenhell.data.ModCapabilities;
-import com.heavenhell.data.PlayerSystemData;
-import com.heavenhell.data.PlayerSystemData.AwakeningState;
+import com.heavenhell.data.AwakeningSavedData;
 import com.heavenhell.entity.mob.VisitorEntity;
 import com.heavenhell.faction.Faction;
-import com.heavenhell.network.ModNetwork;
-import com.heavenhell.network.NotificationStyle;
-import com.heavenhell.network.packet.S2CNotificationPacket;
 import com.heavenhell.registry.ModEntities;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 
-/** Decide cuándo aparece un Visitante cerca de un jugador: los de su bando, la Oscuridad de noche y la Luz de día. */
+/**
+ * Los Visitantes están en el mundo desde que se abre la grieta: la Luz hacia el este y la Oscuridad hacia el oeste
+ * del lugar donde ocurrió. Si uno cae, vuelve al día siguiente.
+ */
 @Mod.EventBusSubscriber(modid = HeavenHellMod.MODID)
 public final class VisitorManager {
 
-    private static final int FIRST_SECONDS = 150;
-    private static final int MIN_SECONDS = 600;
-    private static final int RANGE_SECONDS = 300;
-
-    private static final Map<UUID, Integer> WAIT = new HashMap<>();
+    private static final int DISTANCE = 32;
+    private static final long RETURN_TICKS = 24000L;
 
     private VisitorManager() {
     }
 
     @SubscribeEvent
-    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player) || player.tickCount % 20 != 0) {
+    public static void onServerTick(TickEvent.ServerTickEvent event) {
+        MinecraftServer server = event.getServer();
+        if (event.phase != TickEvent.Phase.END || server.getTickCount() % 40 != 0) {
             return;
         }
-        PlayerSystemData data = ModCapabilities.get(player);
-        ServerLevel level = player.serverLevel();
-        if (data.getState() != AwakeningState.CHOSEN || data.getFaction() == Faction.NONE || data.getLevel() < 1
-                || level.dimension() != Level.OVERWORLD || level.isNight() != (data.getFaction() == Faction.DARKNESS) || !player.isAlive() || player.isSpectator()) {
+        VisitorSavedData data = VisitorSavedData.get(server);
+        if (AwakeningSavedData.get(server).getPhase() != AwakeningSavedData.Phase.AWAKENED) {
+            if (!data.homes.isEmpty()) {
+                data.homes.clear();
+                data.fallen.clear();
+                data.epoch++;
+                data.setDirty();
+            }
             return;
         }
-        int left = WAIT.getOrDefault(player.getUUID(), FIRST_SECONDS) - 1;
-        if (left <= 0) {
-            boolean near = !level.getEntitiesOfClass(VisitorEntity.class, player.getBoundingBox().inflate(96.0D)).isEmpty();
-            if (!near && visit(player, randomFor(player, data.getFaction()))) {
-                left = MIN_SECONDS + player.getRandom().nextInt(RANGE_SECONDS);
-            } else {
-                left = 30;
+        ServerLevel level = server.overworld();
+        if (data.homes.size() < VisitorKind.values().length) {
+            settle(level, data);
+        }
+        for (VisitorKind kind : VisitorKind.values()) {
+            Long when = data.fallen.get(kind);
+            BlockPos home = data.homes.get(kind);
+            if (when != null && home != null && level.getGameTime() - when >= RETURN_TICKS && level.isLoaded(home)
+                    && spawn(level, kind, home, data.epoch) != null) {
+                data.fallen.remove(kind);
+                data.setDirty();
             }
         }
-        WAIT.put(player.getUUID(), left);
+    }
+
+    /** Instala a los que falten alrededor del primer jugador que esté en el mundo principal. */
+    private static void settle(ServerLevel level, VisitorSavedData data) {
+        if (level.players().isEmpty()) {
+            return;
+        }
+        BlockPos anchor = level.players().get(0).blockPosition();
+        for (VisitorKind kind : VisitorKind.values()) {
+            if (data.homes.containsKey(kind)) {
+                continue;
+            }
+            int x = anchor.getX() + (kind.faction() == Faction.LIGHT ? DISTANCE : -DISTANCE);
+            int z = anchor.getZ() + (kind.ordinal() % 2 == 0 ? -5 : 5);
+            VisitorEntity visitor = spawnNear(level, kind, x, z, data.epoch);
+            if (visitor != null) {
+                data.homes.put(kind, visitor.blockPosition());
+                data.setDirty();
+            }
+        }
+    }
+
+    /** Busca suelo firme cerca de (x, z). Devuelve null si la zona todavía no está cargada o no hay lugar. */
+    private static VisitorEntity spawnNear(ServerLevel level, VisitorKind kind, int x, int z, int epoch) {
+        for (int r = 0; r <= 8; r++) {
+            for (int dx = -r; dx <= r; dx++) {
+                for (int dz = -r; dz <= r; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r || !level.isLoaded(new BlockPos(x + dx, 64, z + dz))) {
+                        continue;
+                    }
+                    BlockPos pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x + dx, 0, z + dz));
+                    if (!level.getFluidState(pos.below()).isEmpty()) {
+                        continue;
+                    }
+                    VisitorEntity visitor = spawn(level, kind, pos, epoch);
+                    if (visitor != null) {
+                        return visitor;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Coloca un Visitante en esa posición; epoch -1 es uno puesto a mano (huevo o comando). */
+    public static VisitorEntity spawn(ServerLevel level, VisitorKind kind, BlockPos pos, int epoch) {
+        VisitorEntity visitor = ModEntities.VISITOR.get().create(level);
+        if (visitor == null) {
+            return null;
+        }
+        visitor.setKind(kind);
+        visitor.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, level.random.nextFloat() * 360.0F, 0.0F);
+        if (!level.noCollision(visitor)) {
+            return null;
+        }
+        visitor.settle(pos, epoch);
+        level.addFreshEntity(visitor);
+        return visitor;
     }
 
     /** Uno de los Visitantes de ese bando al azar (sin bando: cualquiera). */
@@ -74,36 +130,9 @@ public final class VisitorManager {
         return options.get(player.getRandom().nextInt(options.size()));
     }
 
-    /** Hace aparecer una visitante a unos pasos, sobre el suelo. Devuelve false si no hay lugar. */
+    /** Para el comando: lo hace aparecer dos bloques delante del jugador. */
     public static boolean visit(ServerPlayer player, VisitorKind kind) {
-        ServerLevel level = player.serverLevel();
-        for (int attempt = 0; attempt < 16; attempt++) {
-            double angle = player.getRandom().nextDouble() * Math.PI * 2.0D;
-            double dist = 7.0D + player.getRandom().nextDouble() * 6.0D;
-            int x = (int) Math.floor(player.getX() + Math.cos(angle) * dist);
-            int z = (int) Math.floor(player.getZ() + Math.sin(angle) * dist);
-            BlockPos pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z));
-            if (Math.abs(pos.getY() - player.getY()) > 8.0D || !level.getFluidState(pos.below()).isEmpty()) {
-                continue;
-            }
-            VisitorEntity visitor = ModEntities.VISITOR.get().create(level);
-            if (visitor == null) {
-                return false;
-            }
-            visitor.setKind(kind);
-            float yaw = (float) (Math.toDegrees(Math.atan2(player.getZ() - z, player.getX() - x)) - 90.0D);
-            visitor.moveTo(x + 0.5D, pos.getY(), z + 0.5D, yaw, 0.0F);
-            visitor.setYHeadRot(yaw);
-            if (!level.noCollision(visitor)) {
-                continue;
-            }
-            level.addFreshEntity(visitor);
-            level.playSound(null, pos, SoundEvents.ILLUSIONER_PREPARE_MIRROR, SoundSource.NEUTRAL, 1.0F, 0.7F);
-            int style = kind.faction() == Faction.LIGHT ? NotificationStyle.LIGHT : NotificationStyle.DARK;
-            ModNetwork.sendTo(player, new S2CNotificationPacket(style,
-                    "visitor.heavenhell.arrival.title", "visitor.heavenhell.arrival.body"));
-            return true;
-        }
-        return false;
+        BlockPos pos = player.blockPosition().relative(player.getDirection(), 2);
+        return spawn(player.serverLevel(), kind, pos, -1) != null;
     }
 }
