@@ -42,6 +42,12 @@ public final class ModMobEvents {
         event.put(ModEntities.SHADOW_WASP.get(), com.heavenhell.entity.mob.ShadowSoldierEntity.createAttributes().build());
         event.put(ModEntities.HERALD.get(), com.heavenhell.entity.mob.HeraldEntity.createAttributes().build());
         event.put(ModEntities.VISITOR.get(), com.heavenhell.entity.mob.VisitorEntity.createAttributes().build());
+        event.put(ModEntities.HIGH_ELF_BLADE.get(), com.heavenhell.entity.mob.geo.BladeElfEntity.createAttributes(true).build());
+        event.put(ModEntities.HIGH_ELF_ARCHER.get(), com.heavenhell.entity.mob.geo.CasterElfEntity.createAttributes().build());
+        event.put(ModEntities.OFANIM.get(), com.heavenhell.entity.mob.geo.OfanimEntity.createAttributes().build());
+        event.put(ModEntities.DARK_ELF_BLADE.get(), com.heavenhell.entity.mob.geo.BladeElfEntity.createAttributes(false).build());
+        event.put(ModEntities.DARK_ELF_SORCERESS.get(), com.heavenhell.entity.mob.geo.CasterElfEntity.createAttributes().build());
+        event.put(ModEntities.LICH.get(), com.heavenhell.entity.mob.geo.LichEntity.createAttributes().build());
         event.put(ModEntities.ABYSS_LOCUST.get(), AbyssLocustEntity.createAttributes().build());
     }
 

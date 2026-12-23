@@ -39,3 +39,10 @@ la Luz o la Oscuridad.
     versionRange="[1.0.0,)"
     ordering="NONE"
     side="BOTH"
+
+[[dependencies.heavenhell]]
+    modId="geckolib"
+    mandatory=true
+    versionRange="[4.4,)"
+    ordering="NONE"
+    side="BOTH"

@@ -307,6 +307,18 @@ public final class DungeonManager {
         }
     }
 
+    private static EntityType<? extends Mob> blade(Run run) {
+        return run.darkTheme() ? ModEntities.DARK_ELF_BLADE.get() : ModEntities.HIGH_ELF_BLADE.get();
+    }
+
+    private static EntityType<? extends Mob> caster(Run run) {
+        return run.darkTheme() ? ModEntities.DARK_ELF_SORCERESS.get() : ModEntities.HIGH_ELF_ARCHER.get();
+    }
+
+    private static EntityType<? extends Mob> guardian(Run run) {
+        return run.darkTheme() ? ModEntities.LICH.get() : ModEntities.OFANIM.get();
+    }
+
     private static void tickHub(ServerLevel level, Run run, List<ServerPlayer> inside) {
         if (run.sidesOpen) {
             return;
@@ -321,20 +333,18 @@ public final class DungeonManager {
         run.hub = new Pack();
         switch (run.wave) {
             case 0 -> {
-                add(level, run, inside, run.hub, ModEntities.RIFT_LARVA.get(), new DungeonLayout.Pos(-7, -6, 84), 2, 3, false);
-                add(level, run, inside, run.hub, ModEntities.RIFT_LARVA.get(), new DungeonLayout.Pos(7, -6, 84), 2, 3, false);
-                add(level, run, inside, run.hub, ModEntities.STONE_CREEPER.get(), new DungeonLayout.Pos(0, -6, 90), 1, 2, false);
+                add(level, run, inside, run.hub, blade(run), new DungeonLayout.Pos(-7, -6, 84), 1, 2, false);
+                add(level, run, inside, run.hub, blade(run), new DungeonLayout.Pos(7, -6, 84), 1, 2, false);
+                add(level, run, inside, run.hub, ModEntities.RIFT_LARVA.get(), new DungeonLayout.Pos(0, -6, 90), 2, 3, false);
             }
             case 1 -> {
-                add(level, run, inside, run.hub, ModEntities.STONE_CREEPER.get(), new DungeonLayout.Pos(-8, -6, 76), 1, 2, false);
-                add(level, run, inside, run.hub, ModEntities.STONE_CREEPER.get(), new DungeonLayout.Pos(8, -6, 76), 1, 2, false);
-                add(level, run, inside, run.hub, ModEntities.ABYSS_LOCUST.get(), new DungeonLayout.Pos(0, -1, 80), 3, 4, false);
-                add(level, run, inside, run.hub, ModEntities.RIFT_WATCHER.get(), new DungeonLayout.Pos(0, -2, 90), 1, 1, false);
+                add(level, run, inside, run.hub, blade(run), new DungeonLayout.Pos(0, -6, 76), 1, 2, false);
+                add(level, run, inside, run.hub, caster(run), new DungeonLayout.Pos(-8, -6, 90), 1, 1, false);
+                add(level, run, inside, run.hub, caster(run), new DungeonLayout.Pos(8, -6, 90), 1, 1, false);
             }
             case 2 -> {
-                add(level, run, inside, run.hub, ModEntities.STONE_CREEPER.get(), new DungeonLayout.Pos(0, -5, 80), 1, 1, true);
-                add(level, run, inside, run.hub, ModEntities.RIFT_WATCHER.get(), new DungeonLayout.Pos(-8, -2, 86), 1, 1, false);
-                add(level, run, inside, run.hub, ModEntities.RIFT_WATCHER.get(), new DungeonLayout.Pos(8, -2, 86), 1, 1, false);
+                add(level, run, inside, run.hub, guardian(run), new DungeonLayout.Pos(0, -4, 88), 1, 1, false);
+                add(level, run, inside, run.hub, blade(run), new DungeonLayout.Pos(0, -6, 76), 1, 2, false);
             }
             default -> {
                 run.sidesOpen = true;
@@ -361,13 +371,13 @@ public final class DungeonManager {
             int x = room.x();
             int z = room.z();
             if (crypt) {
-                add(level, run, inside, wing.pack, ModEntities.STONE_CREEPER.get(), new DungeonLayout.Pos(x - 3, -6, z), 2, 2, true);
+                add(level, run, inside, wing.pack, blade(run), new DungeonLayout.Pos(x - 3, -6, z), 1, 2, true);
                 add(level, run, inside, wing.pack, ModEntities.RIFT_LARVA.get(), new DungeonLayout.Pos(x, -6, z - 6), 2, 2, false);
                 add(level, run, inside, wing.pack, ModEntities.RIFT_LARVA.get(), new DungeonLayout.Pos(x, -6, z + 6), 2, 2, false);
             } else {
-                add(level, run, inside, wing.pack, ModEntities.RIFT_WATCHER.get(), new DungeonLayout.Pos(x - 2, -3, z + 2), 1, 1, true);
-                add(level, run, inside, wing.pack, ModEntities.STONE_CREEPER.get(), new DungeonLayout.Pos(x + 3, -6, z), 1, 2, true);
-                add(level, run, inside, wing.pack, ModEntities.ABYSS_LOCUST.get(), new DungeonLayout.Pos(x, -3, z), 3, 3, false);
+                add(level, run, inside, wing.pack, caster(run), new DungeonLayout.Pos(x - 2, -6, z + 2), 1, 2, true);
+                add(level, run, inside, wing.pack, blade(run), new DungeonLayout.Pos(x + 3, -6, z), 1, 1, false);
+                add(level, run, inside, wing.pack, ModEntities.ABYSS_LOCUST.get(), new DungeonLayout.Pos(x, -3, z), 2, 3, false);
             }
             announce(inside, enterKey);
             run.wait = 20;
@@ -432,7 +442,7 @@ public final class DungeonManager {
             mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.EVENT, null, null);
             mob.setPersistenceRequired();
             // Crecen con el nivel de quien abrió la grieta.
-            scale(mob, Attributes.MAX_HEALTH, (elite ? 4.0D : 1.8D) + run.level / 30.0D);
+            scale(mob, Attributes.MAX_HEALTH, (mob instanceof com.heavenhell.entity.mob.geo.RiftCreature ? (elite ? 2.0D : 1.0D) : (elite ? 4.0D : 1.8D)) + run.level / 30.0D);
             scale(mob, Attributes.ATTACK_DAMAGE, (elite ? 1.7D : 1.25D) + run.level / 90.0D);
             mob.setHealth(mob.getMaxHealth());
             if (elite) {

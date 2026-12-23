@@ -496,5 +496,17 @@
   "screen.heavenhell.system.ready": "Available",
   "screen.heavenhell.system.scroll": "Mouse wheel to see more",
   "screen.heavenhell.system.equip": "Equip",
-  "screen.heavenhell.system.unequip": "Remove"
+  "screen.heavenhell.system.unequip": "Remove",
+  "entity.heavenhell.high_elf_blade": "High Elf Blademaster",
+  "item.heavenhell.high_elf_blade_spawn_egg": "High Elf Blademaster Spawn Egg",
+  "entity.heavenhell.high_elf_archer": "High Elf Archer",
+  "item.heavenhell.high_elf_archer_spawn_egg": "High Elf Archer Spawn Egg",
+  "entity.heavenhell.ofanim": "Ophanim",
+  "item.heavenhell.ofanim_spawn_egg": "Ophanim Spawn Egg",
+  "entity.heavenhell.dark_elf_blade": "Dark Elf Stalker",
+  "item.heavenhell.dark_elf_blade_spawn_egg": "Dark Elf Stalker Spawn Egg",
+  "entity.heavenhell.dark_elf_sorceress": "Dark Elf Sorceress",
+  "item.heavenhell.dark_elf_sorceress_spawn_egg": "Dark Elf Sorceress Spawn Egg",
+  "entity.heavenhell.lich": "Lich",
+  "item.heavenhell.lich_spawn_egg": "Lich Spawn Egg"
 }

@@ -93,6 +93,12 @@ public class SpellBoltEntity extends Entity {
         return bolt;
     }
 
+    /** Para hechizos de criaturas, que apuntan a un punto en vez de usar la mirada. */
+    public void direct(Vec3 dir) {
+        aimAt(dir);
+        this.setDeltaMovement(dir.normalize().scale(this.speed));
+    }
+
     public int getVariant() {
         return this.entityData.get(DATA_VARIANT);
     }
@@ -166,7 +172,8 @@ public class SpellBoltEntity extends Entity {
         double inflate = getVariant() == CELESTIAL_SPEAR ? 0.8D : getVariant() == SHADOW_ORB ? 0.6D : 0.5D;
         AABB box = new AABB(from, to).inflate(inflate);
         List<LivingEntity> targets = server.getEntitiesOfClass(LivingEntity.class, box,
-                e -> e.isAlive() && e != owner && !(e instanceof ArmorStand) && !this.alreadyHit.contains(e.getId()));
+                e -> e.isAlive() && e != owner && !(e instanceof ArmorStand)
+                        && !(owner instanceof com.heavenhell.entity.mob.geo.RiftCreature caster && caster.isAlliedTo(e)) && !this.alreadyHit.contains(e.getId()));
         for (LivingEntity target : targets) {
             this.alreadyHit.add(target.getId());
             boolean stop = SpellHooks.onBoltEntity(server, this, getVariant(), owner, target, damage, motion);

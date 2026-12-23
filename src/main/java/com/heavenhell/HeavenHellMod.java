@@ -24,6 +24,8 @@ public class HeavenHellMod {
     public HeavenHellMod() {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
 
+        software.bernie.geckolib.GeckoLib.initialize();
+
         ModBlocks.BLOCKS.register(modBus);
         ModItems.ITEMS.register(modBus);
         ModEntities.ENTITIES.register(modBus);

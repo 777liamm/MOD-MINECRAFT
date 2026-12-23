@@ -52,7 +52,7 @@ public final class SpellHooks {
         long now = level.getGameTime();
         switch (variant) {
             case SpellBoltEntity.SHADOW_ORB -> {
-                explodeOrb(level, owner, bolt, chest, damage);
+                explodeOrb(level, owner, ownerEntity, chest, damage);
                 return true;
             }
             case SpellBoltEntity.TALISMAN -> {
@@ -69,6 +69,8 @@ public final class SpellHooks {
             default -> {
                 if (owner != null) {
                     SpellUtil.hurt(owner, target, damage);
+                } else if (ownerEntity instanceof net.minecraft.world.entity.Mob mob) {
+                    target.hurt(level.damageSources().indirectMagic(bolt, mob), damage);
                 }
                 Vec3 dir = motion.lengthSqr() > 1.0E-6D ? motion.normalize() : Vec3.ZERO;
                 if (variant == SpellBoltEntity.CELESTIAL_SPEAR) {
@@ -85,7 +87,7 @@ public final class SpellHooks {
     public static void onBoltBlock(ServerLevel level, SpellBoltEntity bolt, int variant, Entity ownerEntity, Vec3 at, float damage) {
         ServerPlayer owner = ownerEntity instanceof ServerPlayer p ? p : null;
         if (variant == SpellBoltEntity.SHADOW_ORB) {
-            explodeOrb(level, owner, bolt, at, damage);
+            explodeOrb(level, owner, ownerEntity, at, damage);
             return;
         }
         com.heavenhell.entity.SpellFormEntity.blast(level, com.heavenhell.entity.SpellFormEntity.HOLY, at, variant == SpellBoltEntity.CELESTIAL_SPEAR ? 1.8F : 1.0F, variant == SpellBoltEntity.CELESTIAL_SPEAR ? 15 : 12);
@@ -96,7 +98,7 @@ public final class SpellHooks {
     }
 
     /** El orbe abisal se rompe en una explosión de oscuridad: daña en área y deja Corrupción. */
-    private static void explodeOrb(ServerLevel level, ServerPlayer owner, SpellBoltEntity bolt, Vec3 at, float damage) {
+    private static void explodeOrb(ServerLevel level, ServerPlayer owner, Entity caster, Vec3 at, float damage) {
         // Primero el orbe se traga la luz de alrededor (colapso) y recién después estalla.
         MagicFx.send(level, MagicFx.UMBRA, MagicFx.GATHER, at, Vec3.ZERO, 0.5F);
         SpellUtil.soundAt(level, at, SoundEvents.SOUL_ESCAPE, 0.9F, 0.5F);
@@ -106,6 +108,15 @@ public final class SpellHooks {
             MagicFx.send(level, MagicFx.UMBRA, MagicFx.BURST, at, 0.3F);
             SpellUtil.soundAt(level, at, SoundEvents.WITHER_BREAK_BLOCK, 0.7F, 1.3F);
             SpellUtil.soundAt(level, at, SoundEvents.GENERIC_EXPLODE, 0.35F, 1.6F);
+            if (caster instanceof com.heavenhell.entity.mob.geo.RiftCreature mob && mob.isAlive()) {
+                for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(at, at).inflate(2.4D),
+                        e -> e != mob && e.isAlive() && !mob.isAlliedTo(e))) {
+                    if (e.hurt(level.damageSources().indirectMagic(mob, mob), damage)) {
+                        e.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.WITHER, 60, 0));
+                    }
+                }
+                return;
+            }
             if (owner == null || !owner.isAlive()) {
                 return;
             }

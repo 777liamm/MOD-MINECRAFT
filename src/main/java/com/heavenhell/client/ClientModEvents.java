@@ -69,6 +69,12 @@ public final class ClientModEvents {
                 ctx, new RiftLarvaModel(ctx.bakeLayer(ModModelLayers.RIFT_LARVA)), 0.3F, tex("rift_larva"), tex("rift_larva_glow")));
         event.registerEntityRenderer(ModEntities.RIFT_WATCHER.get(), ctx -> new RiftMobRenderer<RiftWatcherEntity, RiftWatcherModel>(
                 ctx, new RiftWatcherModel(ctx.bakeLayer(ModModelLayers.RIFT_WATCHER)), 0.3F, tex("rift_watcher"), tex("rift_watcher_glow")));
+        event.registerEntityRenderer(ModEntities.HIGH_ELF_BLADE.get(), ctx -> new com.heavenhell.client.render.RiftCreatureRenderer<>(ctx, "elf_blade", 0.85F, 0.5F));
+        event.registerEntityRenderer(ModEntities.HIGH_ELF_ARCHER.get(), ctx -> new com.heavenhell.client.render.RiftCreatureRenderer<>(ctx, "elf_archer", 0.85F, 0.5F));
+        event.registerEntityRenderer(ModEntities.OFANIM.get(), ctx -> new com.heavenhell.client.render.RiftCreatureRenderer<>(ctx, "ofanim", 1.0F, 0.9F));
+        event.registerEntityRenderer(ModEntities.DARK_ELF_BLADE.get(), ctx -> new com.heavenhell.client.render.RiftCreatureRenderer<>(ctx, "drow_blade", 0.85F, 0.5F));
+        event.registerEntityRenderer(ModEntities.DARK_ELF_SORCERESS.get(), ctx -> new com.heavenhell.client.render.RiftCreatureRenderer<>(ctx, "drow_caster", 0.85F, 0.5F));
+        event.registerEntityRenderer(ModEntities.LICH.get(), ctx -> new com.heavenhell.client.render.RiftCreatureRenderer<>(ctx, "lich", 0.9F, 0.5F));
         event.registerEntityRenderer(ModEntities.STONE_CREEPER.get(), ctx -> new RiftMobRenderer<StoneCreeperEntity, StoneCreeperModel>(
                 ctx, new StoneCreeperModel(ctx.bakeLayer(ModModelLayers.STONE_CREEPER)), 0.6F, tex("stone_creeper"), tex("stone_creeper_glow")));
         event.registerEntityRenderer(ModEntities.SHADOW_SOLDIER.get(), ctx -> new com.heavenhell.client.render.ShadowSoldierRenderer(

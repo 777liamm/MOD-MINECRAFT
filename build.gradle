@@ -56,6 +56,10 @@ repositories {
         name = 'KosmX (Player Animator)'
         url = 'https://maven.kosmx.dev/'
     }
+    maven {
+        name = 'GeckoLib'
+        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+    }
 }
 
 dependencies {
@@ -67,6 +71,9 @@ dependencies {
 
     // Player Animator: animaciones de brazos, torso y cabeza del jugador (poses de conjuro).
     implementation fg.deobf("dev.kosmx.player-anim:player-animation-lib-forge:1.0.2-rc1+1.20")
+
+    // GeckoLib: modelos y animaciones de las criaturas.
+    implementation fg.deobf("software.bernie.geckolib:geckolib-forge-1.20.1:4.8.2")
 }
 
 tasks.named('jar', Jar).configure {
