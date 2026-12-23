@@ -475,10 +475,8 @@
   "entity.heavenhell.rift_portal": "Tear",
   "dungeon.heavenhell.title": "Rift Dungeon",
   "dungeon.heavenhell.entered": "You crossed the rift. The opposing side awaits.",
-  "dungeon.heavenhell.wave1": "Something stirs in the hall. First wave.",
-  "dungeon.heavenhell.wave2": "The rift spits out more creatures. Second wave.",
-  "dungeon.heavenhell.gate": "The gate is open. Push forward.",
-  "dungeon.heavenhell.elite": "Elite guardians. Do not underestimate them.",
+  "dungeon.heavenhell.wave1": "The rotunda comes alive. First wave.",
+  "dungeon.heavenhell.wave2": "Second wave. They come from above.",
   "dungeon.heavenhell.elite_name": "Elite %s",
   "dungeon.heavenhell.boss": "A Herald of the opposing side guards this rift.",
   "dungeon.heavenhell.cleared": "Dungeon cleared. The exit is in the center.",
@@ -487,5 +485,13 @@
   "dungeon.heavenhell.no_faction": "The shard does not answer: choose a side first.",
   "dungeon.heavenhell.already_inside": "You are already inside a rift.",
   "dungeon.heavenhell.peaceful": "The rift sleeps on peaceful difficulty.",
-  "dungeon.heavenhell.no_dimension": "The rift dimension did not load. Reopen the world."
+  "dungeon.heavenhell.no_dimension": "The rift dimension did not load. Reopen the world.",
+  "dungeon.heavenhell.bridge": "The abyss stirs. Watch your step.",
+  "dungeon.heavenhell.wave3": "The rotunda's guardian rises.",
+  "dungeon.heavenhell.sides": "Two wings opened. Each one holds a seal.",
+  "dungeon.heavenhell.crypt": "The crypt. Its guardians want no visitors.",
+  "dungeon.heavenhell.chapel": "The chapel. Something protects the seal.",
+  "dungeon.heavenhell.seal_ready": "The guardians fell. Touch the seal.",
+  "dungeon.heavenhell.seal_lit": "Seal ignited.",
+  "dungeon.heavenhell.north": "Both seals burn. The way to the Herald is open."
 }

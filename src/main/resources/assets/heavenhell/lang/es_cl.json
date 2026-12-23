@@ -475,10 +475,8 @@
   "entity.heavenhell.rift_portal": "Desgarro",
   "dungeon.heavenhell.title": "Mazmorra de grieta",
   "dungeon.heavenhell.entered": "Cruzaste la grieta. Del otro lado te espera el bando contrario.",
-  "dungeon.heavenhell.wave1": "Algo se mueve en la sala. Primera oleada.",
-  "dungeon.heavenhell.wave2": "La grieta escupe más criaturas. Segunda oleada.",
-  "dungeon.heavenhell.gate": "La reja se abrió. Seguí avanzando.",
-  "dungeon.heavenhell.elite": "Guardianes de élite. No los subestimes.",
+  "dungeon.heavenhell.wave1": "La rotonda cobra vida. Primera oleada.",
+  "dungeon.heavenhell.wave2": "Segunda oleada. Vienen por arriba.",
   "dungeon.heavenhell.elite_name": "%s de élite",
   "dungeon.heavenhell.boss": "Un Heraldo del bando contrario custodia esta grieta.",
   "dungeon.heavenhell.cleared": "Mazmorra superada. La salida está en el centro.",
@@ -487,5 +485,13 @@
   "dungeon.heavenhell.no_faction": "El fragmento no responde: primero elegí un bando.",
   "dungeon.heavenhell.already_inside": "Ya estás dentro de una grieta.",
   "dungeon.heavenhell.peaceful": "La grieta duerme en dificultad pacífica.",
-  "dungeon.heavenhell.no_dimension": "La dimensión de la grieta no cargó. Cerrá y volvé a abrir el mundo."
+  "dungeon.heavenhell.no_dimension": "La dimensión de la grieta no cargó. Cerrá y volvé a abrir el mundo.",
+  "dungeon.heavenhell.bridge": "El abismo despierta. Cuidado dónde pisás.",
+  "dungeon.heavenhell.wave3": "El guardián de la rotonda se levanta.",
+  "dungeon.heavenhell.sides": "Se abrieron dos alas. Cada una guarda un sello.",
+  "dungeon.heavenhell.crypt": "La cripta. Sus guardianes no quieren visitas.",
+  "dungeon.heavenhell.chapel": "La capilla. Algo protege el sello.",
+  "dungeon.heavenhell.seal_ready": "Los guardianes cayeron. Tocá el sello.",
+  "dungeon.heavenhell.seal_lit": "Sello encendido.",
+  "dungeon.heavenhell.north": "Los dos sellos arden. El camino al Heraldo está abierto."
 }
