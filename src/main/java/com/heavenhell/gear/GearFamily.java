@@ -81,6 +81,10 @@ public enum GearFamily {
         return classes;
     }
 
+    public double weight(SystemAttribute attribute) {
+        return weights[attribute.ordinal()];
+    }
+
     public int bonus(GearRank rank, SystemAttribute attribute) {
         return (int) Math.round(rank.bonusPoints() * weights[attribute.ordinal()]);
     }

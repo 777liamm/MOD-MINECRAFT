@@ -215,7 +215,7 @@ public final class Progression {
         if (attribute == null || data.getState() != AwakeningState.CHOSEN || requested <= 0) {
             return false;
         }
-        int amount = Math.min(Math.min(requested, 10), data.getPoints());
+        int amount = Math.min(requested, data.getPoints());
         amount = Math.min(amount, MAX_ATTRIBUTE - data.getAttribute(attribute));
         if (amount <= 0) {
             return false;

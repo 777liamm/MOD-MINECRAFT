@@ -1,12 +1,10 @@
 package com.heavenhell.client;
 
 import com.heavenhell.HeavenHellMod;
-import com.heavenhell.client.gui.SkillsScreen;
 import com.heavenhell.client.gui.SystemNotifications;
 import com.heavenhell.classes.SystemClass;
 import com.heavenhell.network.ModNetwork;
 import com.heavenhell.network.packet.C2SCastSkillPacket;
-import com.heavenhell.client.gui.SystemStatusScreen;
 import com.heavenhell.config.HHConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -82,7 +80,7 @@ public final class ClientEvents {
                     if (ClientHoloClass.needsClass()) {
                         ClientHoloClass.toggle();
                     } else {
-                        minecraft.setScreen(new com.heavenhell.client.gui.SystemTreeScreen());
+                        minecraft.setScreen(new com.heavenhell.client.gui.SystemScreen(com.heavenhell.client.gui.SystemScreen.Tab.CHARACTER));
                     }
                 }
                 default -> minecraft.player.displayClientMessage(Component.translatable("message.heavenhell.not_recognized"), true);
@@ -98,7 +96,7 @@ public final class ClientEvents {
         while (ModKeybinds.OPEN_SKILLS.consumeClick()) {
             if (minecraft.screen == null && ClientPlayerData.isActive()
                     && ClientPlayerData.getSystemClass() != SystemClass.NONE) {
-                minecraft.setScreen(new SkillsScreen());
+                minecraft.setScreen(new com.heavenhell.client.gui.SystemScreen(com.heavenhell.client.gui.SystemScreen.Tab.SKILLS));
             }
         }
 
