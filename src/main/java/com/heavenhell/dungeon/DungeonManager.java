@@ -312,7 +312,7 @@ public final class DungeonManager {
     }
 
     private static EntityType<? extends Mob> caster(Run run) {
-        return run.darkTheme() ? ModEntities.DARK_ELF_SORCERESS.get() : ModEntities.HIGH_ELF_ARCHER.get();
+        return run.darkTheme() ? ModEntities.FROST_STALKER.get() : ModEntities.HIGH_ELF_ARCHER.get();
     }
 
     private static EntityType<? extends Mob> guardian(Run run) {

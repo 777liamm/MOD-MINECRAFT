@@ -52,6 +52,14 @@ public final class ModEntities {
                     .build("spell_bolt"));
 
     /** Formas de magia con cuerpo propio: columnas de llama, sellos del suelo, aros y cadenas. */
+    public static final RegistryObject<EntityType<com.heavenhell.entity.MobSpellEntity>> MOB_SPELL = ENTITIES.register("mob_spell",
+            () -> EntityType.Builder.<com.heavenhell.entity.MobSpellEntity>of(com.heavenhell.entity.MobSpellEntity::new, MobCategory.MISC)
+                    .sized(0.4F, 0.4F)
+                    .clientTrackingRange(10)
+                    .updateInterval(2)
+                    .fireImmune()
+                    .build("mob_spell"));
+
     public static final RegistryObject<EntityType<SpellFormEntity>> SPELL_FORM = ENTITIES.register("spell_form",
             () -> EntityType.Builder.<SpellFormEntity>of(SpellFormEntity::new, MobCategory.MISC)
                     .sized(0.2F, 0.2F)
@@ -170,11 +178,11 @@ public final class ModEntities {
                     .clientTrackingRange(8)
                     .build("abyss_glutton"));
 
-    public static final RegistryObject<EntityType<com.heavenhell.entity.mob.geo.CasterElfEntity>> DARK_ELF_SORCERESS = ENTITIES.register("dark_elf_sorceress",
-            () -> EntityType.Builder.<com.heavenhell.entity.mob.geo.CasterElfEntity>of((t, l) -> new com.heavenhell.entity.mob.geo.CasterElfEntity(t, l, false), MobCategory.MONSTER)
+    public static final RegistryObject<EntityType<com.heavenhell.entity.mob.geo.FrostStalkerEntity>> FROST_STALKER = ENTITIES.register("frost_stalker",
+            () -> EntityType.Builder.<com.heavenhell.entity.mob.geo.FrostStalkerEntity>of(com.heavenhell.entity.mob.geo.FrostStalkerEntity::new, MobCategory.MONSTER)
                     .sized(0.6F, 2.1F)
                     .clientTrackingRange(8)
-                    .build("dark_elf_sorceress"));
+                    .build("frost_stalker"));
 
     public static final RegistryObject<EntityType<com.heavenhell.entity.mob.geo.LichEntity>> LICH = ENTITIES.register("lich",
             () -> EntityType.Builder.<com.heavenhell.entity.mob.geo.LichEntity>of(com.heavenhell.entity.mob.geo.LichEntity::new, MobCategory.MONSTER)

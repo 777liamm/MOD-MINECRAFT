@@ -138,13 +138,15 @@ class Model:
                         assert t <= a['length'] + 1e-6, (name, bone, t)
                         if channel == 'rot':
                             vec = [r(-v[0]), r(-v[1]), r(v[2])]
+                        elif channel == 'scale':
+                            vec = [r(v[0]), r(v[1]), r(v[2])]
                         else:
                             vec = [r(-v[0]), r(v[1]), r(v[2])]
                         frame = {'vector': vec}
                         if len(key) > 2:
                             frame['easing'] = key[2]
                         frames['%.3f' % t] = frame
-                    e['rotation' if channel == 'rot' else 'position'] = frames
+                    e[{'rot': 'rotation', 'pos': 'position', 'scale': 'scale'}[channel]] = frames
                 entry['bones'][bone] = e
             out[name] = entry
         json.dump({'format_version': '1.8.0', 'animations': out, 'geckolib_format_version': 2},
@@ -155,7 +157,7 @@ class Model:
     def _sample(self, anim, bone, channel, t):
         keys = self.anims.get(anim, {}).get('bones', {}).get(bone, {}).get(channel)
         if not keys:
-            return np.zeros(3)
+            return np.ones(3) if channel == 'scale' else np.zeros(3)
         if t <= keys[0][0]:
             return np.array(keys[0][1], float)
         for a, b in zip(keys, keys[1:]):
@@ -185,6 +187,7 @@ class Model:
             p = np.array(b.pivot, float)
             d = self._sample(anim, b.name, 'pos', t)
             local = np.eye(4)
+            R = R @ np.diag(self._sample(anim, b.name, 'scale', t))
             local[:3, :3] = R
             local[:3, 3] = d + p - R @ p
             out[b.name] = (out[b.parent] @ local) if b.parent else local

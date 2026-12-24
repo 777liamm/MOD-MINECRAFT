@@ -58,8 +58,8 @@ public final class ModItems {
             () -> new ForgeSpawnEggItem(ModEntities.OFANIM, 0xEEC658, 0x3CB4FF, new Item.Properties()));
     public static final RegistryObject<Item> ABYSS_GLUTTON_SPAWN_EGG = ITEMS.register("abyss_glutton_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.ABYSS_GLUTTON, 0x9CA088, 0x5A2250, new Item.Properties()));
-    public static final RegistryObject<Item> DARK_ELF_SORCERESS_SPAWN_EGG = ITEMS.register("dark_elf_sorceress_spawn_egg",
-            () -> new ForgeSpawnEggItem(ModEntities.DARK_ELF_SORCERESS, 0x701222, 0xCECEDE, new Item.Properties()));
+    public static final RegistryObject<Item> FROST_STALKER_SPAWN_EGG = ITEMS.register("frost_stalker_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.FROST_STALKER, 0x2C2A5C, 0xBFE6F2, new Item.Properties()));
     public static final RegistryObject<Item> LICH_SPAWN_EGG = ITEMS.register("lich_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.LICH, 0x221430, 0xFF3448, new Item.Properties()));
     public static final RegistryObject<Item> STONE_CREEPER_SPAWN_EGG = ITEMS.register("stone_creeper_spawn_egg",

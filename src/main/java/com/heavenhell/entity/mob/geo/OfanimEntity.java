@@ -1,5 +1,6 @@
 package com.heavenhell.entity.mob.geo;
 
+import com.heavenhell.entity.MobSpellEntity;
 import com.heavenhell.entity.SpellFormEntity;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -21,9 +22,13 @@ public class OfanimEntity extends FloatingCreature {
 
     private static final int GAZE = 1;
     private static final int JUDGMENT = 2;
+    private static final int EYES = 3;
+    private static final int BIND = 4;
 
     private Vec3 aim = Vec3.ZERO;
     private int judgmentCooldown = 80;
+    private int eyesCooldown = 150;
+    private int bindCooldown = 60;
 
     public OfanimEntity(EntityType<? extends OfanimEntity> type, Level level) {
         super(type, level);
@@ -52,11 +57,17 @@ public class OfanimEntity extends FloatingCreature {
         if (this.judgmentCooldown > 0) {
             this.judgmentCooldown--;
         }
+        if (this.eyesCooldown > 0) {
+            this.eyesCooldown--;
+        }
+        if (this.bindCooldown > 0) {
+            this.bindCooldown--;
+        }
     }
 
     @Override
     protected String animationFor(int action) {
-        return action == GAZE ? "gaze" : "judgment";
+        return action == GAZE ? "gaze" : action == JUDGMENT ? "judgment" : action == EYES ? "eyes" : "bind";
     }
 
     @Override
@@ -66,6 +77,13 @@ public class OfanimEntity extends FloatingCreature {
             startAction(JUDGMENT, 40, 30);
             this.playSound(SoundEvents.BEACON_POWER_SELECT, 2.0F, 0.6F);
             SpellFormEntity.circle((ServerLevel) this.level(), SpellFormEntity.HOLY, this.position(), 6.0F, 30);
+        } else if (this.eyesCooldown <= 0) {
+            this.eyesCooldown = 280;
+            startAction(EYES, 48, 20);
+        } else if (this.bindCooldown <= 0 && this.distanceTo(target) < 16.0D) {
+            this.bindCooldown = 200;
+            startAction(BIND, 30, 6);
+            this.playSound(SoundEvents.BEACON_AMBIENT, 2.0F, 1.2F);
         } else {
             startAction(GAZE, 40, 30);
             this.aim = chest(target);
@@ -115,6 +133,10 @@ public class OfanimEntity extends FloatingCreature {
                     }
                 }
             }
+        } else if (action == EYES && tick == 6) {
+            MobSpellEntity.attach(level, this, MobSpellEntity.Kind.GAZE_EYE, this, power(1.6F));
+        } else if (action == BIND && tick == 16 && target != null && this.hasLineOfSight(target)) {
+            MobSpellEntity.attach(level, this, MobSpellEntity.Kind.HALO_BIND, target, power(0.4F));
         } else if (action == JUDGMENT && tick == 28) {
             SpellFormEntity.blast(level, SpellFormEntity.HOLY, eye, 5.5F, 18);
             SpellFormEntity.rings(level, SpellFormEntity.HOLY, this.position(), 4.0F, 3.0F, 20);

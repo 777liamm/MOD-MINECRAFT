@@ -153,6 +153,24 @@ def animations(m):
            core={'rot': [(0, (0, 0, 0)), (1.3, (30, 0, 0), O), (1.45, (-24, 0, 0), I), (2.0, (0, 0, 0), S)]},
            **flat)
 
+    # Mil ojos: el nucleo se eleva, las ruedas se abren y giran lento mientras se abre el ojo.
+    wingset = lambda *keys: {'wing_%s%d' % (s, j): {'rot': [(0, (0, 0, 0))] + [(t, (0, 0, a * k), e) for t, a, e in keys]}
+                             for s, k in (('r', 1), ('l', -1)) for j in range(3)}
+    m.anim('eyes', 2.4, False,
+           body={'pos': [(0, (0, 0, 0)), (0.7, (0, 6, 0), O), (1.9, (0, 7, 0)), (2.4, (0, 0, 0), S)]},
+           spin_a={'rot': [(0, (0, 0, 0)), (1.7, (0, 0, 180), S), (2.4, (0, 0, 360), S)]},
+           spin_b={'rot': [(0, (0, 0, 0)), (1.7, (0, 0, -240), S), (2.4, (0, 0, -360), S)]},
+           spin_c={'rot': [(0, (0, 0, 0)), (1.7, (0, 0, 120), S), (2.4, (0, 0, 360), S)]},
+           core={'rot': [(0, (0, 0, 0)), (0.7, (18, 0, 0), O), (1.7, (18, 0, 0)), (1.9, (-18, 0, 0), I), (2.4, (0, 0, 0), S)]},
+           **align(2.4, 0.7, 1.9), **wingset((0.7, 30, O), (1.7, 34, S), (1.9, -18, I), (2.4, 0, S)))
+    # Cenir: las ruedas se contraen de golpe (0.8 s) y los aros atrapan al objetivo.
+    m.anim('bind', 1.5, False,
+           body={'pos': [(0, (0, 0, 0)), (0.7, (0, 3, 3), O), (0.8, (0, 0, -4), I), (1.5, (0, 0, 0), S)]},
+           spin_a={'rot': [(0, (0, 0, 0)), (0.8, (0, 0, 540), I), (1.5, (0, 0, 720), O)]},
+           spin_b={'rot': [(0, (0, 0, 0)), (0.8, (0, 0, -540), I), (1.5, (0, 0, -720), O)]},
+           spin_c={'rot': [(0, (0, 0, 0)), (0.8, (0, 0, 360), I), (1.5, (0, 0, 360))]},
+           **align(1.5, 0.5, 1.0), **wingset((0.7, 40, O), (0.8, -28, I), (1.5, 0, S)))
+
 
 if __name__ == '__main__':
     out = sys.argv[1]
@@ -163,5 +181,5 @@ if __name__ == '__main__':
     m.sheet(img, glow, os.path.join(out, 'ofanim.png'),
             views=(('idle', 0.0, 0.0), ('idle', 0.9, 0.6), ('gaze', 1.0, 0.0), ('judgment', 0.9, 0.5)), **view)
     if '--gif' in sys.argv:
-        m.gif(img, glow, os.path.join(out, 'ofanim.gif'), ['idle', 'gaze', 'judgment'], scale=6.4, focus=(0, C, 0), size=(300, 320))
+        m.gif(img, glow, os.path.join(out, 'ofanim.gif'), ['idle', 'gaze', 'judgment', 'eyes', 'bind'], scale=6.4, focus=(0, C, 0), size=(300, 320))
     print(m.width, m.height)

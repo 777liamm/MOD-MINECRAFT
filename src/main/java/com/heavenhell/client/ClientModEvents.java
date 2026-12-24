@@ -64,6 +64,7 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.SHADOW_RITE.get(), com.heavenhell.client.render.ShadowRiteRenderer::new);
         event.registerEntityRenderer(ModEntities.BLOOD_LANCE.get(), com.heavenhell.client.render.BloodLanceRenderer::new);
         event.registerEntityRenderer(ModEntities.SPELL_BOLT.get(), com.heavenhell.client.render.SpellBoltRenderer::new);
+        event.registerEntityRenderer(ModEntities.MOB_SPELL.get(), com.heavenhell.client.render.MobSpellRenderer::new);
         event.registerEntityRenderer(ModEntities.SPELL_FORM.get(), com.heavenhell.client.render.SpellFormRenderer::new);
         event.registerEntityRenderer(ModEntities.RIFT_LARVA.get(), ctx -> new RiftMobRenderer<RiftLarvaEntity, RiftLarvaModel>(
                 ctx, new RiftLarvaModel(ctx.bakeLayer(ModModelLayers.RIFT_LARVA)), 0.3F, tex("rift_larva"), tex("rift_larva_glow")));
@@ -73,7 +74,7 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.HIGH_ELF_ARCHER.get(), ctx -> new com.heavenhell.client.render.RiftCreatureRenderer<>(ctx, "elf_archer", 0.85F, 0.5F));
         event.registerEntityRenderer(ModEntities.OFANIM.get(), ctx -> new com.heavenhell.client.render.RiftCreatureRenderer<>(ctx, "ofanim", 1.0F, 0.9F));
         event.registerEntityRenderer(ModEntities.ABYSS_GLUTTON.get(), ctx -> new com.heavenhell.client.render.RiftCreatureRenderer<>(ctx, "abyss_glutton", 0.85F, 0.8F));
-        event.registerEntityRenderer(ModEntities.DARK_ELF_SORCERESS.get(), ctx -> new com.heavenhell.client.render.RiftCreatureRenderer<>(ctx, "drow_caster", 0.85F, 0.5F));
+        event.registerEntityRenderer(ModEntities.FROST_STALKER.get(), ctx -> new com.heavenhell.client.render.RiftCreatureRenderer<>(ctx, "frost_stalker", 0.85F, 0.5F));
         event.registerEntityRenderer(ModEntities.LICH.get(), ctx -> new com.heavenhell.client.render.RiftCreatureRenderer<>(ctx, "lich", 0.9F, 0.5F));
         event.registerEntityRenderer(ModEntities.STONE_CREEPER.get(), ctx -> new RiftMobRenderer<StoneCreeperEntity, StoneCreeperModel>(
                 ctx, new StoneCreeperModel(ctx.bakeLayer(ModModelLayers.STONE_CREEPER)), 0.6F, tex("stone_creeper"), tex("stone_creeper_glow")));

@@ -505,8 +505,9 @@
   "item.heavenhell.ofanim_spawn_egg": "Ophanim Spawn Egg",
   "entity.heavenhell.abyss_glutton": "Abyssal Glutton",
   "item.heavenhell.abyss_glutton_spawn_egg": "Abyssal Glutton Spawn Egg",
-  "entity.heavenhell.dark_elf_sorceress": "Dark Elf Sorceress",
-  "item.heavenhell.dark_elf_sorceress_spawn_egg": "Dark Elf Sorceress Spawn Egg",
+  "entity.heavenhell.mob_spell": "Spell",
+  "entity.heavenhell.frost_stalker": "Frost Stalker",
+  "item.heavenhell.frost_stalker_spawn_egg": "Frost Stalker Spawn Egg",
   "entity.heavenhell.lich": "Lich",
   "item.heavenhell.lich_spawn_egg": "Lich Spawn Egg"
 }

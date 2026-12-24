@@ -505,8 +505,9 @@
   "item.heavenhell.ofanim_spawn_egg": "Huevo generador de Ofanim",
   "entity.heavenhell.abyss_glutton": "Glotón abisal",
   "item.heavenhell.abyss_glutton_spawn_egg": "Huevo generador de Glotón abisal",
-  "entity.heavenhell.dark_elf_sorceress": "Hechicera elfa oscura",
-  "item.heavenhell.dark_elf_sorceress_spawn_egg": "Huevo generador de Hechicera elfa oscura",
+  "entity.heavenhell.mob_spell": "Hechizo",
+  "entity.heavenhell.frost_stalker": "Acechador de escarcha",
+  "item.heavenhell.frost_stalker_spawn_egg": "Huevo generador de Acechador de escarcha",
   "entity.heavenhell.lich": "Liche",
   "item.heavenhell.lich_spawn_egg": "Huevo generador de Liche"
 }
