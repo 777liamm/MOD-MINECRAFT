@@ -326,25 +326,6 @@ def arrow():
     return m
 
 
-def echo():
-    """Ondas que salen de sus pies mientras escucha."""
-    m = Model('fx_echo', 256)
-    anim = {}
-
-    def wave(d, w, h):
-        for r, col in ((19, C('e8fcd0', 230)), (16, C('b4dc80', 130))):
-            for k in range(12):
-                d.arc([w / 2 - r, h / 2 - r, w / 2 + r, h / 2 + r], k * 30, k * 30 + 21, fill=col)
-
-    for i, start in enumerate((0.0, 0.3, 0.6)):
-        b = m.bone('w%d' % i, pivot=(0, 0, 0))
-        floor(b, 40, wave, y=0.4 + i * 0.3)
-        anim['w%d' % i] = {'scale': [(0, (0, 0, 0)), (start + 0.01, (.15, 1, .15)), (start + 0.9, (4.5, 1, 4.5), 'easeOutQuad'), (1.6, (0, 0, 0))],
-                           'rot': [(0, (0, 0, 0)), (1.6, (0, 60 if i % 2 else -60, 0))]}
-    m.anim('play', 1.6, False, **anim)
-    return m
-
-
 def vines():
     m = Model('fx_vines', 128)
 
@@ -412,7 +393,7 @@ def sky_arrow():
     return m
 
 
-ALL = (ice_dagger, ice_spike, ice_prison, feather, light_blade, halo_bind, gaze_eye, bile_glob, bile_pool, bone_hand, arrow, echo, vines, sky_arrow)
+ALL = (ice_dagger, ice_spike, ice_prison, feather, light_blade, halo_bind, gaze_eye, bile_glob, bile_pool, bone_hand, arrow, vines, sky_arrow)
 
 if __name__ == '__main__':
     out = sys.argv[1]
@@ -423,7 +404,7 @@ if __name__ == '__main__':
         length = m.anims['play']['length']
         flat_fx = fn in (ice_dagger, feather, bile_glob, arrow)
         yaw = 1.2 if flat_fx else 0.0 if fn is gaze_eye else 0.55
-        t = {gaze_eye: 1.6, bile_pool: 2.0, halo_bind: 1.2, echo: 0.8, vines: 1.6, sky_arrow: 0.8}.get(fn, length * .65)
+        t = {gaze_eye: 1.6, bile_pool: 2.0, halo_bind: 1.2, vines: 1.6, sky_arrow: 0.8}.get(fn, length * .65)
         scale = 9 if flat_fx else 5
         focus = (0, 0, 0) if flat_fx or fn is gaze_eye else (0, 14, 0)
         tile = m.render(img, glow, 'play', t, yaw, size=(300, 260), scale=scale, focus=focus)

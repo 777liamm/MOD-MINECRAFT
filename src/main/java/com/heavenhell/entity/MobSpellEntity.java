@@ -57,8 +57,7 @@ public class MobSpellEntity extends Entity implements GeoEntity {
         GAZE_EYE("fx_gaze_eye", 40),
         ARROW("fx_arrow", 30),
         SKY_ARROW("fx_sky_arrow", 30),
-        VINES("fx_vines", 50),
-        ECHO("fx_echo", 32);
+        VINES("fx_vines", 50);
 
         public final String file;
         final int life;
@@ -211,9 +210,6 @@ public class MobSpellEntity extends Entity implements GeoEntity {
                 if (this.tickCount >= 14 && this.tickCount < 46) {
                     this.caught.forEach(MobSpellEntity::root);
                 }
-            }
-            case ECHO -> {
-                // Solo se ve: la escucha la resuelve el arquero.
             }
             case ICE_SPIKE -> {
                 if (this.tickCount == 13) {

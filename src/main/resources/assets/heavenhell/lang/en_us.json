@@ -501,8 +501,6 @@
   "item.heavenhell.seraph_lancer_spawn_egg": "Seraph Lancer Spawn Egg",
   "entity.heavenhell.blind_archer": "Blind Archer",
   "item.heavenhell.blind_archer_spawn_egg": "Blind Archer Spawn Egg",
-  "msg.heavenhell.archer_listen": "The archer is listening... hold still or sneak.",
-  "msg.heavenhell.archer_heard": "He heard you!",
   "entity.heavenhell.ofanim": "Ophanim",
   "item.heavenhell.ofanim_spawn_egg": "Ophanim Spawn Egg",
   "entity.heavenhell.abyss_glutton": "Abyssal Glutton",

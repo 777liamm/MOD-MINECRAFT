@@ -276,23 +276,6 @@ def animations(m):
     m.anim('shoot', 1.5, False, **draw(1.5, 0.55, 1.0))
     m.anim('volley', 1.8, False, **draw(1.8, 0.7, 1.1, pitch=58, extra_body={'body': {'pos': [(0, Z), (0.7, (0, -2, 0), O), (1.1, (0, -2, 0)), (1.8, Z, S)]}}))
     m.anim('roots', 1.4, False, **draw(1.4, 0.45, 0.8, pitch=-38, extra_body={'body': {'pos': [(0, Z), (0.45, (0, -3, 0), O), (0.8, (0, -3, 0)), (1.4, Z, S)]}}))
-    # Escucha: se arrodilla, apoya la mano en la tierra y ladea la cabeza. Si oye algo, dispara (1.6 s).
-    m.anim('listen', 2.2, False,
-           body={'pos': [(0, Z), (0.4, (0, -8, 0), O), (1.35, (0, -8, 0)), (1.55, (0, -1, 0), O), (2.2, Z, S)]},
-           torso=rot((0, Z), (0.4, (-20, 12, 0), O), (1.35, (-20, 12, 0)), (1.55, (0, -42, 0), O), (1.7, (0, -42, 0)), (2.2, Z, S)),
-           head=rot((0, Z), (0.4, (6, 0, 0), O), (0.75, (4, 34, 20), S), (1.1, (4, -30, -20), S), (1.35, (8, -20, -12), S), (1.55, (0, 40, 0), O), (2.2, Z, S)),
-           arm_r=rot((0, hold_r), (0.4, (46, 0, 14), O), (1.35, (46, 0, 14)), (1.55, (84, -6, 58), O), (1.62, (84, -6, 58)), (1.75, (84, -12, 84), O), (2.2, hold_r, S)),
-           fore_r=rot((0, Z), (0.4, (6, 0, 0), O), (1.35, (6, 0, 0)), (1.55, (128, 0, 0), O), (1.62, (128, 0, 0)), (1.75, (70, 0, 0), O), (2.2, Z, S)),
-           arm_l=rot((0, hold_l), (0.4, (30, 0, -34), O), (1.35, (30, 0, -34)), (1.55, (90, 42, 0), O), (1.75, (78, 42, 0), O), (2.2, hold_l, S)),
-           bow=rot((0, base_bow), (0.4, (-24, 0, 34), O), (1.35, (-24, 0, 34)), (1.55, (-90, 0, 0), O), (1.75, (-84, 0, 0)), (2.2, base_bow, S)),
-           leg_r=rot((0, Z), (0.4, (-4, 0, 6), O), (1.35, (-4, 0, 6)), (1.55, Z, O)),
-           shin_r=rot((0, Z), (0.4, (-96, 0, 0), O), (1.35, (-96, 0, 0)), (1.55, Z, O)),
-           leg_l=rot((0, Z), (0.4, (82, 0, -6), O), (1.35, (82, 0, -6)), (1.55, (20, 0, 0), O), (2.2, Z, S)),
-           shin_l=rot((0, Z), (0.4, (-84, 0, 0), O), (1.35, (-84, 0, 0)), (1.55, Z, O)),
-           cloak=rot((0, Z), (0.4, (-22, 0, 0), O), (1.35, (-18, 0, 0)), (1.75, (-32, 0, 0), O), (2.2, Z, S)),
-           cloak_tip=rot((0, Z), (0.4, (-6, 0, 0), O), (1.35, (-4, 0, 0)), (2.2, Z, S)),
-           bow_rest=flag((0, True), (1.55, False), (1.62, True)), bow_drawn=flag((0, False), (1.55, True), (1.62, False)),
-           nock=flag((0, False), (1.45, True), (1.62, False)))
     # Salto mortal hacia atras cuando lo acorralan.
     m.anim('leap', 0.8, False,
            root={'rot': [(0, Z), (0.1, Z), (0.6, (360, 0, 0), S), (0.8, (360, 0, 0))],
@@ -309,9 +292,9 @@ if __name__ == '__main__':
     m = build()
     img, glow = m.export(glow_mats=())
     m.sheet(img, glow, os.path.join(out, 'arquero.png'),
-            views=(('idle', 0.0, 0.0), ('idle', 0.0, 0.7), ('idle', 0.0, 3.14), ('shoot', 0.8, 0.0), ('shoot', 0.8, 1.2), ('listen', 0.9, 0.6)),
+            views=(('idle', 0.0, 0.0), ('idle', 0.0, 0.7), ('idle', 0.0, 3.14), ('shoot', 0.8, 0.0), ('shoot', 0.8, 1.2), ('volley', 0.9, 0.6)),
             scale=7.4, focus=(0, 21, 0), size=(330, 420))
     if '--gif' in sys.argv:
-        m.gif(img, glow, os.path.join(out, 'arquero.gif'), ['idle', 'walk', 'shoot', 'volley', 'listen', 'roots', 'leap'],
+        m.gif(img, glow, os.path.join(out, 'arquero.gif'), ['idle', 'walk', 'shoot', 'volley', 'roots', 'leap'],
               scale=5.8, focus=(0, 23, -1), size=(340, 360))
     print(m.width, m.height)

@@ -501,8 +501,6 @@
   "item.heavenhell.seraph_lancer_spawn_egg": "Huevo generador de Serafín lancero",
   "entity.heavenhell.blind_archer": "Arquero ciego",
   "item.heavenhell.blind_archer_spawn_egg": "Huevo generador de Arquero ciego",
-  "msg.heavenhell.archer_listen": "El arquero está escuchando... quedate quieto o agachate.",
-  "msg.heavenhell.archer_heard": "¡Te escuchó!",
   "entity.heavenhell.ofanim": "Ofanim",
   "item.heavenhell.ofanim_spawn_egg": "Huevo generador de Ofanim",
   "entity.heavenhell.abyss_glutton": "Glotón abisal",
