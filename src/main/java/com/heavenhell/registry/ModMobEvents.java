@@ -43,7 +43,7 @@ public final class ModMobEvents {
         event.put(ModEntities.HERALD.get(), com.heavenhell.entity.mob.HeraldEntity.createAttributes().build());
         event.put(ModEntities.VISITOR.get(), com.heavenhell.entity.mob.VisitorEntity.createAttributes().build());
         event.put(ModEntities.SERAPH_LANCER.get(), com.heavenhell.entity.mob.geo.BladeCreatureEntity.createAttributes(true).build());
-        event.put(ModEntities.HIGH_ELF_ARCHER.get(), com.heavenhell.entity.mob.geo.CasterElfEntity.createAttributes().build());
+        event.put(ModEntities.BLIND_ARCHER.get(), com.heavenhell.entity.mob.geo.BlindArcherEntity.createAttributes().build());
         event.put(ModEntities.OFANIM.get(), com.heavenhell.entity.mob.geo.OfanimEntity.createAttributes().build());
         event.put(ModEntities.ABYSS_GLUTTON.get(), com.heavenhell.entity.mob.geo.BladeCreatureEntity.createAttributes(false).build());
         event.put(ModEntities.FROST_STALKER.get(), com.heavenhell.entity.mob.geo.FrostStalkerEntity.createAttributes().build());

@@ -160,11 +160,11 @@ public final class ModEntities {
                     .clientTrackingRange(8)
                     .build("seraph_lancer"));
 
-    public static final RegistryObject<EntityType<com.heavenhell.entity.mob.geo.CasterElfEntity>> HIGH_ELF_ARCHER = ENTITIES.register("high_elf_archer",
-            () -> EntityType.Builder.<com.heavenhell.entity.mob.geo.CasterElfEntity>of((t, l) -> new com.heavenhell.entity.mob.geo.CasterElfEntity(t, l, true), MobCategory.MONSTER)
+    public static final RegistryObject<EntityType<com.heavenhell.entity.mob.geo.BlindArcherEntity>> BLIND_ARCHER = ENTITIES.register("blind_archer",
+            () -> EntityType.Builder.<com.heavenhell.entity.mob.geo.BlindArcherEntity>of(com.heavenhell.entity.mob.geo.BlindArcherEntity::new, MobCategory.MONSTER)
                     .sized(0.6F, 2.1F)
                     .clientTrackingRange(8)
-                    .build("high_elf_archer"));
+                    .build("blind_archer"));
 
     public static final RegistryObject<EntityType<com.heavenhell.entity.mob.geo.OfanimEntity>> OFANIM = ENTITIES.register("ofanim",
             () -> EntityType.Builder.<com.heavenhell.entity.mob.geo.OfanimEntity>of(com.heavenhell.entity.mob.geo.OfanimEntity::new, MobCategory.MONSTER)

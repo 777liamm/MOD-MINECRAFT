@@ -71,7 +71,7 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.RIFT_WATCHER.get(), ctx -> new RiftMobRenderer<RiftWatcherEntity, RiftWatcherModel>(
                 ctx, new RiftWatcherModel(ctx.bakeLayer(ModModelLayers.RIFT_WATCHER)), 0.3F, tex("rift_watcher"), tex("rift_watcher_glow")));
         event.registerEntityRenderer(ModEntities.SERAPH_LANCER.get(), ctx -> new com.heavenhell.client.render.RiftCreatureRenderer<>(ctx, "seraph_lancer", 0.8F, 0.6F));
-        event.registerEntityRenderer(ModEntities.HIGH_ELF_ARCHER.get(), ctx -> new com.heavenhell.client.render.RiftCreatureRenderer<>(ctx, "elf_archer", 0.85F, 0.5F));
+        event.registerEntityRenderer(ModEntities.BLIND_ARCHER.get(), ctx -> new com.heavenhell.client.render.RiftCreatureRenderer<>(ctx, "blind_archer", 0.85F, 0.5F));
         event.registerEntityRenderer(ModEntities.OFANIM.get(), ctx -> new com.heavenhell.client.render.RiftCreatureRenderer<>(ctx, "ofanim", 1.0F, 0.9F));
         event.registerEntityRenderer(ModEntities.ABYSS_GLUTTON.get(), ctx -> new com.heavenhell.client.render.RiftCreatureRenderer<>(ctx, "abyss_glutton", 0.85F, 0.8F));
         event.registerEntityRenderer(ModEntities.FROST_STALKER.get(), ctx -> new com.heavenhell.client.render.RiftCreatureRenderer<>(ctx, "frost_stalker", 0.85F, 0.5F));

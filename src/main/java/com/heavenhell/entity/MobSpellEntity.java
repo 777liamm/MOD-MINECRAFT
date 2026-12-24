@@ -54,7 +54,11 @@ public class MobSpellEntity extends Entity implements GeoEntity {
         BILE_POOL("fx_bile_pool", 120),
         ICE_PRISON("fx_ice_prison", 40),
         HALO_BIND("fx_halo_bind", 50),
-        GAZE_EYE("fx_gaze_eye", 40);
+        GAZE_EYE("fx_gaze_eye", 40),
+        ARROW("fx_arrow", 30),
+        SKY_ARROW("fx_sky_arrow", 30),
+        VINES("fx_vines", 50),
+        ECHO("fx_echo", 32);
 
         public final String file;
         final int life;
@@ -65,7 +69,7 @@ public class MobSpellEntity extends Entity implements GeoEntity {
         }
 
         boolean projectile() {
-            return this == ICE_DAGGER || this == FEATHER || this == BILE_GLOB;
+            return this == ICE_DAGGER || this == FEATHER || this == BILE_GLOB || this == ARROW;
         }
     }
 
@@ -80,6 +84,8 @@ public class MobSpellEntity extends Entity implements GeoEntity {
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private UUID ownerId;
     private float damage;
+    /** Seres atrapados por las raices (solo servidor). */
+    private final java.util.List<LivingEntity> caught = new java.util.ArrayList<>();
 
     public MobSpellEntity(EntityType<? extends MobSpellEntity> type, Level level) {
         super(type, level);
@@ -183,7 +189,32 @@ public class MobSpellEntity extends Entity implements GeoEntity {
             return;
         }
         switch (kind) {
-            case ICE_DAGGER, FEATHER, BILE_GLOB -> fly(level, owner, kind);
+            case ICE_DAGGER, FEATHER, BILE_GLOB, ARROW -> fly(level, owner, kind);
+            case SKY_ARROW -> {
+                if (this.tickCount == 14) {
+                    sound(SoundEvents.ARROW_HIT, 1.2F, 0.7F);
+                    for (LivingEntity e : victims(level, owner, this.position().add(0, 1.0D, 0), 1.1D)) {
+                        e.hurt(source(owner), this.damage);
+                    }
+                }
+            }
+            case VINES -> {
+                if (this.tickCount == 14) {
+                    sound(SoundEvents.ROOTS_BREAK, 2.0F, 0.6F);
+                    sound(SoundEvents.AZALEA_LEAVES_PLACE, 2.0F, 0.8F);
+                    for (LivingEntity e : victims(level, owner, this.position().add(0, 1.0D, 0), 1.5D)) {
+                        if (e.hurt(source(owner), this.damage)) {
+                            this.caught.add(e);
+                        }
+                    }
+                }
+                if (this.tickCount >= 14 && this.tickCount < 46) {
+                    this.caught.forEach(MobSpellEntity::root);
+                }
+            }
+            case ECHO -> {
+                // Solo se ve: la escucha la resuelve el arquero.
+            }
             case ICE_SPIKE -> {
                 if (this.tickCount == 13) {
                     sound(SoundEvents.GLASS_HIT, 1.2F, 0.6F);

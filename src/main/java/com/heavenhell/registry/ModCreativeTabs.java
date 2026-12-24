@@ -31,7 +31,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.RIFT_WATCHER_SPAWN_EGG.get());
                         output.accept(ModItems.STONE_CREEPER_SPAWN_EGG.get());
                         output.accept(ModItems.SERAPH_LANCER_SPAWN_EGG.get());
-                        output.accept(ModItems.HIGH_ELF_ARCHER_SPAWN_EGG.get());
+                        output.accept(ModItems.BLIND_ARCHER_SPAWN_EGG.get());
                         output.accept(ModItems.OFANIM_SPAWN_EGG.get());
                         output.accept(ModItems.ABYSS_GLUTTON_SPAWN_EGG.get());
                         output.accept(ModItems.FROST_STALKER_SPAWN_EGG.get());

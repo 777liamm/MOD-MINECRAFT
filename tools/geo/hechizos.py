@@ -299,7 +299,120 @@ def bone_hand():
     return m
 
 
-ALL = (ice_dagger, ice_spike, ice_prison, feather, light_blade, halo_bind, gaze_eye, bile_glob, bile_pool, bone_hand)
+# ------------------------------------------------------------------ arquero ciego
+
+LEAF = flat(['10281c', '2c5c34', '447c40', '6ca050', 'b4dc80'], 9, noise=0.15)
+WOOD = flat(['20140c', '382414', '54381c', '745028', '98703c'], 10, noise=0.25)
+
+
+def arrow_fn(d, w, h):
+    c = h // 2
+    d.line([(3, c), (w - 4, c)], fill=C('e4b444'))
+    d.line([(6, c - 1), (w - 7, c - 1)], fill=C('e8fcd0', 150))
+    d.polygon([(w - 1, c), (w - 7, c - 3), (w - 5, c), (w - 7, c + 3)], fill=C('fffce8'))
+    d.polygon([(0, 0), (5, c - 1), (8, c - 1), (3, 0)], fill=C('bcd4a4'))
+    d.polygon([(0, h - 1), (5, c + 1), (8, c + 1), (3, h - 1)], fill=C('bcd4a4'))
+
+
+def arrow():
+    m = Model('fx_arrow', 64)
+    s = m.bone('spin', pivot=(0, 0, 0))
+    s.cube((0, -3.5, -11), (0, 7, 22), IVORY, deco=art(arrow_fn, ('east', 'west'), ('west',)))
+    s.cube((-3.5, 0, -11), (7, 0, 22), IVORY,
+           deco=art(lambda d, w, h: (d.line([(w // 2, 0), (w // 2, h - 4)], fill=C('e4b444')),
+                                     d.polygon([(w // 2, 0), (w - 2, 5), (w // 2, 3), (1, 5)], fill=C('fffce8')),
+                                     d.polygon([(w // 2, h - 8), (w - 1, h - 1), (0, h - 1)], fill=C('bcd4a4', 200))), ('up', 'down')))
+    m.anim('play', 0.6, True, spin={'rot': [(0, (0, 0, 0)), (0.6, (0, 0, 360))]})
+    return m
+
+
+def echo():
+    """Ondas que salen de sus pies mientras escucha."""
+    m = Model('fx_echo', 256)
+    anim = {}
+
+    def wave(d, w, h):
+        for r, col in ((19, C('e8fcd0', 230)), (16, C('b4dc80', 130))):
+            for k in range(12):
+                d.arc([w / 2 - r, h / 2 - r, w / 2 + r, h / 2 + r], k * 30, k * 30 + 21, fill=col)
+
+    for i, start in enumerate((0.0, 0.3, 0.6)):
+        b = m.bone('w%d' % i, pivot=(0, 0, 0))
+        floor(b, 40, wave, y=0.4 + i * 0.3)
+        anim['w%d' % i] = {'scale': [(0, (0, 0, 0)), (start + 0.01, (.15, 1, .15)), (start + 0.9, (4.5, 1, 4.5), 'easeOutQuad'), (1.6, (0, 0, 0))],
+                           'rot': [(0, (0, 0, 0)), (1.6, (0, 60 if i % 2 else -60, 0))]}
+    m.anim('play', 1.6, False, **anim)
+    return m
+
+
+def vines():
+    m = Model('fx_vines', 128)
+
+    def seed(d, w, h):
+        for k in range(8):
+            a = k * math.pi / 4 + .2
+            mid = (w / 2 + math.cos(a + .3) * 7, h / 2 + math.sin(a + .3) * 7)
+            end = (w / 2 + math.cos(a) * 13, h / 2 + math.sin(a) * 13)
+            d.line([(w / 2, h / 2), mid, end], fill=C('54381c'), width=2)
+            d.point((int(end[0]), int(end[1])), fill=C('b4dc80'))
+
+    floor(m.bone('seed', pivot=(0, 0, 0)), 28, seed)
+    anim = {'seed': {'scale': [(0, (.1, 1, .1)), (.5, (1, 1, 1), 'easeOutQuad'), (2.3, (1, 1, 1)), (2.5, (0, 1, 0))]}}
+    for i in range(4):
+        a = i * math.pi / 2 + .6
+        x, z = round(math.cos(a) * 9), round(math.sin(a) * 9)
+        # Cada liana sube en tres tramos que se van cerrando sobre la presa.
+        prev, px, pz, y = None, x, z, 0
+        for j, (th, ln) in enumerate(((3, 10), (2, 9), (2, 8))):
+            name = 'v%d_%d' % (i, j)
+            b = m.bone(name, prev or None, (px, y, pz))
+            b.cube((px - th / 2, y, pz - th / 2), (th, ln, th), WOOD if j == 0 else LEAF)
+            for k, side in enumerate((-1, 1)):
+                b.cube((px - 1.5 + side * 2, y + 3 + k * 3, pz - .5), (3, 2, 1), LEAF)
+            tilt = 14 if j == 0 else 30
+            turn = (-math.sin(a) * tilt, 0, math.cos(a) * tilt)
+            curl = (math.sin(a) * -tilt * .5, 0, math.cos(a) * tilt * .5)
+            anim[name] = {'rot': [(0, (-curl[0], 0, -curl[2])), (.55 + j * .08, (turn[0] * .2, 25, turn[2] * .2)),
+                                  (.8 + j * .08, turn, 'easeInQuad'), (2.5, turn)],
+                          'scale': [(0, (0, 0, 0)), (.4 + j * .12, (.5, 0, .5)), (.65 + j * .12, (1, 1.1, 1), 'easeOutQuad'),
+                                    (.75 + j * .12, (1, 1, 1)), (2.25, (1, 1, 1)), (2.5, (.4, 0, .4), 'easeInQuad')] if j == 0 else
+                          [(0, (0, 0, 0)), (.4 + j * .12, (1, 0, 1)), (.65 + j * .12, (1, 1, 1), 'easeOutQuad'), (2.5, (1, 1, 1))]}
+            prev, y = name, y + ln
+    m.anim('play', 2.5, False, **anim)
+    return m
+
+
+def sky_arrow():
+    m = Model('fx_sky_arrow', 128)
+
+    def mark(d, w, h):
+        d.ellipse([1, 1, w - 2, h - 2], outline=C('b4dc80', 220))
+        for k in range(4):
+            a = k * math.pi / 2 + math.pi / 4
+            cx, cy = w / 2 + math.cos(a) * 7, h / 2 + math.sin(a) * 7
+            d.polygon([(w / 2, h / 2), (cx - math.sin(a) * 3, cy + math.cos(a) * 3),
+                       (w / 2 + math.cos(a) * 11, h / 2 + math.sin(a) * 11), (cx + math.sin(a) * 3, cy - math.cos(a) * 3)], fill=C('6ca050', 210))
+
+    def down(d, w, h):
+        c = w // 2
+        d.line([(c, 4), (c, h - 6)], fill=C('e4b444'))
+        d.polygon([(c, h - 1), (c - 3, h - 8), (c, h - 6), (c + 3, h - 8)], fill=C('fffce8'))
+        d.polygon([(0, 0), (c - 1, 6), (c - 1, 10), (0, 4)], fill=C('bcd4a4'))
+        d.polygon([(w - 1, 0), (c + 1, 6), (c + 1, 10), (w - 1, 4)], fill=C('bcd4a4'))
+
+    floor(m.bone('mark', pivot=(0, 0, 0)), 24, mark)
+    a = m.bone('arrow', pivot=(0, 0, 0))
+    a.cube((-3.5, 0, 0), (7, 30, 0), IVORY, deco=art(down, ('north', 'south')))
+    a.cube((0, 0, -3.5), (0, 30, 7), IVORY, deco=art(down, ('east', 'west')))
+    m.anim('play', 1.5, False,
+           mark={'scale': [(0, (.1, 1, .1)), (.5, (1, 1, 1), 'easeOutQuad'), (1.3, (1, 1, 1)), (1.5, (0, 1, 0))],
+                 'rot': [(0, (0, 0, 0)), (.7, (0, 90, 0), 'easeOutQuad')]},
+           arrow={'pos': [(0, (0, 160, 0)), (.45, (0, 160, 0)), (.7, (0, -4, 0), 'easeInQuad'), (1.5, (0, -4, 0))],
+                  'scale': [(0, (0, 0, 0)), (.44, (0, 0, 0)), (.45, (1, 1, 1)), (1.2, (1, 1, 1)), (1.45, (0, 1, 0), 'easeInQuad')]})
+    return m
+
+
+ALL = (ice_dagger, ice_spike, ice_prison, feather, light_blade, halo_bind, gaze_eye, bile_glob, bile_pool, bone_hand, arrow, echo, vines, sky_arrow)
 
 if __name__ == '__main__':
     out = sys.argv[1]
@@ -308,15 +421,15 @@ if __name__ == '__main__':
         m = fn()
         img, glow = m.export()
         length = m.anims['play']['length']
-        flat_fx = fn in (ice_dagger, feather, bile_glob)
+        flat_fx = fn in (ice_dagger, feather, bile_glob, arrow)
         yaw = 1.2 if flat_fx else 0.0 if fn is gaze_eye else 0.55
-        t = {gaze_eye: 1.6, bile_pool: 2.0, halo_bind: 1.2}.get(fn, length * .65)
+        t = {gaze_eye: 1.6, bile_pool: 2.0, halo_bind: 1.2, echo: 0.8, vines: 1.6, sky_arrow: 0.8}.get(fn, length * .65)
         scale = 9 if flat_fx else 5
         focus = (0, 0, 0) if flat_fx or fn is gaze_eye else (0, 14, 0)
         tile = m.render(img, glow, 'play', t, yaw, size=(300, 260), scale=scale, focus=focus)
         ImageDraw.Draw(tile).text((5, 4), m.name, fill=(255, 235, 170))
         tiles.append(tile)
-    sheet = Image.new('RGB', (1500, 520))
+    sheet = Image.new('RGB', (1500, 260 * ((len(tiles) + 4) // 5)))
     for i, tile in enumerate(tiles):
         sheet.paste(tile, ((i % 5) * 300, (i // 5) * 260))
     sheet.save(os.path.join(out, 'hechizos.png'))

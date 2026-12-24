@@ -52,8 +52,8 @@ public final class ModItems {
             () -> new ForgeSpawnEggItem(ModEntities.RIFT_WATCHER, 0x2C2A3C, 0xF2D27A, new Item.Properties()));
     public static final RegistryObject<Item> SERAPH_LANCER_SPAWN_EGG = ITEMS.register("seraph_lancer_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.SERAPH_LANCER, 0xF4F2F6, 0xD2932A, new Item.Properties()));
-    public static final RegistryObject<Item> HIGH_ELF_ARCHER_SPAWN_EGG = ITEMS.register("high_elf_archer_spawn_egg",
-            () -> new ForgeSpawnEggItem(ModEntities.HIGH_ELF_ARCHER, 0x4E88B8, 0xEEC658, new Item.Properties()));
+    public static final RegistryObject<Item> BLIND_ARCHER_SPAWN_EGG = ITEMS.register("blind_archer_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.BLIND_ARCHER, 0x2C5C34, 0xD4CCAC, new Item.Properties()));
     public static final RegistryObject<Item> OFANIM_SPAWN_EGG = ITEMS.register("ofanim_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.OFANIM, 0xEEC658, 0x3CB4FF, new Item.Properties()));
     public static final RegistryObject<Item> ABYSS_GLUTTON_SPAWN_EGG = ITEMS.register("abyss_glutton_spawn_egg",
