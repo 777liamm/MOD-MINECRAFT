@@ -355,8 +355,8 @@ def animations(m, archer):
 if __name__ == '__main__':
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
-    for name, kind, dark in (('elf_blade', 'blade', False), ('elf_archer', 'archer', False),
-                             ('drow_blade', 'blade', True), ('drow_caster', 'caster', True)):
+    for name, kind, dark in (('elf_archer', 'archer', False),
+                             ('drow_caster', 'caster', True)):
         m = build(name, kind, dark)
         img, glow = m.export(glow_mats=(LIGHT, BLADE))
         m.sheet(img, glow, os.path.join(out, name + '.png'), scale=6.6, focus=(0, 21, 0))

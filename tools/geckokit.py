@@ -216,7 +216,8 @@ class Model:
                         continue
                     pts = [view @ ((M @ np.array([*q, 1.0]))[:3] - np.array(focus, float)) for q in corners]
                     n = view @ (M[:3, :3] @ np.array(normal, float))
-                    light = 0.62 + 0.38 * max(0.0, float(n @ np.array([-0.3, 0.6, -0.74])))
+                    facing = float(n @ np.array([-0.3, 0.6, -0.74]))
+                    light = 0.62 + 0.38 * max(0.0, abs(facing) if d == 0 else facing)
                     for j in range(fh):
                         for i in range(fw):
                             col = px[fu + i, fv + j]

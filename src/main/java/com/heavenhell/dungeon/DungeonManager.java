@@ -308,7 +308,7 @@ public final class DungeonManager {
     }
 
     private static EntityType<? extends Mob> blade(Run run) {
-        return run.darkTheme() ? ModEntities.DARK_ELF_BLADE.get() : ModEntities.HIGH_ELF_BLADE.get();
+        return run.darkTheme() ? ModEntities.ABYSS_GLUTTON.get() : ModEntities.SERAPH_LANCER.get();
     }
 
     private static EntityType<? extends Mob> caster(Run run) {

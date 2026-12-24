@@ -25,10 +25,10 @@ import net.minecraft.world.phys.Vec3;
 import java.util.EnumSet;
 
 /**
- * Espadachin elfo. El alto elfo pone la hoja en guardia y bloquea lo que venga de frente;
- * el elfo oscuro no bloquea tanto, pero sus dagas marchitan.
+ * Cuerpo a cuerpo de cada bando. El serafin lancero cruza la alabarda y las alas y bloquea lo que venga de frente;
+ * el gloton abisal aguanta mas golpes, bloquea menos y sus garras marchitan.
  */
-public class BladeElfEntity extends RiftCreature {
+public class BladeCreatureEntity extends RiftCreature {
 
     private static final int SLASH = 1;
     private static final int DASH = 2;
@@ -39,7 +39,7 @@ public class BladeElfEntity extends RiftCreature {
     private int parryCooldown = 40;
     private boolean dashHit;
 
-    public BladeElfEntity(EntityType<? extends BladeElfEntity> type, Level level, boolean light) {
+    public BladeCreatureEntity(EntityType<? extends BladeCreatureEntity> type, Level level, boolean light) {
         super(type, level);
         this.light = light;
         this.xpReward = 12;
@@ -48,10 +48,10 @@ public class BladeElfEntity extends RiftCreature {
 
     public static AttributeSupplier.Builder createAttributes(boolean light) {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, light ? 32.0D : 26.0D)
-                .add(Attributes.ARMOR, light ? 8.0D : 4.0D)
+                .add(Attributes.MAX_HEALTH, light ? 34.0D : 42.0D)
+                .add(Attributes.ARMOR, light ? 8.0D : 3.0D)
                 .add(Attributes.ATTACK_DAMAGE, 6.0D)
-                .add(Attributes.MOVEMENT_SPEED, light ? 0.29D : 0.33D)
+                .add(Attributes.MOVEMENT_SPEED, light ? 0.3D : 0.27D)
                 .add(Attributes.FOLLOW_RANGE, 32.0D);
     }
 
@@ -166,12 +166,12 @@ public class BladeElfEntity extends RiftCreature {
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.PLAYER_HURT;
+        return this.light ? SoundEvents.IRON_GOLEM_HURT : SoundEvents.RAVAGER_HURT;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.PLAYER_DEATH;
+        return this.light ? SoundEvents.BEACON_DEACTIVATE : SoundEvents.RAVAGER_DEATH;
     }
 
     private final class ChaseGoal extends Goal {

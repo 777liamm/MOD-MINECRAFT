@@ -146,11 +146,11 @@ public final class ModEntities {
     private ModEntities() {
     }
 
-    public static final RegistryObject<EntityType<com.heavenhell.entity.mob.geo.BladeElfEntity>> HIGH_ELF_BLADE = ENTITIES.register("high_elf_blade",
-            () -> EntityType.Builder.<com.heavenhell.entity.mob.geo.BladeElfEntity>of((t, l) -> new com.heavenhell.entity.mob.geo.BladeElfEntity(t, l, true), MobCategory.MONSTER)
-                    .sized(0.6F, 2.1F)
+    public static final RegistryObject<EntityType<com.heavenhell.entity.mob.geo.BladeCreatureEntity>> SERAPH_LANCER = ENTITIES.register("seraph_lancer",
+            () -> EntityType.Builder.<com.heavenhell.entity.mob.geo.BladeCreatureEntity>of((t, l) -> new com.heavenhell.entity.mob.geo.BladeCreatureEntity(t, l, true), MobCategory.MONSTER)
+                    .sized(0.8F, 2.7F)
                     .clientTrackingRange(8)
-                    .build("high_elf_blade"));
+                    .build("seraph_lancer"));
 
     public static final RegistryObject<EntityType<com.heavenhell.entity.mob.geo.CasterElfEntity>> HIGH_ELF_ARCHER = ENTITIES.register("high_elf_archer",
             () -> EntityType.Builder.<com.heavenhell.entity.mob.geo.CasterElfEntity>of((t, l) -> new com.heavenhell.entity.mob.geo.CasterElfEntity(t, l, true), MobCategory.MONSTER)
@@ -164,11 +164,11 @@ public final class ModEntities {
                     .clientTrackingRange(8)
                     .build("ofanim"));
 
-    public static final RegistryObject<EntityType<com.heavenhell.entity.mob.geo.BladeElfEntity>> DARK_ELF_BLADE = ENTITIES.register("dark_elf_blade",
-            () -> EntityType.Builder.<com.heavenhell.entity.mob.geo.BladeElfEntity>of((t, l) -> new com.heavenhell.entity.mob.geo.BladeElfEntity(t, l, false), MobCategory.MONSTER)
-                    .sized(0.6F, 2.1F)
+    public static final RegistryObject<EntityType<com.heavenhell.entity.mob.geo.BladeCreatureEntity>> ABYSS_GLUTTON = ENTITIES.register("abyss_glutton",
+            () -> EntityType.Builder.<com.heavenhell.entity.mob.geo.BladeCreatureEntity>of((t, l) -> new com.heavenhell.entity.mob.geo.BladeCreatureEntity(t, l, false), MobCategory.MONSTER)
+                    .sized(1.2F, 2.1F)
                     .clientTrackingRange(8)
-                    .build("dark_elf_blade"));
+                    .build("abyss_glutton"));
 
     public static final RegistryObject<EntityType<com.heavenhell.entity.mob.geo.CasterElfEntity>> DARK_ELF_SORCERESS = ENTITIES.register("dark_elf_sorceress",
             () -> EntityType.Builder.<com.heavenhell.entity.mob.geo.CasterElfEntity>of((t, l) -> new com.heavenhell.entity.mob.geo.CasterElfEntity(t, l, false), MobCategory.MONSTER)

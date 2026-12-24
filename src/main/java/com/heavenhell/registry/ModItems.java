@@ -50,14 +50,14 @@ public final class ModItems {
             () -> new ForgeSpawnEggItem(ModEntities.RIFT_LARVA, 0x3E3A55, 0xE8C77A, new Item.Properties()));
     public static final RegistryObject<Item> RIFT_WATCHER_SPAWN_EGG = ITEMS.register("rift_watcher_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.RIFT_WATCHER, 0x2C2A3C, 0xF2D27A, new Item.Properties()));
-    public static final RegistryObject<Item> HIGH_ELF_BLADE_SPAWN_EGG = ITEMS.register("high_elf_blade_spawn_egg",
-            () -> new ForgeSpawnEggItem(ModEntities.HIGH_ELF_BLADE, 0xD6D2D4, 0x4E88B8, new Item.Properties()));
+    public static final RegistryObject<Item> SERAPH_LANCER_SPAWN_EGG = ITEMS.register("seraph_lancer_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.SERAPH_LANCER, 0xF4F2F6, 0xD2932A, new Item.Properties()));
     public static final RegistryObject<Item> HIGH_ELF_ARCHER_SPAWN_EGG = ITEMS.register("high_elf_archer_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.HIGH_ELF_ARCHER, 0x4E88B8, 0xEEC658, new Item.Properties()));
     public static final RegistryObject<Item> OFANIM_SPAWN_EGG = ITEMS.register("ofanim_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.OFANIM, 0xEEC658, 0x3CB4FF, new Item.Properties()));
-    public static final RegistryObject<Item> DARK_ELF_BLADE_SPAWN_EGG = ITEMS.register("dark_elf_blade_spawn_egg",
-            () -> new ForgeSpawnEggItem(ModEntities.DARK_ELF_BLADE, 0x1A1622, 0xC4142A, new Item.Properties()));
+    public static final RegistryObject<Item> ABYSS_GLUTTON_SPAWN_EGG = ITEMS.register("abyss_glutton_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.ABYSS_GLUTTON, 0x9CA088, 0x5A2250, new Item.Properties()));
     public static final RegistryObject<Item> DARK_ELF_SORCERESS_SPAWN_EGG = ITEMS.register("dark_elf_sorceress_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.DARK_ELF_SORCERESS, 0x701222, 0xCECEDE, new Item.Properties()));
     public static final RegistryObject<Item> LICH_SPAWN_EGG = ITEMS.register("lich_spawn_egg",
