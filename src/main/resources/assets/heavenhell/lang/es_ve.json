@@ -509,5 +509,9 @@
   "entity.heavenhell.frost_stalker": "Acechador de escarcha",
   "item.heavenhell.frost_stalker_spawn_egg": "Huevo generador de Acechador de escarcha",
   "entity.heavenhell.lich": "Liche",
-  "item.heavenhell.lich_spawn_egg": "Huevo generador de Liche"
+  "item.heavenhell.lich_spawn_egg": "Huevo generador de Liche",
+  "veil.heavenhell.blocked": "El Velo absorbe el golpe %s — usá tu magia",
+  "veil.heavenhell.state": "Velo %s",
+  "veil.heavenhell.broken": "¡VELO ROTO! Atacá ahora",
+  "seal.heavenhell.closed": "[SISTEMA] El portal está sellado. Necesitás el título que se gana con nivel %s y %s misiones cumplidas."
 }

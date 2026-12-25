@@ -509,5 +509,9 @@
   "entity.heavenhell.frost_stalker": "Frost Stalker",
   "item.heavenhell.frost_stalker_spawn_egg": "Frost Stalker Spawn Egg",
   "entity.heavenhell.lich": "Lich",
-  "item.heavenhell.lich_spawn_egg": "Lich Spawn Egg"
+  "item.heavenhell.lich_spawn_egg": "Lich Spawn Egg",
+  "veil.heavenhell.blocked": "The Veil absorbs the blow %s — use your magic",
+  "veil.heavenhell.state": "Veil %s",
+  "veil.heavenhell.broken": "VEIL BROKEN! Strike now",
+  "seal.heavenhell.closed": "[SYSTEM] The portal is sealed. You need the title earned at level %s with %s completed missions."
 }

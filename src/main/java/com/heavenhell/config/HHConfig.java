@@ -41,6 +41,10 @@ public final class HHConfig {
         public final ForgeConfigSpec.DoubleValue xpMultiplier;
         public final ForgeConfigSpec.DoubleValue soulLossOnDeath;
         public final ForgeConfigSpec.DoubleValue keyLootChance;
+        public final ForgeConfigSpec.BooleanValue veilEnabled;
+        public final ForgeConfigSpec.DoubleValue veilPhysicalDamage;
+        public final ForgeConfigSpec.IntValue netherTitleRank;
+        public final ForgeConfigSpec.IntValue endTitleRank;
         public final ForgeConfigSpec.ConfigValue<List<? extends String>> keyLootTables;
 
         private static final List<String> DEFAULT_LOOT_TABLES = List.of(
@@ -91,6 +95,26 @@ public final class HHConfig {
             changeWeather = builder
                     .comment("Si es true, durante el despertar se desata una tormenta eléctrica en el Overworld y luego despeja.")
                     .define("changeWeather", true);
+
+            builder.pop();
+
+            builder.push("magic");
+
+            veilEnabled = builder
+                    .comment("Las criaturas de la grieta tienen un Velo que resiste los golpes normales; la magia lo rompe.")
+                    .define("veilEnabled", true);
+
+            veilPhysicalDamage = builder
+                    .comment("Fraccion del daño normal que atraviesa el Velo (0.2 = 20%). Las armas del mod pasan 2.5 veces mas.")
+                    .defineInRange("veilPhysicalDamage", 0.20D, 0.0D, 1.0D);
+
+            netherTitleRank = builder
+                    .comment("Rango de titulo para cruzar al Nether despues del despertar (2 = nivel 10 y 3 misiones). 0 = sin sello.")
+                    .defineInRange("netherTitleRank", 2, 0, 6);
+
+            endTitleRank = builder
+                    .comment("Rango de titulo para cruzar al End despues del despertar (3 = nivel 25 y 8 misiones). 0 = sin sello.")
+                    .defineInRange("endTitleRank", 3, 0, 6);
 
             builder.pop();
 
