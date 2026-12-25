@@ -352,5 +352,13 @@ final class SwordAnimDefs {
                         k(18, 0, 0, 0)},
                 new Trail[] {},
                 new float[] {5.0F}, 0.8F));
+        bare(SwordAnim.MANA_SLASH, SwordAnim.SLASH_FLURRY);
+        bare(SwordAnim.MANA_DASH, SwordAnim.FLASH_STRIKE);
+        bare(SwordAnim.MANA_SLAM, SwordAnim.ABYSS_CLEAVE);
+    }
+
+    private static void bare(SwordAnim anim, SwordAnim base) {
+        Def d = DEFS.get(base);
+        DEFS.put(anim, new Def(d.duration(), d.hand(), d.body(), new Trail[] {}, d.strikes(), d.shake()));
     }
 }

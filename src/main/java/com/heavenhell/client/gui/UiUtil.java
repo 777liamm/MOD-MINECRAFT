@@ -11,6 +11,7 @@ public final class UiUtil {
 
     public static final ResourceLocation EMBLEM_LIGHT = tex("emblem_light");
     public static final ResourceLocation EMBLEM_DARK = tex("emblem_dark");
+    public static final ResourceLocation EMBLEM_MANA = tex("emblem_mana");
     private static final ResourceLocation CREST_LIGHT = tex("crest_light");
     private static final ResourceLocation CREST_DARK = tex("crest_dark");
 
@@ -70,7 +71,7 @@ public final class UiUtil {
     }
 
     public static ResourceLocation emblemFor(SystemTheme theme) {
-        return theme.kind() == SystemTheme.Kind.DARK ? EMBLEM_DARK : EMBLEM_LIGHT;
+        return theme.kind() == SystemTheme.Kind.DARK ? EMBLEM_DARK : theme.kind() == SystemTheme.Kind.NEUTRAL ? EMBLEM_MANA : EMBLEM_LIGHT;
     }
 
     /** Ventana sin corona. */

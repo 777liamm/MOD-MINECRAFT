@@ -73,13 +73,14 @@ public class SystemScreen extends Screen {
         this.tab = tab;
         this.faction = ClientPlayerData.getFaction();
         this.light = faction == Faction.LIGHT;
-        String kind = light ? "light" : "dark";
+        boolean mana = faction == Faction.AWAKENED;
+        String kind = light ? "light" : mana ? "mana" : "dark";
         this.statsTex = gui("system_" + kind + "_stats");
         this.skillsTex = gui("system_" + kind + "_skills");
         this.widgetsTex = gui("system_" + kind + "_widgets");
-        this.textColor = light ? 0xFF3A2C14 : 0xFFE6DCE8;
-        this.softColor = light ? 0xFF7A6844 : 0xFF9C8AA4;
-        this.accentColor = light ? 0xFF2F6FA8 : 0xFFB992FF;
+        this.textColor = light ? 0xFF3A2C14 : mana ? 0xFFDCF2F0 : 0xFFE6DCE8;
+        this.softColor = light ? 0xFF7A6844 : mana ? 0xFF86A8AC : 0xFF9C8AA4;
+        this.accentColor = light ? 0xFF2F6FA8 : mana ? 0xFF74E8D4 : 0xFFB992FF;
         this.goodColor = light ? 0xFF23804A : 0xFF6FD08C;
         this.badColor = light ? 0xFFB03038 : 0xFFE0707A;
     }
@@ -180,7 +181,7 @@ public class SystemScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        g.fillGradient(0, 0, width, height, light ? 0x90101830 : 0xA0080008, light ? 0xB0182440 : 0xC0140418);
+        g.fillGradient(0, 0, width, height, light ? 0x90101830 : faction == Faction.AWAKENED ? 0x90041014 : 0xA0080008, light ? 0xB0182440 : faction == Faction.AWAKENED ? 0xC0081C22 : 0xC0140418);
         int mx = (int) ((mouseX - left) / scale);
         int my = (int) ((mouseY - top) / scale);
         tooltip = null;
@@ -265,7 +266,7 @@ public class SystemScreen extends Screen {
     private void drawCharacter(GuiGraphics g, int mx, int my) {
         // ---- columna del personaje
         int cx = 71;
-        UiUtil.drawTexture(g, light ? UiUtil.EMBLEM_LIGHT : UiUtil.EMBLEM_DARK, cx - 20, 38, 40, 40, 96, 96, 1.0F);
+        UiUtil.drawTexture(g, light ? UiUtil.EMBLEM_LIGHT : faction == Faction.AWAKENED ? UiUtil.EMBLEM_MANA : UiUtil.EMBLEM_DARK, cx - 20, 38, 40, 40, 96, 96, 1.0F);
         RenderSystem.enableBlend();
         int rank = ClientPlayerData.getTitleRank();
         Component title = Component.translatable(TitleLadder.nameKey(rank, faction, ClientPlayerData.getSystemClass()));
@@ -281,7 +282,7 @@ public class SystemScreen extends Screen {
         float frac = Mth.clamp(ClientPlayerData.getXp() / (float) Math.max(1, needed), 0.0F, 1.0F);
         g.fill(18, 112, 124, 119, light ? 0xFF6A5530 : 0xFF050208);
         g.fill(19, 113, 123, 118, light ? 0xFFD6CAAA : 0xFF1C1020);
-        g.fill(19, 113, 19 + Math.round(104 * frac), 118, light ? 0xFFE0A830 : 0xFF9A50E0);
+        g.fill(19, 113, 19 + Math.round(104 * frac), 118, light ? 0xFFE0A830 : faction == Faction.AWAKENED ? 0xFF4CC8B8 : 0xFF9A50E0);
         centered(g, Component.translatable("screen.heavenhell.status.xp", ClientPlayerData.getXp(), needed), cx, 123, softColor);
         centered(g, Component.translatable("screen.heavenhell.system.missions", ClientPlayerData.getMissionsDone()), cx, 137, softColor);
 
@@ -405,7 +406,7 @@ public class SystemScreen extends Screen {
             if (!visible(i) || !visible(i - 1)) {
                 continue;
             }
-            int color = unlocked(skills.get(i)) ? (light ? 0xFFD29A2C : 0xFFB0304E) : (light ? 0xFFC4BBA2 : 0xFF3C2C40);
+            int color = unlocked(skills.get(i)) ? (light ? 0xFFD29A2C : faction == Faction.AWAKENED ? 0xFF3C9CA0 : 0xFFB0304E) : (light ? 0xFFC4BBA2 : 0xFF3C2C40);
             int x0 = cellX(i - 1) + 23;
             int y0 = cellY(i - 1) + 13;
             int x1 = cellX(i) + 23;

@@ -60,6 +60,25 @@ public final class ModEntities {
                     .fireImmune()
                     .build("mob_spell"));
 
+    /** Hechizos y armas de maná de los despertados. */
+    public static final RegistryObject<EntityType<com.heavenhell.entity.ArcaneEntity>> ARCANE = ENTITIES.register("arcane",
+            () -> EntityType.Builder.<com.heavenhell.entity.ArcaneEntity>of(com.heavenhell.entity.ArcaneEntity::new, MobCategory.MISC)
+                    .sized(0.4F, 0.4F)
+                    .clientTrackingRange(10)
+                    .updateInterval(2)
+                    .fireImmune()
+                    .noSave()
+                    .build("arcane"));
+
+    public static final RegistryObject<EntityType<com.heavenhell.entity.BarrierEntity>> BARRIER = ENTITIES.register("barrier",
+            () -> EntityType.Builder.<com.heavenhell.entity.BarrierEntity>of(com.heavenhell.entity.BarrierEntity::new, MobCategory.MISC)
+                    .sized(0.4F, 0.4F)
+                    .clientTrackingRange(10)
+                    .updateInterval(2)
+                    .fireImmune()
+                    .noSave()
+                    .build("barrier"));
+
     public static final RegistryObject<EntityType<SpellFormEntity>> SPELL_FORM = ENTITIES.register("spell_form",
             () -> EntityType.Builder.<SpellFormEntity>of(SpellFormEntity::new, MobCategory.MISC)
                     .sized(0.2F, 0.2F)

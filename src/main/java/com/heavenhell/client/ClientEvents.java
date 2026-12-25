@@ -116,6 +116,7 @@ public final class ClientEvents {
             }
             // Las habilidades de carga se lanzan al soltar la tecla (o si se abre una ventana).
             if (com.heavenhell.client.ClientCharge.slot() == i && (!ModKeybinds.SKILL_SLOTS[i].isDown() || !canCast)) {
+                com.heavenhell.client.GlyphDraw.send();
                 ModNetwork.sendToServer(new C2SCastSkillPacket(i, true));
                 com.heavenhell.client.ClientCharge.end();
             }

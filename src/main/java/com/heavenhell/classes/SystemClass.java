@@ -24,7 +24,11 @@ public enum SystemClass {
     DIVINE_KNIGHT("divine_knight", Faction.LIGHT),
     DIVINE_MAGE("divine_mage", Faction.LIGHT),
     SAINT("saint", Faction.LIGHT),
-    VALKYRIE("valkyrie", Faction.LIGHT);
+    VALKYRIE("valkyrie", Faction.LIGHT),
+
+    ELEMENTAL_MAGE("elemental_mage", Faction.AWAKENED),
+    BARRIER_MASTER("barrier_master", Faction.AWAKENED),
+    WEAPON_MASTER("weapon_master", Faction.AWAKENED);
 
     private final String id;
     private final Faction faction;

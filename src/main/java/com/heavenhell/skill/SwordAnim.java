@@ -29,7 +29,11 @@ public enum SwordAnim {
     CAST_HOLD,
     CAST_LEAP,
     LANCE_CHARGE,
-    LANCE_THROW;
+    LANCE_THROW,
+    /** Los mismos cuerpos que los tajos de caballero, sin estela: el arma de maná se dibuja sola. */
+    MANA_SLASH,
+    MANA_DASH,
+    MANA_SLAM;
 
     public static SwordAnim byOrdinal(int ordinal) {
         SwordAnim[] all = values();

@@ -166,8 +166,8 @@ public class HoloChoiceView {
                 return true;
             }
             case H_REJECT -> {
-                ui(SoundEvents.AMETHYST_BLOCK_CHIME, 0.8F, 0.7F);
-                rejectBoth();
+                ui(SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0F, 0.8F);
+                askConfirmation(Faction.AWAKENED);
                 return true;
             }
             case H_CONFIRM -> {
@@ -196,17 +196,9 @@ public class HoloChoiceView {
     }
 
     private void confirmChoice() {
-        if (pending == Faction.LIGHT || pending == Faction.DARKNESS) {
+        if (pending != null && pending != Faction.NONE) {
             // Solo se envía la intención; el servidor valida y aplica la elección.
             ModNetwork.sendToServer(new C2SChoosePathPacket(pending));
-        }
-        closeRequested = true;
-    }
-
-    private void rejectBoth() {
-        Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player != null) {
-            minecraft.player.displayClientMessage(Component.translatable("message.heavenhell.declined_both"), true);
         }
         closeRequested = true;
     }
@@ -524,7 +516,7 @@ public class HoloChoiceView {
 
     private void drawConfirmPanel(GuiGraphics g, float appear, float t, long contentAge) {
         boolean light = pending == Faction.LIGHT;
-        String key = light ? "light" : "dark";
+        String key = light ? "light" : pending == Faction.AWAKENED ? "awakened" : "dark";
         SystemTheme theme = SystemTheme.forFaction(pending);
         float alpha = holoAlpha(appear, t, 3.3F);
 
@@ -538,7 +530,7 @@ public class HoloChoiceView {
 
         if (contentAge > 0L && alpha > 0.05F) {
             int size = 36;
-            drawEmblem(g, light ? EMBLEM_LIGHT : EMBLEM_DARK, -size / 2, y + 14, size,
+            drawEmblem(g, light ? EMBLEM_LIGHT : pending == Faction.AWAKENED ? com.heavenhell.client.gui.UiUtil.EMBLEM_MANA : EMBLEM_DARK, -size / 2, y + 14, size,
                     alpha * (0.85F + 0.15F * (float) Math.sin(t * 2.4D)) * lineAlpha(contentAge, 0));
             int ty = y + 14 + size + 4;
             drawScaledCentered(g, Component.translatable("screen.heavenhell.confirm.title"), 0, ty, 1.2F,

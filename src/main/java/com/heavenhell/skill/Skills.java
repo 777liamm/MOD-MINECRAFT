@@ -17,6 +17,8 @@ public final class Skills {
         VampireSkills.register();
         DarkSkills.register();
         LightSkills.register();
+        AwakenedSkills.register();
+        BarrierSkills.register();
         GeneralSkills.register();
     }
 

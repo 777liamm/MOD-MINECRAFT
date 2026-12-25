@@ -6,7 +6,9 @@ import net.minecraft.network.chat.Component;
 public enum Faction {
     NONE("none"),
     LIGHT("light"),
-    DARKNESS("darkness");
+    DARKNESS("darkness"),
+    /** Despertados sin juramento: maná universal, ni luz ni oscuridad. */
+    AWAKENED("awakened");
 
     private final String id;
 
@@ -16,6 +18,15 @@ public enum Faction {
 
     public String getId() {
         return id;
+    }
+
+    /** Estilo de los avisos del Sistema para este camino. */
+    public int noticeStyle() {
+        return switch (this) {
+            case LIGHT -> com.heavenhell.network.NotificationStyle.LIGHT;
+            case DARKNESS -> com.heavenhell.network.NotificationStyle.DARK;
+            default -> com.heavenhell.network.NotificationStyle.SYSTEM;
+        };
     }
 
     public String getTranslationKey() {

@@ -235,7 +235,7 @@ public final class Progression {
         player.setHealth(player.getMaxHealth());
 
         ServerLevel level = player.serverLevel();
-        boolean light = data.getFaction() == Faction.LIGHT;
+        boolean light = data.getFaction() != Faction.DARKNESS;
         level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0F, light ? 1.3F : 0.7F);
         level.playSound(null, player.blockPosition(), light ? SoundEvents.AMETHYST_BLOCK_RESONATE : SoundEvents.ENDERMAN_TELEPORT,
                 SoundSource.PLAYERS, 0.8F, light ? 1.4F : 0.5F);
@@ -244,7 +244,7 @@ public final class Progression {
 
         ModNetwork.sendTo(player, new S2CLevelUpPacket(data.getLevel(), data.getPoints()));
         if (newStage > oldStage) {
-            int style = light ? NotificationStyle.LIGHT : NotificationStyle.DARK;
+            int style = data.getFaction().noticeStyle();
             ModNetwork.sendTo(player, new S2CNotificationPacket(style, "notification.heavenhell.stage.title", "stage.heavenhell." + newStage));
         }
     }

@@ -6,9 +6,7 @@ import com.heavenhell.classes.SystemClass;
 import com.heavenhell.data.ModCapabilities;
 import com.heavenhell.data.PlayerSystemData;
 import com.heavenhell.data.PlayerSystemData.AwakeningState;
-import com.heavenhell.faction.Faction;
 import com.heavenhell.network.ModNetwork;
-import com.heavenhell.network.NotificationStyle;
 import com.heavenhell.network.packet.S2CNotificationPacket;
 import com.heavenhell.network.packet.S2CSkillStatePacket;
 import com.heavenhell.progression.SystemAttribute;
@@ -129,6 +127,10 @@ public final class SkillManager {
                 double regen = (1.5D + max * 0.015D) / 20.0D;
                 if (data.getSystemClass() == SystemClass.SHADOW_MONARCH && SpellUtil.light(player) <= 7) {
                     regen *= 1.5D;
+                }
+                if (data.getSystemClass() == SystemClass.ELEMENTAL_MAGE
+                        && player.tickCount - player.getLastHurtByMobTimestamp() > 100) {
+                    regen *= 1.6D;
                 }
                 state.mana = Math.min(max, state.mana + regen);
             }
@@ -347,7 +349,7 @@ public final class SkillManager {
                 data.setEquipped(i, "");
             }
         }
-        boolean light = data.getFaction() == Faction.LIGHT;
+        int style = data.getFaction().noticeStyle();
         for (Skill skill : Skills.forClass(data.getSystemClass())) {
             if (skill.getUnlockLevel() <= oldLevel || !skill.availableFor(data)) {
                 continue;
@@ -360,13 +362,13 @@ public final class SkillManager {
                     }
                 }
             }
-            ModNetwork.sendTo(player, new S2CNotificationPacket(light ? NotificationStyle.LIGHT : NotificationStyle.DARK,
+            ModNetwork.sendTo(player, new S2CNotificationPacket(style,
                     "notification.heavenhell.skill.title", "skill.heavenhell." + skill.getId()));
         }
         // Las generales se avisan pero no se equipan solas: el jugador elige cuáles lleva.
         for (Skill skill : Skills.general()) {
             if (skill.getUnlockLevel() > oldLevel && skill.availableFor(data)) {
-                ModNetwork.sendTo(player, new S2CNotificationPacket(light ? NotificationStyle.LIGHT : NotificationStyle.DARK,
+                ModNetwork.sendTo(player, new S2CNotificationPacket(style,
                         "notification.heavenhell.skill.title", "skill.heavenhell." + skill.getId()));
             }
         }

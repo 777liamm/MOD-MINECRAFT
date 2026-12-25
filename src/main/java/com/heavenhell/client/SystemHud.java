@@ -112,6 +112,7 @@ public final class SystemHud {
         int y = manaBarY(height);
         ResourceLocation sheet = HudArt.sheet(ClientPlayerData.getFaction());
         boolean dark = ClientPlayerData.getFaction() == com.heavenhell.faction.Faction.DARKNESS;
+        boolean mana = ClientPlayerData.getFaction() == com.heavenhell.faction.Faction.AWAKENED;
         boolean hasMana = ClientPlayerData.getSystemClass() != com.heavenhell.classes.SystemClass.NONE;
         float mana = hasMana ? ClientSkillState.getMana() : 0.0F;
         float max = Math.max(1.0F, ClientSkillState.getMaxMana());
@@ -159,7 +160,7 @@ public final class SystemHud {
         g.pose().pushPose();
         g.pose().translate(bx + HudArt.BADGE / 2.0F - font.width(level) * ls / 2.0F + 0.2F, byb + HudArt.BADGE / 2.0F - 4.0F * ls, 0.0F);
         g.pose().scale(ls, ls, 1.0F);
-        g.drawString(font, level, 0, 0, dark ? 0xFFF3D6DE : 0xFFFFF3C4, true);
+        g.drawString(font, level, 0, 0, dark ? 0xFFF3D6DE : mana ? 0xFFD6FFF6 : 0xFFFFF3C4, true);
         g.pose().popPose();
         if (points > 0) {
             float blink = 0.5F + 0.5F * (float) Math.sin(now / 260.0D);
@@ -167,7 +168,7 @@ public final class SystemHud {
             g.pose().pushPose();
             g.pose().translate(x + HudArt.FRAME_W + 3, xy - 0.5F, 0.0F);
             g.pose().scale(0.75F, 0.75F, 1.0F);
-            g.drawString(font, pts, 0, 0, UiUtil.withAlpha(dark ? 0xFFFF8A9A : 0xFFFFE08A, 0.55F + 0.45F * blink), true);
+            g.drawString(font, pts, 0, 0, UiUtil.withAlpha(dark ? 0xFFFF8A9A : mana ? 0xFF8AF0DC : 0xFFFFE08A, 0.55F + 0.45F * blink), true);
             g.pose().popPose();
         }
     }

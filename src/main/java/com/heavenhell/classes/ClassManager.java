@@ -7,7 +7,6 @@ import com.heavenhell.data.PlayerSystemData;
 import com.heavenhell.data.PlayerSystemData.AwakeningState;
 import com.heavenhell.faction.Faction;
 import com.heavenhell.network.ModNetwork;
-import com.heavenhell.network.NotificationStyle;
 import com.heavenhell.network.packet.S2CNotificationPacket;
 import com.heavenhell.skill.SkillManager;
 import com.heavenhell.skill.Skills;
@@ -46,7 +45,7 @@ public final class ClassManager {
         SkillManager.autoEquip(data);
         AwakeningManager.sync(player);
 
-        boolean light = data.getFaction() == Faction.LIGHT;
+        boolean light = data.getFaction() != Faction.DARKNESS;
         ServerLevel level = player.serverLevel();
         level.playSound(null, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0F, light ? 1.2F : 0.7F);
         level.playSound(null, player.blockPosition(), light ? SoundEvents.AMETHYST_BLOCK_RESONATE : SoundEvents.WITHER_SPAWN,
@@ -54,7 +53,7 @@ public final class ClassManager {
         ParticleOptions particle = light ? ParticleTypes.END_ROD : ParticleTypes.SOUL_FIRE_FLAME;
         level.sendParticles(particle, player.getX(), player.getY() + 1.0D, player.getZ(), 50, 0.5D, 1.0D, 0.5D, 0.07D);
 
-        int style = light ? NotificationStyle.LIGHT : NotificationStyle.DARK;
+        int style = data.getFaction().noticeStyle();
         ModNetwork.sendTo(player, new S2CNotificationPacket(style,
                 "notification.heavenhell.class.title", chosen.getKey("")));
         HeavenHellMod.LOGGER.info("{} eligió la clase: {}", player.getGameProfile().getName(), chosen);

@@ -12,7 +12,9 @@ public enum SpellSchool {
     /** Sombra: acero oscuro y gris frío, sin saturación. */
     SHADOW(0x6E6A80, 0x0E0C14, 0xB4AECB),
     /** Sagrada: oro viejo y marfil. */
-    HOLY(0xC9A24B, 0x2A2412, 0xF3E2A6);
+    HOLY(0xC9A24B, 0x2A2412, 0xF3E2A6),
+    /** Maná puro de los despertados: plata y turquesa. */
+    ARCANE(0x3C9CA0, 0x081C20, 0xC4FFF4);
 
     public final int rim;
     public final int dark;
@@ -34,6 +36,10 @@ public enum SpellSchool {
             case SAINT:
             case VALKYRIE:
                 return HOLY;
+            case ELEMENTAL_MAGE:
+            case BARRIER_MASTER:
+            case WEAPON_MASTER:
+                return ARCANE;
             default:
                 return SHADOW;
         }

@@ -30,6 +30,15 @@ public final class PlayerSkillState {
     public long momentumExpire;
     public long counterUntil;
 
+    // Maestro de armas: última arma usada, cambios encadenados y guardia.
+    String lastWeapon = "";
+    long lastWeaponTime;
+    int comboStacks;
+    long guardUntil;
+
+    /** Maestro de barreras: trazo dibujado (pares x, y en grados), recibido antes de soltar la tecla. */
+    public float[] glyph;
+
     // Último valor enviado al cliente (para no repetir paquetes).
     public int sentMana = -1;
     public int sentStacks = -1;

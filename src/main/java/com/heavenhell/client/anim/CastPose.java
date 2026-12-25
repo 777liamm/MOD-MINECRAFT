@@ -56,6 +56,9 @@ public final class CastPose {
         POSES.put(SwordAnim.LANCE_THROW, thrust(0, 3, 5, 16, true));
         POSES.put(SwordAnim.CAST_LANCE, thrust(8, 14, 16, 28, false));
         POSES.put(SwordAnim.CAST_BOLT, bolt());
+        POSES.put(SwordAnim.MANA_DASH, thrust(0, 3, 5, 16, true));
+        POSES.put(SwordAnim.MANA_SLAM, slam());
+        POSES.put(SwordAnim.MANA_SLASH, bolt());
         POSES.put(SwordAnim.CAST_GROUND, slam());
         POSES.put(SwordAnim.CAST_HOLD, openHands());
         POSES.put(SwordAnim.CAST_LEAP, leap());

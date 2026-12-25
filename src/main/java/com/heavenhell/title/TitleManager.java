@@ -8,7 +8,6 @@ import com.heavenhell.data.PlayerSystemData.AwakeningState;
 import com.heavenhell.entity.mob.AbaddonEntity;
 import com.heavenhell.faction.Faction;
 import com.heavenhell.network.ModNetwork;
-import com.heavenhell.network.NotificationStyle;
 import com.heavenhell.network.packet.S2CNotificationPacket;
 import com.heavenhell.progression.Progression;
 import net.minecraft.server.level.ServerPlayer;
@@ -55,11 +54,7 @@ public final class TitleManager {
     public static void grant(ServerPlayer player, PlayerSystemData data, int rank) {
         data.setTitleRank(rank);
         data.setPoints(data.getPoints() + TitleLadder.points(rank));
-        int style = switch (data.getFaction()) {
-            case LIGHT -> NotificationStyle.LIGHT;
-            case DARKNESS -> NotificationStyle.DARK;
-            default -> NotificationStyle.SYSTEM;
-        };
+        int style = data.getFaction().noticeStyle();
         ModNetwork.sendTo(player, new S2CNotificationPacket(style, "title.heavenhell.gained.title",
                 TitleLadder.nameKey(rank, data.getFaction(), data.getSystemClass())));
         player.level().playSound(null, player.blockPosition(),

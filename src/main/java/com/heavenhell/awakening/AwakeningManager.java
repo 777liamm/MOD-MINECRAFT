@@ -364,7 +364,7 @@ public final class AwakeningManager {
 
     /** Valida y aplica la elección de un jugador. Es permanente: solo se acepta desde PENDING. */
     public static void handleChoice(ServerPlayer player, Faction faction) {
-        if (faction != Faction.LIGHT && faction != Faction.DARKNESS) {
+        if (faction == Faction.NONE) {
             HeavenHellMod.LOGGER.warn("{} envió una facción inválida: {}", player.getGameProfile().getName(), faction);
             return;
         }
@@ -386,9 +386,8 @@ public final class AwakeningManager {
 
         playChoiceEffects(player, faction);
 
-        boolean light = faction == Faction.LIGHT;
-        int style = light ? NotificationStyle.LIGHT : NotificationStyle.DARK;
-        String factionKey = light ? "light" : "dark";
+        int style = faction.noticeStyle();
+        String factionKey = faction == Faction.LIGHT ? "light" : faction == Faction.DARKNESS ? "dark" : "awakened";
         ModNetwork.sendTo(player, new S2CNotificationPacket(style,
                 "notification.heavenhell.chosen." + factionKey + ".title",
                 "notification.heavenhell.chosen." + factionKey + ".body"));
@@ -413,6 +412,10 @@ public final class AwakeningManager {
             player.playNotifySound(SoundEvents.BEACON_ACTIVATE, SoundSource.MASTER, 1.0F, 1.2F);
             player.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.MASTER, 1.0F, 0.8F);
             level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.0D, player.getZ(), 80, 0.5D, 1.0D, 0.5D, 0.08D);
+        } else if (faction == Faction.AWAKENED) {
+            player.playNotifySound(SoundEvents.BEACON_POWER_SELECT, SoundSource.MASTER, 1.0F, 1.1F);
+            player.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.MASTER, 1.0F, 0.9F);
+            level.sendParticles(ParticleTypes.ENCHANT, player.getX(), player.getY() + 1.5D, player.getZ(), 120, 0.6D, 1.0D, 0.6D, 0.6D);
         } else {
             player.playNotifySound(SoundEvents.ENDER_DRAGON_GROWL, SoundSource.MASTER, 0.7F, 0.8F);
             player.playNotifySound(SoundEvents.BLAZE_SHOOT, SoundSource.MASTER, 1.0F, 0.6F);

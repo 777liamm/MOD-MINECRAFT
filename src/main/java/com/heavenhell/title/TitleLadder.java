@@ -46,7 +46,7 @@ public final class TitleLadder {
     public static String nameKey(int rank, Faction faction, SystemClass systemClass) {
         int r = clamp(rank);
         if (r == 5) {
-            return "title." + HeavenHellMod.MODID + ".rank.5." + (faction == Faction.LIGHT ? "light" : "dark");
+            return "title." + HeavenHellMod.MODID + ".rank.5." + (faction == Faction.LIGHT ? "light" : faction == Faction.DARKNESS ? "dark" : "awakened");
         }
         if (r == 6) {
             return "title." + HeavenHellMod.MODID + ".final." + systemClass.getId();

@@ -37,6 +37,8 @@ public final class SpellFxClient {
             new ResourceLocation(HeavenHellMod.MODID, "textures/fx/glyph_shadow.png");
     private static final ResourceLocation GLYPH_HOLY =
             new ResourceLocation(HeavenHellMod.MODID, "textures/fx/glyph_holy.png");
+    private static final ResourceLocation GLYPH_ARCANE =
+            new ResourceLocation(HeavenHellMod.MODID, "textures/fx/glyph_arcane.png");
 
     private record Glyph(SpellSchool school, long start, int duration) {
     }
@@ -128,7 +130,7 @@ public final class SpellFxClient {
     }
 
     private static void draw(Matrix4f pose, Vec3 cam, Vec3 pos, float radius, float angle, float alpha, SpellSchool school) {
-        RenderSystem.setShaderTexture(0, school == SpellSchool.SHADOW ? GLYPH_SHADOW : school == SpellSchool.HOLY ? GLYPH_HOLY : GLYPH_BLOOD);
+        RenderSystem.setShaderTexture(0, school == SpellSchool.ARCANE ? GLYPH_ARCANE : school == SpellSchool.SHADOW ? GLYPH_SHADOW : school == SpellSchool.HOLY ? GLYPH_HOLY : GLYPH_BLOOD);
         BufferBuilder b = Tesselator.getInstance().getBuilder();
         b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
         double cos = Math.cos(angle);

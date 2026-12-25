@@ -127,6 +127,18 @@ public final class Veil {
         }
     }
 
+    /** Rompe el velo de golpe (mazo de maná): la criatura queda expuesta. */
+    public static void shatter(LivingEntity target) {
+        if (!HHConfig.COMMON.veilEnabled.get() || !hasVeil(target) || !(target.level() instanceof ServerLevel level)) {
+            return;
+        }
+        long now = level.getGameTime();
+        target.getPersistentData().putFloat(VEIL, 0.0F);
+        target.getPersistentData().putLong(LAST_HIT, now);
+        target.getPersistentData().putLong(EXPOSED_UNTIL, now + EXPOSED_TICKS);
+        level.playSound(null, target.blockPosition(), SoundEvents.SHIELD_BREAK, SoundSource.HOSTILE, 1.0F, 0.7F);
+    }
+
     private static boolean hasVeil(LivingEntity e) {
         if (!(e instanceof Enemy) || e instanceof VisitorEntity || e instanceof ShadowSoldierEntity) {
             return false;

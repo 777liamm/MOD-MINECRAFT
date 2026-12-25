@@ -15,6 +15,7 @@ public final class HudArt {
 
     private static final ResourceLocation DARK = tex("hud_dark");
     private static final ResourceLocation LIGHT = tex("hud_light");
+    private static final ResourceLocation MANA = tex("hud_mana");
 
     public static final int FRAME_W = 85;
     public static final int FRAME_H = 15;
@@ -36,7 +37,7 @@ public final class HudArt {
     }
 
     public static ResourceLocation sheet(Faction faction) {
-        return faction == Faction.DARKNESS ? DARK : LIGHT;
+        return faction == Faction.DARKNESS ? DARK : faction == Faction.AWAKENED ? MANA : LIGHT;
     }
 
     /** Barra completa: marco con adorno (arriba) y relleno parcial. y es la fila superior del adorno. */

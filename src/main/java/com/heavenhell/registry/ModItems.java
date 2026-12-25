@@ -21,6 +21,11 @@ public final class ModItems {
 
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, HeavenHellMod.MODID);
 
+    /** Armas de maná: solo se usan para dibujarlas en el aire; no salen en el creativo. */
+    public static final RegistryObject<Item> MANA_SWORD = ITEMS.register("mana_sword", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> MANA_SPEAR = ITEMS.register("mana_spear", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> MANA_HAMMER = ITEMS.register("mana_hammer", () -> new Item(new Item.Properties().stacksTo(1)));
+
     public static final RegistryObject<Item> AWAKENING_KEY = ITEMS.register("awakening_key",
             () -> new AwakeningKeyItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
 
