@@ -67,8 +67,13 @@ public class SpellFormRenderer extends EntityRenderer<SpellFormEntity> {
         float life = e.getLife();
         int school = Mth.clamp(e.getSchool(), 0, 2);
         switch (e.getKind()) {
-            case SpellFormEntity.FLAME -> ArcaneFx.pillar(ArcaneFx.theme(school), e.getSize(), e.getHeight2(), age, (int) life, pose, buffer);
-            case SpellFormEntity.CIRCLE -> ArcaneFx.sigil(ArcaneFx.theme(school), e.getSize(), age, (int) life, pose, buffer);
+            case SpellFormEntity.FLAME -> {
+                ArcaneFx.pillar(ArcaneFx.theme(school), e.getSize(), e.getHeight2(), age, (int) life, pose, buffer);
+                if (!ArcaneFx.theme(school).holy()) {
+                    flame(e, school, age, life, pose, buffer);
+                }
+            }
+            case SpellFormEntity.CIRCLE -> ArcaneFx.sigil(ArcaneFx.theme(school), SIGIL[school], e.getSize(), age, (int) life, pose, buffer);
             case SpellFormEntity.RINGS -> ArcaneFx.risingRings(ArcaneFx.theme(school), e.getSize(), e.getHeight2(), age, (int) life, pose, buffer);
             case SpellFormEntity.CHAIN -> chain(e, school, age, life, pt, pose, buffer);
             case SpellFormEntity.BLAST -> {
@@ -88,8 +93,8 @@ public class SpellFormRenderer extends EntityRenderer<SpellFormEntity> {
     // ------------------------------------------------------------------ columna de llamas
 
     private void flame(SpellFormEntity e, int school, float age, float life, PoseStack pose, MultiBufferSource buffer) {
-        float size = e.getSize();
-        float height = e.getHeight2();
+        float size = e.getSize() * 0.85F;
+        float height = e.getHeight2() * 0.6F;
         float grow = ease(Mth.clamp(age / 5.0F, 0.0F, 1.0F));
         float h = height * (0.25F + 0.75F * grow);
         float a0 = Mth.clamp((life - age) / Math.max(5.0F, life * 0.3F), 0.0F, 1.0F) * Mth.clamp(age / 2.0F, 0.0F, 1.0F);
@@ -150,53 +155,6 @@ public class SpellFormRenderer extends EntityRenderer<SpellFormEntity> {
         float rad = Mth.lerp((float) Math.pow(t, 0.75D), r0, r0 * 0.40F);
         rad *= 1.0F + 0.14F * Mth.sin(a * 3.0F + t * 5.0F + age * 0.30F + layer) + 0.07F * Mth.sin(a * 5.0F - age * 0.21F + t * 3.0F);
         return new float[]{Mth.cos(a) * rad, t * h, Mth.sin(a) * rad};
-    }
-
-    // ------------------------------------------------------------------ sello
-
-    private void circle(SpellFormEntity e, int school, float age, float life, PoseStack pose, MultiBufferSource buffer) {
-        float reveal = ease(Mth.clamp(age / 6.0F, 0.0F, 1.0F));
-        float fade = Mth.clamp((life - age) / 8.0F, 0.0F, 1.0F);
-        if (fade <= 0.01F) {
-            return;
-        }
-        float s = e.getSize() * (0.35F + 0.65F * reveal);
-        VertexConsumer vc = buffer.getBuffer(RenderType.energySwirl(SIGIL[school], 0.0F, 0.0F));
-        flatSigil(vc, pose, s, age * 1.6F, 0.03F, 0.95F * fade * reveal);
-        flatSigil(vc, pose, s * 0.64F, -age * 2.4F, 0.035F, 0.80F * fade * reveal);
-        flatSigil(vc, pose, s * 1.22F, age * 0.5F, 0.025F, 0.30F * fade * reveal);
-    }
-
-    private void rings(SpellFormEntity e, int school, float age, float life, PoseStack pose, MultiBufferSource buffer) {
-        float fade = Mth.clamp((life - age) / 8.0F, 0.0F, 1.0F) * Mth.clamp(age / 3.0F, 0.0F, 1.0F);
-        if (fade <= 0.01F) {
-            return;
-        }
-        VertexConsumer vc = buffer.getBuffer(RenderType.energySwirl(SIGIL[school], 0.0F, 0.0F));
-        float h = e.getHeight2();
-        float r = e.getSize();
-        for (int k = 0; k < 3; k++) {
-            float phase = (age * 0.045F + k / 3.0F) % 1.0F;
-            float y = h * phase + 0.04F;
-            float a = Mth.sin(phase * Mth.PI) * fade;
-            flatSigil(vc, pose, r * (0.9F + 0.25F * Mth.sin(age * 0.2F + k)), age * (4.0F + k * 1.5F) * (k % 2 == 0 ? 1.0F : -1.0F), y, 0.85F * a);
-        }
-    }
-
-    private void flatSigil(VertexConsumer vc, PoseStack pose, float s, float degrees, float y, float alpha) {
-        if (alpha <= 0.01F) {
-            return;
-        }
-        pose.pushPose();
-        pose.mulPose(Axis.YP.rotationDegrees(degrees));
-        PoseStack.Pose last = pose.last();
-        Matrix4f m = last.pose();
-        Matrix3f n = last.normal();
-        vtx(vc, m, n, new float[]{-s, y, -s}, 0.0F, 0.0F, 1.0F, 1.0F, 1.0F, alpha, 0, 1, 0);
-        vtx(vc, m, n, new float[]{-s, y, s}, 0.0F, 1.0F, 1.0F, 1.0F, 1.0F, alpha, 0, 1, 0);
-        vtx(vc, m, n, new float[]{s, y, s}, 1.0F, 1.0F, 1.0F, 1.0F, 1.0F, alpha, 0, 1, 0);
-        vtx(vc, m, n, new float[]{s, y, -s}, 1.0F, 0.0F, 1.0F, 1.0F, 1.0F, alpha, 0, 1, 0);
-        pose.popPose();
     }
 
     // ------------------------------------------------------------------ cadena

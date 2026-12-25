@@ -160,6 +160,19 @@ public final class CastPose {
             return key(builder.torso, tick, pitch, yaw, roll, ease);
         }
 
+        /** Piernas: pitch negativo = la pierna va hacia adelante; roll abre la postura. */
+        Pose legs(int tick, float right, float left, float spread, Ease ease) {
+            key(builder.rightLeg, tick, right, 0, spread, ease);
+            return key(builder.leftLeg, tick, left, 0, -spread, ease);
+        }
+
+        /** Altura de todo el cuerpo en bloques (negativo = agachado). */
+        Pose height(int tick, float blocks, Ease ease) {
+            builder.body.y.setEnabled(true);
+            builder.body.y.addKeyFrame(tick, blocks, ease);
+            return this;
+        }
+
         private Pose key(KeyframeAnimation.StateCollection part, int tick, float pitch, float yaw, float roll, Ease ease) {
             part.pitch.setEnabled(true);
             part.yaw.setEnabled(true);
@@ -188,64 +201,78 @@ public final class CastPose {
     private static final Ease SNAP = Ease.OUTEXPO;
 
     /**
-     * Invocación sostenida: el brazo derecho se alza hacia el cielo con la palma abierta mientras el izquierdo se abre
-     * hacia abajo, como tirando del poder hacia un punto. El torso se arquea un poco hacia atrás y respira. Bucle 14→46.
+     * Invocación sostenida: planta los pies abiertos, baja el peso y alza el brazo derecho mientras el izquierdo tira del
+     * poder desde abajo. El cuerpo respira con la carga. Bucle 16→48.
      */
     private static KeyframeAnimation charge() {
-        return make(46, true, 14, p -> p
-                .rightArm(0, 0, 0, 0, SOFT).rightArm(14, -135, 0, 20, RISE).rightArm(30, -143, 0, 29, SOFT).rightArm(46, -135, 0, 20, SOFT)
-                .leftArm(0, 0, 0, 0, SOFT).leftArm(14, 12, 0, -38, RISE).leftArm(30, 17, 0, -51, SOFT).leftArm(46, 12, 0, -38, SOFT)
-                .torso(0, 0, 0, 0, SOFT).torso(14, -7, 0, 0, RISE).torso(30, -11, 0, 0, SOFT).torso(46, -7, 0, 0, SOFT));
+        return make(48, true, 16, p -> p
+                .rightArm(0, 0, 0, 0, SOFT).rightArm(5, 25, 0, 14, SOFT).rightArm(16, -138, 0, 20, RISE).rightArm(32, -146, 0, 29, SOFT).rightArm(48, -138, 0, 20, SOFT)
+                .leftArm(0, 0, 0, 0, SOFT).leftArm(5, -25, 0, -12, SOFT).leftArm(16, 14, 0, -40, RISE).leftArm(32, 20, 0, -53, SOFT).leftArm(48, 14, 0, -40, SOFT)
+                .torso(0, 0, 0, 0, SOFT).torso(5, 10, 0, 0, SOFT).torso(16, -8, 0, 0, RISE).torso(32, -12, 0, 0, SOFT).torso(48, -8, 0, 0, SOFT)
+                .legs(0, 0, 0, 0, SOFT).legs(16, 14, -18, 6, RISE).legs(48, 14, -18, 6, SOFT)
+                .height(0, 0, SOFT).height(5, -0.14F, SOFT).height(16, -0.08F, RISE).height(32, -0.11F, SOFT).height(48, -0.08F, SOFT));
     }
 
     /**
-     * Lanzamiento: el brazo se echa atrás (carga), y todo el cuerpo se tira hacia adelante en el tick del golpe.
+     * Lanzamiento: se echa atrás cargando el peso en la pierna trasera y da un paso al soltar.
      * {@code fromCharge} empieza ya con la pose de invocación; si no, sube desde el reposo.
      */
     private static KeyframeAnimation thrust(int rise, int windup, int strike, int end, boolean fromCharge) {
         return make(end, false, 0, p -> {
             if (fromCharge) {
-                p.rightArm(0, -135, 0, 20, SOFT).leftArm(0, 12, 0, -38, SOFT).torso(0, -7, 0, 0, SOFT);
+                p.rightArm(0, -138, 0, 20, SOFT).leftArm(0, 14, 0, -40, SOFT).torso(0, -8, 0, 0, SOFT)
+                        .legs(0, 14, -18, 6, SOFT).height(0, -0.08F, SOFT);
             } else {
-                p.rightArm(0, 0, 0, 0, SOFT).leftArm(0, 0, 0, 0, SOFT).torso(0, 0, 0, 0, SOFT)
+                p.rightArm(0, 0, 0, 0, SOFT).leftArm(0, 0, 0, 0, SOFT).torso(0, 0, 0, 0, SOFT).legs(0, 0, 0, 0, SOFT).height(0, 0, SOFT)
                         .rightArm(rise, -135, 0, 20, RISE).leftArm(rise, 12, 0, -38, RISE).torso(rise, -7, 0, 0, RISE);
             }
-            p.rightArm(windup, -165, 0, 34, SOFT).leftArm(windup, 22, 0, -55, SOFT).torso(windup, -17, 0, 0, SOFT)
-                    .rightArm(strike, -88, 0, 3, SNAP).leftArm(strike, -25, 0, -60, SNAP).torso(strike, 20, 0, 0, SNAP)
-                    .rightArm(strike + 5, -84, 0, 2, Ease.OUTSINE).leftArm(strike + 5, -10, 0, -30, Ease.OUTSINE).torso(strike + 5, 14, 0, 0, Ease.OUTSINE)
-                    .rightArm(end, 0, 0, 0, SOFT).leftArm(end, 0, 0, 0, SOFT).torso(end, 0, 0, 0, SOFT);
+            p.rightArm(windup, -172, 0, 36, SOFT).leftArm(windup, -55, 0, -30, SOFT).torso(windup, -20, 0, 0, SOFT)
+                    .legs(windup, 24, -26, 6, SOFT).height(windup, -0.06F, SOFT)
+                    .rightArm(strike, -80, 0, 2, SNAP).leftArm(strike, 30, 0, -55, SNAP).torso(strike, 24, 0, 0, SNAP)
+                    .legs(strike, 34, -40, 4, SNAP).height(strike, -0.22F, SNAP)
+                    .rightArm(strike + 3, -52, 0, -6, Ease.OUTSINE).torso(strike + 3, 27, 0, 0, Ease.OUTSINE)
+                    .rightArm(end, 0, 0, 0, SOFT).leftArm(end, 0, 0, 0, SOFT).torso(end, 0, 0, 0, SOFT)
+                    .legs(end, 0, 0, 0, SOFT).height(end, 0, SOFT);
         });
     }
 
-    /** Dardo / proyectil: la palma derecha empuja al frente y la izquierda se recoge atrás. */
+    /** Dardo / proyectil: recoge la mano junto al pecho y la dispara con un paso corto; el retroceso lo sacude. */
     private static KeyframeAnimation bolt() {
-        return make(20, false, 0, p -> p
-                .rightArm(0, 0, 0, 0, SOFT).rightArm(4, -100, 0, 10, RISE).rightArm(7, -90, 0, 2, SNAP).rightArm(13, -90, 0, 2, SOFT).rightArm(20, 0, 0, 0, SOFT)
-                .leftArm(0, 0, 0, 0, SOFT).leftArm(4, -30, 0, -20, RISE).leftArm(7, 10, 0, -30, SNAP).leftArm(13, 10, 0, -30, SOFT).leftArm(20, 0, 0, 0, SOFT)
-                .torso(0, 0, 0, 0, SOFT).torso(5, 10, 0, 0, SNAP).torso(13, 6, 0, 0, SOFT).torso(20, 0, 0, 0, SOFT));
-    }
-
-    /** Golpe al suelo: ambos brazos suben al cielo y caen con todo el cuerpo inclinado. */
-    private static KeyframeAnimation slam() {
         return make(22, false, 0, p -> p
-                .rightArm(0, 0, 0, 0, SOFT).rightArm(7, -170, 0, 12, RISE).rightArm(10, -175, 0, 14, SOFT).rightArm(13, -10, 0, 6, SNAP).rightArm(22, 0, 0, 0, SOFT)
-                .leftArm(0, 0, 0, 0, SOFT).leftArm(7, -170, 0, -12, RISE).leftArm(10, -175, 0, -14, SOFT).leftArm(13, -10, 0, -6, SNAP).leftArm(22, 0, 0, 0, SOFT)
-                .torso(0, 0, 0, 0, SOFT).torso(7, -12, 0, 0, RISE).torso(10, -14, 0, 0, SOFT).torso(13, 32, 0, 0, SNAP).torso(22, 0, 0, 0, SOFT));
+                .rightArm(0, 0, 0, 0, SOFT).rightArm(4, -45, 0, -22, RISE).rightArm(7, -94, 0, 4, SNAP).rightArm(10, -108, 0, 6, RISE).rightArm(14, -92, 0, 3, SOFT).rightArm(22, 0, 0, 0, SOFT)
+                .leftArm(0, 0, 0, 0, SOFT).leftArm(4, -55, 0, 24, RISE).leftArm(7, 30, 0, -28, SNAP).leftArm(14, 22, 0, -24, SOFT).leftArm(22, 0, 0, 0, SOFT)
+                .torso(0, 0, 0, 0, SOFT).torso(4, -9, 0, 0, RISE).torso(7, 13, 0, 0, SNAP).torso(10, 3, 0, 0, RISE).torso(22, 0, 0, 0, SOFT)
+                .legs(0, 0, 0, 0, SOFT).legs(4, 6, -4, 3, SOFT).legs(7, 20, -26, 3, SNAP).legs(14, 16, -20, 3, SOFT).legs(22, 0, 0, 0, SOFT)
+                .height(0, 0, SOFT).height(4, -0.04F, SOFT).height(7, -0.12F, SNAP).height(22, 0, SOFT));
     }
 
-    /** Manos abiertas a la altura del pecho: concentración, aura, meditación. */
+    /** Golpe al suelo: se estira con los brazos al cielo y cae en cuclillas clavando las manos. */
+    private static KeyframeAnimation slam() {
+        return make(28, false, 0, p -> p
+                .rightArm(0, 0, 0, 0, SOFT).rightArm(8, -172, 0, 12, RISE).rightArm(11, -186, 0, 18, SOFT).rightArm(13, -38, 0, 8, SNAP).rightArm(19, -34, 0, 10, SOFT).rightArm(28, 0, 0, 0, SOFT)
+                .leftArm(0, 0, 0, 0, SOFT).leftArm(8, -172, 0, -12, RISE).leftArm(11, -186, 0, -18, SOFT).leftArm(13, -38, 0, -8, SNAP).leftArm(19, -34, 0, -10, SOFT).leftArm(28, 0, 0, 0, SOFT)
+                .torso(0, 0, 0, 0, SOFT).torso(8, -14, 0, 0, RISE).torso(11, -18, 0, 0, SOFT).torso(13, 34, 0, 0, SNAP).torso(19, 30, 0, 0, SOFT).torso(28, 0, 0, 0, SOFT)
+                .legs(0, 0, 0, 0, SOFT).legs(11, 0, 0, 2, SOFT).legs(13, 30, -48, 10, SNAP).legs(19, 30, -48, 10, SOFT).legs(28, 0, 0, 0, SOFT)
+                .height(0, 0, SOFT).height(11, 0.08F, RISE).height(13, -0.42F, SNAP).height(19, -0.38F, SOFT).height(28, 0, SOFT));
+    }
+
+    /** Manos abiertas: junta el poder contra el pecho y lo abre de golpe hacia los lados. */
     private static KeyframeAnimation openHands() {
-        return make(24, false, 0, p -> p
-                .rightArm(0, 0, 0, 0, SOFT).rightArm(8, -70, 0, 40, RISE).rightArm(16, -72, 0, 42, SOFT).rightArm(24, 0, 0, 0, SOFT)
-                .leftArm(0, 0, 0, 0, SOFT).leftArm(8, -70, 0, -40, RISE).leftArm(16, -72, 0, -42, SOFT).leftArm(24, 0, 0, 0, SOFT)
-                .torso(0, 0, 0, 0, SOFT).torso(8, -6, 0, 0, RISE).torso(16, -6, 0, 0, SOFT).torso(24, 0, 0, 0, SOFT));
+        return make(28, false, 0, p -> p
+                .rightArm(0, 0, 0, 0, SOFT).rightArm(7, -78, 0, -30, RISE).rightArm(11, -74, 0, -34, SOFT).rightArm(14, -52, 0, 68, SNAP).rightArm(21, -48, 0, 72, SOFT).rightArm(28, 0, 0, 0, SOFT)
+                .leftArm(0, 0, 0, 0, SOFT).leftArm(7, -78, 0, 30, RISE).leftArm(11, -74, 0, 34, SOFT).leftArm(14, -52, 0, -68, SNAP).leftArm(21, -48, 0, -72, SOFT).leftArm(28, 0, 0, 0, SOFT)
+                .torso(0, 0, 0, 0, SOFT).torso(9, 14, 0, 0, SOFT).torso(14, -12, 0, 0, SNAP).torso(21, -9, 0, 0, SOFT).torso(28, 0, 0, 0, SOFT)
+                .legs(0, 0, 0, 0, SOFT).legs(9, -6, 6, 2, SOFT).legs(14, 10, -12, 9, SNAP).legs(21, 10, -12, 9, SOFT).legs(28, 0, 0, 0, SOFT)
+                .height(0, 0, SOFT).height(9, -0.13F, SOFT).height(14, 0, SNAP).height(28, 0, SOFT));
     }
 
-    /** Salto / embestida: los brazos van hacia atrás y el torso se tira hacia adelante. */
+    /** Salto / embestida: se agazapa y sale disparado con los brazos atrás. */
     private static KeyframeAnimation leap() {
-        return make(18, false, 0, p -> p
-                .rightArm(0, 0, 0, 0, SOFT).rightArm(5, 35, 0, 18, RISE).rightArm(12, 35, 0, 18, SOFT).rightArm(18, 0, 0, 0, SOFT)
-                .leftArm(0, 0, 0, 0, SOFT).leftArm(5, 35, 0, -18, RISE).leftArm(12, 35, 0, -18, SOFT).leftArm(18, 0, 0, 0, SOFT)
-                .torso(0, 0, 0, 0, SOFT).torso(5, 18, 0, 0, RISE).torso(12, 14, 0, 0, SOFT).torso(18, 0, 0, 0, SOFT));
+        return make(20, false, 0, p -> p
+                .rightArm(0, 0, 0, 0, SOFT).rightArm(3, -30, 0, 10, SOFT).rightArm(6, 58, 0, 20, SNAP).rightArm(13, 50, 0, 18, SOFT).rightArm(20, 0, 0, 0, SOFT)
+                .leftArm(0, 0, 0, 0, SOFT).leftArm(3, -30, 0, -10, SOFT).leftArm(6, 58, 0, -20, SNAP).leftArm(13, 50, 0, -18, SOFT).leftArm(20, 0, 0, 0, SOFT)
+                .torso(0, 0, 0, 0, SOFT).torso(3, 16, 0, 0, SOFT).torso(6, 26, 0, 0, SNAP).torso(13, 18, 0, 0, SOFT).torso(20, 0, 0, 0, SOFT)
+                .legs(0, 0, 0, 0, SOFT).legs(3, 20, -34, 4, SOFT).legs(6, 36, -30, 2, SNAP).legs(13, 26, -18, 2, SOFT).legs(20, 0, 0, 0, SOFT)
+                .height(0, 0, SOFT).height(3, -0.2F, SOFT).height(6, 0.05F, SNAP).height(20, 0, SOFT));
     }
 }

@@ -86,23 +86,36 @@ public final class ArcaneFx {
     // ------------------------------------------------------------------ sello en capas (area)
 
     /** Tres capas suspendidas a distintas alturas que giran en sentidos opuestos. */
-    public static void sigil(Theme t, float size, float age, int life, PoseStack pose, MultiBufferSource buffer) {
+    public static void sigil(Theme t, ResourceLocation ground, float size, float age, int life, PoseStack pose, MultiBufferSource buffer) {
         float f = fade(age, life, 4.0F, 10.0F);
         if (f <= 0.01F) {
             return;
         }
-        float grow = ease(age / 6.0F);
-        VertexConsumer vc = buffer.getBuffer(DemonRenderTypes.additive(ring(t)));
+        VertexConsumer vc;
+        // capas que se abren una tras otra: el sello del piso, uno interior al reves y un eco tenue arriba
+        float[] scale = {1.0F, 0.52F, 0.78F};
+        float[] height = {0.03F, 0.30F, 0.95F};
+        float[] bright = {1.0F, 0.75F, 0.30F};
+        float[] spin = {1.1F, -2.4F, 0.6F};
         for (int i = 0; i < 3; i++) {
+            float local = Mth.clamp((age - i * 3.0F) / 8.0F, 0.0F, 1.0F);
+            if (local <= 0.0F) {
+                continue;
+            }
+            // se abre pasandose un poco y vuelve
+            float open = 1.0F + 2.4F * (float) Math.pow(local - 1.0F, 3) + 1.4F * (local - 1.0F) * (local - 1.0F);
+            // el piso lleva el sello propio de la escuela; las capas de arriba, el aro
+            vc = buffer.getBuffer(DemonRenderTypes.additive(i == 0 ? ground : ring(t)));
             pose.pushPose();
-            pose.translate(0.0D, 0.03D + 0.42D * i, 0.0D);
+            pose.translate(0.0D, height[i] * local + 0.02D, 0.0D);
             pose.mulPose(Axis.XP.rotationDegrees(90.0F));
-            float dir = i % 2 == 0 ? 1.0F : -1.0F;
-            float spin = t.holy ? dir * age * (4.0F + 2.0F * i)
-                    : dir * (age * (8.0F + 3.0F * i) + 24.0F * Mth.sin(age * 0.17F + i));
-            pose.mulPose(Axis.ZP.rotationDegrees(spin));
-            float s = size * (1.0F - 0.22F * i) * (0.55F + 0.45F * grow);
-            DemonFx.quad(vc, pose, s, 255, 255, 255, (int) (235 * f * (1.0F - 0.18F * i)));
+            // gira rapido al abrirse y despues se asienta, para que las runas se puedan leer
+            float turn = spin[i] * (age + 14.0F * (1.0F - (float) Math.exp(-age / 5.0F)) * 3.0F);
+            if (!t.holy) {
+                turn += 3.0F * Mth.sin(age * 0.9F + i * 2.0F);
+            }
+            pose.mulPose(Axis.ZP.rotationDegrees(turn));
+            DemonFx.quad(vc, pose, size * scale[i] * open, 255, 255, 255, (int) (240 * f * bright[i]));
             pose.popPose();
         }
         if (t.holy) {
