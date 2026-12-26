@@ -690,7 +690,7 @@ public class SystemScreen extends Screen {
             if (inside(mx, my, 8 + i * (w + 6) + 4, 193, w - 8, 16)) {
                 Subclass spec = specs.get(i);
                 if (confirming == spec) {
-                    ModNetwork.sendToServer(new C2SChooseSubclassPacket(spec.getId()));
+                    ModNetwork.sendToServer(new C2SChooseSubclassPacket(spec));
                     HoloUi.ui(SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0F, 1.0F);
                     confirming = Subclass.NONE;
                 } else {
