@@ -186,7 +186,6 @@ public class ArcaneRenderer extends EntityRenderer<ArcaneEntity> {
     private void weapon(Item item, Entity e, float scale, PoseStack pose, MultiBufferSource buffers) {
         pose.pushPose();
         pose.scale(scale, scale, scale);
-        pose.mulPose(Axis.ZP.rotationDegrees(45.0F));
         items.renderStatic(new ItemStack(item), ItemDisplayContext.NONE, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
                 pose, buffers, e.level(), e.getId());
         pose.popPose();
@@ -210,7 +209,7 @@ public class ArcaneRenderer extends EntityRenderer<ArcaneEntity> {
             pose.translate(0.0F, 0.0F, 1.35F);
             pose.mulPose(Axis.XP.rotationDegrees(90.0F));
             pose.mulPose(Axis.YP.rotationDegrees(90.0F));
-            weapon(ModItems.MANA_SWORD.get(), e, 1.7F * (1.0F - ghost * 0.14F), pose, buffers);
+            weapon(ModItems.MANA_SWORD.get(), e, 0.85F * (1.0F - ghost * 0.14F), pose, buffers);
             pose.popPose();
         }
     }
@@ -223,7 +222,7 @@ public class ArcaneRenderer extends EntityRenderer<ArcaneEntity> {
         pose.translate(0.0F, 0.0F, Math.min(1.0F, age / 3.0F) * 1.5F);
         pose.mulPose(Axis.XP.rotationDegrees(90.0F));
         pose.mulPose(Axis.YP.rotationDegrees(90.0F));
-        weapon(ModItems.MANA_SPEAR.get(), e, 2.1F, pose, buffers);
+        weapon(ModItems.MANA_SPEAR.get(), e, 1.05F, pose, buffers);
     }
 
     private void slam(ArcaneEntity e, float age, float pt, PoseStack pose, MultiBufferSource buffers) {
@@ -232,8 +231,8 @@ public class ArcaneRenderer extends EntityRenderer<ArcaneEntity> {
         float t = Mth.clamp((age - 2.0F) / 6.0F, 0.0F, 1.0F);
         // sube por detrás y cae con aceleración hasta el suelo
         pose.mulPose(Axis.XP.rotationDegrees(-55.0F + 165.0F * t * t * t));
-        float scale = 2.6F * Math.min(1.0F, age / 3.0F) * Mth.clamp((16.0F - age) / 3.0F, 0.0F, 1.0F);
-        pose.translate(0.0F, scale * 0.5F, 0.0F);
+        float scale = 1.25F * Math.min(1.0F, age / 3.0F) * Mth.clamp((16.0F - age) / 3.0F, 0.0F, 1.0F);
+        pose.translate(0.0F, scale * 1.2F, 0.0F);
         pose.mulPose(Axis.YP.rotationDegrees(90.0F));
         weapon(ModItems.MANA_HAMMER.get(), e, scale, pose, buffers);
     }
@@ -242,6 +241,6 @@ public class ArcaneRenderer extends EntityRenderer<ArcaneEntity> {
         pose.translate(0.0F, 0.6F, 0.0F);
         pose.mulPose(Axis.YP.rotationDegrees(e.getId() * 47.0F));
         pose.mulPose(Axis.ZP.rotationDegrees(180.0F + (e.getId() % 3 - 1) * 9.0F));
-        weapon(item, e, 1.5F * Mth.clamp((34.0F - age) / 5.0F, 0.0F, 1.0F), pose, buffers);
+        weapon(item, e, 0.75F * Mth.clamp((34.0F - age) / 5.0F, 0.0F, 1.0F), pose, buffers);
     }
 }

@@ -8,7 +8,6 @@ import sys
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'items'))
-import pintadas as P  # noqa: E402
 from pixelkit import ASSETS, hx  # noqa: E402
 
 T = ASSETS + 'textures/'
@@ -49,51 +48,6 @@ def interfaz():
 
 
 # ---------------------------------------------------------------- armas de mana
-def mana_sword():
-    w = P.Arma()
-    w.forma([(19, -4), (48, -4.5), (62, 0), (48, 4.5), (19, 4)], P.AZUR, 1.0,
-            lambda a, c: 4 if -1 <= c <= 0 else 3 if c < -1 else 2 if c < 3 else 1)
-    P.mango(w, 8, 17, P.HIERRO, P.ACERO)
-    for s in (-1, 1):
-        w.forma([(16, 0), (19, s * 5), (25, s * 10), (20, s * 10.5), (13, s * 4)], P.ACERO, 2.0)
-    w.gema(17, 1, P.AZUR)
-    w.forma([(2, 0), (6, -3.5), (10, 0), (6, 3.5)], P.ACERO, 2.0)
-    return w.fin()
-
-
-def mana_spear():
-    w = P.Arma()
-    P.asta(w, 2, 42, P.HIERRO, [(10, P.ACERO), (36, P.ACERO)])
-    w.forma([(40, -2), (48, -5), (63, 0), (48, 5), (40, 2)], P.AZUR, 1.2,
-            lambda a, c: 4 if c == 0 else 3 if c < 0 else 1)
-    for s in (-1, 1):
-        w.forma([(40, s * 2), (38, s * 7), (48, s * 8.5), (43, s * 4)], P.ACERO, 1.6)
-    w.gema(40, 0, P.AZUR)
-    return w.fin()
-
-
-def mana_hammer():
-    w = P.Arma()
-    P.asta(w, 2, 44, P.HIERRO, [(8, P.ACERO), (20, P.ACERO)])
-    w.forma([(40, -13), (56, -13), (58, -10), (58, 10), (56, 13), (40, 13), (38, 10), (38, -10)], P.ACERO, 3.0,
-            lambda a, c: (P.AZUR, 4 if -1 <= c <= 1 else 3) if 46 <= a <= 50 else 3 if c < -8 else 1 if c > 8 else 2)
-    w.gema(48, 0, P.AZUR, 4.0)
-    return w.fin()
-
-
-ARMAS = {'mana_sword': (mana_sword, ((7, 24), 1.5, 0.85, 55)), 'mana_spear': (mana_spear, ((8, 23), 1.7, 0.85, 55)),
-         'mana_hammer': (mana_hammer, ((8, 23), 1.7, 0.85, 55))}
-
-
-def armas(hoja):
-    for i, (n, (fn, mano)) in enumerate(ARMAS.items()):
-        P.MANO[n] = mano
-        s = fn()
-        P.guardar(n, s, ASSETS)
-        big = s.image().resize((192, 192), Image.NEAREST)
-        hoja.paste(big, (i * 200 + 4, 4), big)
-
-
 # ---------------------------------------------------------------- iconos 16x16
 def icono(fn, ramp):
     """fn dibuja en una mascara de 16x16 con valores 1..3; el motor agrega el contorno."""
@@ -266,7 +220,6 @@ def barrera():
 def main(out):
     interfaz()
     hoja = Image.new('RGBA', (610, 390), (60, 64, 78, 255))
-    armas(hoja)
     iconos(hoja)
     elemento('fire', FUEGO)
     elemento('ice', HIELO)
