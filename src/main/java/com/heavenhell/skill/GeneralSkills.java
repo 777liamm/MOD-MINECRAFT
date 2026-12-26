@@ -132,7 +132,6 @@ final class GeneralSkills {
                 }
             });
         }
-        player.displayClientMessage(Component.translatable("message.heavenhell.instinct", found.size()), true);
         return true;
     }
 
@@ -244,7 +243,6 @@ final class GeneralSkills {
                 }
                 if (player.position().distanceToSqr(start) > 2.25D || player.hurtTime > 0) {
                     broken[0] = true;
-                    player.displayClientMessage(Component.translatable("message.heavenhell.meditation_broken"), true);
                     return;
                 }
                 double a = step * 0.9D;

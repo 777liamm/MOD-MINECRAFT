@@ -1,5 +1,6 @@
 package com.heavenhell.client;
 
+import com.heavenhell.classes.Subclass;
 import com.heavenhell.classes.SystemClass;
 import com.heavenhell.data.PlayerSystemData;
 import com.heavenhell.data.PlayerSystemData.AwakeningState;
@@ -21,6 +22,7 @@ public final class ClientPlayerData {
     private static SystemClass systemClass = SystemClass.NONE;
     private static String[] equipped = emptySlots();
     private static int titleRank = 1;
+    private static Subclass subclass = Subclass.NONE;
     private static int missionsDone = 0;
     private static int abaddonKills = 0;
 
@@ -48,6 +50,11 @@ public final class ClientPlayerData {
         titleRank = Math.max(1, msg.titleRank);
         missionsDone = msg.missionsDone;
         abaddonKills = msg.abaddonKills;
+        subclass = msg.subclass == null ? Subclass.NONE : msg.subclass;
+    }
+
+    public static Subclass getSubclass() {
+        return subclass;
     }
 
     public static int getTitleRank() {
@@ -81,6 +88,7 @@ public final class ClientPlayerData {
         titleRank = 1;
         missionsDone = 0;
         abaddonKills = 0;
+        subclass = Subclass.NONE;
     }
 
     public static SystemClass getSystemClass() {

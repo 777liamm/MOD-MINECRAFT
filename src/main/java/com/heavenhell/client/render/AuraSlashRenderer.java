@@ -47,6 +47,26 @@ public class AuraSlashRenderer extends EntityRenderer<AuraSlashEntity> {
             {0.00F, 0.00F, 1.00F, 0.92F, 0.60F, 0.85F},
             {0.30F, 0.00F, 1.00F, 0.76F, 0.34F, 0.32F},
             {0.85F, 0.00F, 1.00F, 0.70F, 0.26F, 0.00F}};
+    private static final float[][] ARCANE_BODY = {
+            {0.00F, 0.00F, 0.90F, 1.00F, 0.98F, 1.00F},
+            {0.10F, 0.00F, 0.40F, 0.95F, 0.92F, 0.96F},
+            {0.42F, 0.00F, 0.22F, 0.45F, 0.80F, 0.70F},
+            {1.00F, 0.00F, 0.30F, 0.20F, 0.60F, 0.00F}};
+    private static final float[][] ARCANE_GLOW = {
+            {0.00F, 0.60F, 0.36F, 0.90F, 1.00F, 0.00F},
+            {0.00F, 0.00F, 0.55F, 1.00F, 0.95F, 0.85F},
+            {0.30F, 0.00F, 0.28F, 0.70F, 1.00F, 0.32F},
+            {0.85F, 0.00F, 0.40F, 0.30F, 0.90F, 0.00F}};
+    private static final float[][] AURA_BODY_ROWS = {
+            {0.00F, 0.00F, 1.00F, 1.00F, 1.00F, 1.00F},
+            {0.10F, 0.00F, 0.94F, 0.92F, 0.84F, 0.95F},
+            {0.42F, 0.00F, 0.62F, 0.66F, 0.72F, 0.66F},
+            {1.00F, 0.00F, 0.30F, 0.36F, 0.50F, 0.00F}};
+    private static final float[][] AURA_GLOW_ROWS = {
+            {0.00F, 0.60F, 0.90F, 0.92F, 1.00F, 0.00F},
+            {0.00F, 0.00F, 1.00F, 0.97F, 0.86F, 0.80F},
+            {0.30F, 0.00F, 0.70F, 0.78F, 0.90F, 0.30F},
+            {0.85F, 0.00F, 0.50F, 0.60F, 0.85F, 0.00F}};
     private static final float[][] CORE = {
             {0.00F, 0.08F, 1.0F, 1.0F, 1.0F, 0.00F},
             {0.00F, 0.00F, 1.0F, 1.0F, 1.0F, 1.00F},
@@ -80,7 +100,6 @@ public class AuraSlashRenderer extends EntityRenderer<AuraSlashEntity> {
         if (fade <= 0.01F) {
             return;
         }
-        boolean light = entity.getVariant() == AuraSlashEntity.LIGHT;
         float seed = (entity.getId() * 0.6180339F) % 7.0F;
 
         pose.pushPose();
@@ -92,8 +111,12 @@ public class AuraSlashRenderer extends EntityRenderer<AuraSlashEntity> {
         pose.mulPose(Axis.ZP.rotationDegrees(entity.getRoll() + 7.0F * Mth.sin(age * 0.33F + seed)));
         Matrix4f m = pose.last().pose();
 
-        float[][] bodyRows = light ? LIGHT_BODY : DARK_BODY;
-        float[][] glowRows = light ? LIGHT_GLOW : DARK_GLOW;
+        int variant = entity.getVariant();
+        boolean light = variant == AuraSlashEntity.LIGHT || variant == AuraSlashEntity.AURA;
+        float[][] bodyRows = variant == AuraSlashEntity.LIGHT ? LIGHT_BODY : variant == AuraSlashEntity.ARCANE ? ARCANE_BODY
+                : variant == AuraSlashEntity.AURA ? AURA_BODY_ROWS : DARK_BODY;
+        float[][] glowRows = variant == AuraSlashEntity.LIGHT ? LIGHT_GLOW : variant == AuraSlashEntity.ARCANE ? ARCANE_GLOW
+                : variant == AuraSlashEntity.AURA ? AURA_GLOW_ROWS : DARK_GLOW;
 
         // Hoja principal con masa y dos hojas más cortas desfasadas, como un zarpazo de varias garras.
         VertexConsumer body = buffer.getBuffer(HHRenderTypes.AURA_BODY);

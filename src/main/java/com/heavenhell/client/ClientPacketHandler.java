@@ -46,6 +46,9 @@ public final class ClientPacketHandler {
     }
 
     public static void handleNotification(S2CNotificationPacket msg) {
+        if (com.heavenhell.client.gui.SystemWindows.take(msg.titleKey, msg.bodyKey, msg.arg)) {
+            return;
+        }
         Component title = Component.translatable(msg.titleKey);
         Component body = msg.bodyKey.isEmpty() ? Component.empty() : Component.translatable(msg.bodyKey, msg.arg);
         SystemNotifications.push(msg.style, title, body);

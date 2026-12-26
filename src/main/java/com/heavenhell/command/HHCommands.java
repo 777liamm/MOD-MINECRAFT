@@ -8,6 +8,7 @@ import com.heavenhell.faction.Faction;
 import com.heavenhell.classes.ClassManager;
 import com.heavenhell.classes.SystemClass;
 import com.heavenhell.progression.Progression;
+import com.heavenhell.skill.SkillManager;
 import com.heavenhell.skill.Skills;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -144,6 +145,14 @@ public final class HHCommands {
                                                                 .filter(c -> c != SystemClass.NONE).map(SystemClass::getId), builder))
                                                 .executes(ctx -> setClass(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
                                                         com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "class"))))))
+                        .then(Commands.literal("setsubclass")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("subclass", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                                .suggests((ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                                        java.util.Arrays.stream(com.heavenhell.classes.Subclass.values())
+                                                                .map(com.heavenhell.classes.Subclass::getId), builder))
+                                                .executes(ctx -> setSubclass(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
+                                                        com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "subclass"))))))
                         .then(Commands.literal("resetclass")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> resetClass(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
@@ -281,6 +290,28 @@ public final class HHCommands {
             return 0;
         }
         ClassManager.apply(target, data, chosen);
+        source.sendSuccess(() -> Component.translatable("command.heavenhell.class.set", target.getDisplayName(), chosen.getDisplayName()), true);
+        return 1;
+    }
+
+    private static int setSubclass(CommandSourceStack source, ServerPlayer target, String id) {
+        com.heavenhell.classes.Subclass chosen = com.heavenhell.classes.Subclass.byId(id);
+        PlayerSystemData data = ModCapabilities.get(target);
+        if (!requireChosen(source, target)) {
+            return 0;
+        }
+        if (chosen != com.heavenhell.classes.Subclass.NONE && chosen.getParent() != data.getSystemClass()) {
+            source.sendFailure(Component.translatable("command.heavenhell.class.unknown", id));
+            return 0;
+        }
+        data.setSubclass(com.heavenhell.classes.Subclass.NONE);
+        data.clearEquipped();
+        SkillManager.autoEquip(data);
+        if (chosen != com.heavenhell.classes.Subclass.NONE) {
+            ClassManager.applySubclass(target, data, chosen);
+        } else {
+            AwakeningManager.sync(target);
+        }
         source.sendSuccess(() -> Component.translatable("command.heavenhell.class.set", target.getDisplayName(), chosen.getDisplayName()), true);
         return 1;
     }

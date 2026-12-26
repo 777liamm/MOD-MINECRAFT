@@ -68,6 +68,30 @@ public class ArcaneRenderer extends EntityRenderer<ArcaneEntity> {
             case RAIN_SWORD -> rain(e, ModItems.MANA_SWORD.get(), age, pose, buffers);
             case RAIN_SPEAR -> rain(e, ModItems.MANA_SPEAR.get(), age, pose, buffers);
             case RAIN_HAMMER -> rain(e, ModItems.MANA_HAMMER.get(), age, pose, buffers);
+            case BOLT -> ArcaneZones.bolt(e, age, pose, buffers);
+            case NOVA -> ArcaneZones.nova(age, pose, buffers);
+            case FLAME_RING -> ArcaneZones.flameRing(age, pose, buffers);
+            case MARK -> ArcaneZones.mark(age, pose, buffers);
+            case METEOR -> ArcaneZones.meteor(age, pose, buffers);
+            case ICE_SPIKES -> ArcaneZones.iceSpikes(age, pose, buffers);
+            case ICE_FALL -> ArcaneZones.iceFall(e, pose, buffers);
+            case GUST -> ArcaneZones.gust(age, pose, buffers);
+            case TORNADO -> ArcaneZones.tornado(age, pose, buffers);
+            case BUBBLE -> ArcaneZones.bubble(age, pose, buffers);
+            case WHIRLPOOL -> ArcaneZones.whirlpool(age, pose, buffers);
+            case BLADE_RING -> {
+                for (int i = 0; i < 10; i++) {
+                    // hojas de maná que brotan del suelo en círculo, inclinadas hacia afuera
+                    float rise = Mth.clamp((age - (i % 3)) / 4.0F, 0.0F, 1.0F) * Mth.clamp((34.0F - age) / 6.0F, 0.0F, 1.0F);
+                    pose.pushPose();
+                    pose.mulPose(Axis.YP.rotationDegrees(i * 36.0F));
+                    pose.translate(0.0F, -1.3F + 2.2F * rise, 3.2F);
+                    pose.mulPose(Axis.XP.rotationDegrees(14.0F));
+                    weapon(ModItems.MANA_SWORD.get(), e, 0.7F, pose, buffers);
+                    pose.popPose();
+                }
+                ArcaneZones.nova(age, pose, buffers);
+            }
         }
         pose.popPose();
     }

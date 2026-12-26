@@ -128,7 +128,7 @@ public final class SkillManager {
                 if (data.getSystemClass() == SystemClass.SHADOW_MONARCH && SpellUtil.light(player) <= 7) {
                     regen *= 1.5D;
                 }
-                if (data.getSystemClass() == SystemClass.ELEMENTAL_MAGE
+                if (data.getSystemClass() == SystemClass.MAGE
                         && player.tickCount - player.getLastHurtByMobTimestamp() > 100) {
                     regen *= 1.6D;
                 }

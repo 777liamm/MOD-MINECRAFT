@@ -13,8 +13,9 @@ import java.util.Map;
 final class SwordAnimDefs {
 
     /** Una estela de espada: un arco que recorre el aire. Ángulos en grados dentro del plano inclinado. */
+    /** tint: 0 = aura oscura, 1 = luz, 2 = acero. */
     record Trail(float start, float end, float tilt, float a0, float a1, float radius, float width,
-                 boolean light, float height) {
+                 int tint, float height) {
     }
 
     /**
@@ -39,7 +40,7 @@ final class SwordAnimDefs {
 
     private static Trail trail(float start, float end, float tilt, float a0, float a1, float radius, float width,
                                boolean light, float height) {
-        return new Trail(start, end, tilt, a0, a1, radius, width, light, height);
+        return new Trail(start, end, tilt, a0, a1, radius, width, light ? 1 : 0, height);
     }
 
     static {
@@ -355,6 +356,18 @@ final class SwordAnimDefs {
         bare(SwordAnim.MANA_SLASH, SwordAnim.SLASH_FLURRY);
         bare(SwordAnim.MANA_DASH, SwordAnim.FLASH_STRIKE);
         bare(SwordAnim.MANA_SLAM, SwordAnim.ABYSS_CLEAVE);
+        steel(SwordAnim.KNIGHT_CUT, SwordAnim.LIGHT_WAVE);
+        steel(SwordAnim.KNIGHT_SPIN, SwordAnim.SLASH_FLURRY);
+        steel(SwordAnim.KNIGHT_REND, SwordAnim.ABYSS_CLEAVE);
+        bare(SwordAnim.DARK_EDGE_PLAIN, SwordAnim.DARK_EDGE);
+    }
+
+    private static void steel(SwordAnim anim, SwordAnim base) {
+        Def d = DEFS.get(base);
+        Trail[] trails = java.util.Arrays.stream(d.trails())
+                .map(t -> new Trail(t.start(), t.end(), t.tilt(), t.a0(), t.a1(), t.radius(), t.width(), 2, t.height()))
+                .toArray(Trail[]::new);
+        DEFS.put(anim, new Def(d.duration(), d.hand(), d.body(), trails, d.strikes(), d.shake()));
     }
 
     private static void bare(SwordAnim anim, SwordAnim base) {

@@ -1,5 +1,6 @@
 package com.heavenhell.data;
 
+import com.heavenhell.classes.Subclass;
 import com.heavenhell.classes.SystemClass;
 import com.heavenhell.faction.Faction;
 import com.heavenhell.progression.Progression;
@@ -34,6 +35,7 @@ public class PlayerSystemData {
     private final int[] attributes = new int[SystemAttribute.values().length];
     private SystemClass systemClass = SystemClass.NONE;
     private final String[] equipped = new String[SKILL_SLOTS];
+    private Subclass subclass = Subclass.NONE;
     /** Almas del Devoraalmas por grado: 0 bajo, 1 medio, 2 alto. */
     private final int[] souls = new int[3];
     /** Misión activa del Sistema (vacío si no hay), su avance, ticks restantes y ticks hasta la próxima oferta. */
@@ -56,6 +58,17 @@ public class PlayerSystemData {
 
     public void setSystemClass(SystemClass systemClass) {
         this.systemClass = systemClass == null ? SystemClass.NONE : systemClass;
+        if (subclass.getParent() != this.systemClass) {
+            subclass = Subclass.NONE;
+        }
+    }
+
+    public Subclass getSubclass() {
+        return subclass;
+    }
+
+    public void setSubclass(Subclass subclass) {
+        this.subclass = subclass == null || subclass.getParent() != systemClass ? Subclass.NONE : subclass;
     }
 
     public String getEquipped(int slot) {
@@ -236,6 +249,7 @@ public class PlayerSystemData {
         this.points = other.points;
         System.arraycopy(other.attributes, 0, this.attributes, 0, this.attributes.length);
         this.systemClass = other.systemClass;
+        this.subclass = other.subclass;
         System.arraycopy(other.equipped, 0, this.equipped, 0, this.equipped.length);
         System.arraycopy(other.souls, 0, this.souls, 0, this.souls.length);
         this.missionId = other.missionId;
@@ -257,6 +271,7 @@ public class PlayerSystemData {
         this.points = 0;
         clearAttributes();
         this.systemClass = SystemClass.NONE;
+        this.subclass = Subclass.NONE;
         clearEquipped();
         java.util.Arrays.fill(souls, 0);
         this.missionId = "";
@@ -280,6 +295,7 @@ public class PlayerSystemData {
         tag.putInt("Points", points);
         tag.putIntArray("Attributes", attributes);
         tag.putString("Class", systemClass.getId());
+        tag.putString("Subclass", subclass.getId());
         net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
         for (String id : equipped) {
             list.add(net.minecraft.nbt.StringTag.valueOf(id));
@@ -350,6 +366,7 @@ public class PlayerSystemData {
             // Partida de una versión anterior (sin niveles): empieza la progresión ahora.
             startProgression();
         }
+        setSubclass(Subclass.byId(tag.getString("Subclass")));
     }
 
     private static <E extends Enum<E>> E readEnum(Class<E> type, String name, E fallback) {

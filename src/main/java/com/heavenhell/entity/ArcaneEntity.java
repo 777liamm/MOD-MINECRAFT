@@ -30,7 +30,9 @@ public class ArcaneEntity extends Entity {
 
     public enum Kind {
         FIRE(40), ICE(40), WIND(10), WAVE(18), PANEL(14), SWING(9), THRUST(11), SLAM(16), RAIN_SWORD(34), RAIN_SPEAR(34),
-        RAIN_HAMMER(34);
+        RAIN_HAMMER(34),
+        BOLT(30), NOVA(9), FLAME_RING(100), MARK(34), METEOR(50), ICE_SPIKES(50), ICE_FALL(24), GUST(14), TORNADO(100),
+        BUBBLE(84), WHIRLPOOL(100), BLADE_RING(34);
 
         public final int life;
 
@@ -39,12 +41,18 @@ public class ArcaneEntity extends Entity {
         }
 
         public boolean rain() {
-            return this == RAIN_SWORD || this == RAIN_SPEAR || this == RAIN_HAMMER;
+            return this == RAIN_SWORD || this == RAIN_SPEAR || this == RAIN_HAMMER || this == METEOR || this == ICE_FALL;
+        }
+
+        /** Efecto de área: no choca con nada, vive su tiempo y se mueve con su velocidad. */
+        public boolean zone() {
+            return this == NOVA || this == FLAME_RING || this == MARK || this == ICE_SPIKES || this == GUST
+                    || this == TORNADO || this == WHIRLPOOL || this == BLADE_RING;
         }
 
         /** Sigue a su dueño (armas en la mano). */
         public boolean held() {
-            return this == SWING || this == THRUST || this == SLAM;
+            return this == SWING || this == THRUST || this == SLAM || this == BUBBLE;
         }
     }
 
@@ -111,6 +119,13 @@ public class ArcaneEntity extends Entity {
         Vec3 from = this.position();
         Vec3 move = this.getDeltaMovement();
         Vec3 to = from.add(move);
+        if (kind.zone()) {
+            this.setPos(to);
+            if (!this.level().isClientSide && this.tickCount > kind.life) {
+                discard();
+            }
+            return;
+        }
         if (kind.rain()) {
             // cae hasta tocar el suelo y queda clavada un momento
             if (!this.level().isClientSide && this.tickCount > kind.life) {
@@ -125,6 +140,10 @@ public class ArcaneEntity extends Entity {
                     if (!this.level().isClientSide && !landed && onImpact != null) {
                         landed = true;
                         onImpact.accept(null, ground.getLocation());
+                    }
+                    // el meteoro y los cristales de la ventisca revientan; las armas quedan clavadas
+                    if (!this.level().isClientSide && (kind == Kind.METEOR || kind == Kind.ICE_FALL)) {
+                        discard();
                     }
                 } else {
                     this.setPos(to);

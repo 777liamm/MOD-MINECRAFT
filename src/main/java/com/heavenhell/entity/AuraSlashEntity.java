@@ -43,6 +43,8 @@ public class AuraSlashEntity extends Entity {
 
     public static final int DARK = 0;
     public static final int LIGHT = 1;
+    public static final int ARCANE = 2;
+    public static final int AURA = 3;
 
     private static final EntityDataAccessor<Integer> DATA_VARIANT =
             SynchedEntityData.defineId(AuraSlashEntity.class, EntityDataSerializers.INT);

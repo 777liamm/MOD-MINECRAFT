@@ -305,9 +305,6 @@ public class AbaddonEntity extends Monster {
             playSound(SoundEvents.ENDER_DRAGON_GROWL, 5.0F, 0.5F);
             level.sendParticles(SHADOW, getX(), getY() + 1.5D, getZ(), 60, 1.5D, 1.5D, 1.5D, 0.15D);
             level.sendParticles(GOLD, getX(), getY() + 1.5D, getZ(), 30, 1.5D, 1.5D, 1.5D, 0.12D);
-            for (Player p : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(40.0D))) {
-                p.displayClientMessage(Component.translatable("message.heavenhell.abaddon_rises"), true);
-            }
         }
     }
 
@@ -576,9 +573,6 @@ public class AbaddonEntity extends Monster {
         level.sendParticles(SHADOW, getX(), getY() + 2.0D, getZ(), 70, 1.8D, 1.5D, 1.8D, 0.2D);
         level.sendParticles(GOLD, getX(), getY() + 2.0D, getZ(), 40, 1.8D, 1.5D, 1.8D, 0.25D);
         level.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 2.0D, getZ(), 30, 1.8D, 1.5D, 1.8D, 0.2D);
-        for (Player p : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(40.0D))) {
-            p.displayClientMessage(Component.translatable("message.heavenhell.abaddon_wings"), true);
-        }
     }
 
     private void tickFall() {
@@ -766,9 +760,6 @@ public class AbaddonEntity extends Monster {
             ServerLevel level = sl();
             level.sendParticles(SHADOW, getX(), getY() + 1.5D, getZ(), 80, 1.5D, 1.5D, 1.5D, 0.15D);
             level.sendParticles(GOLD, getX(), getY() + 1.5D, getZ(), 60, 1.5D, 1.5D, 1.5D, 0.2D);
-            for (Player p : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(48.0D))) {
-                p.displayClientMessage(Component.translatable("message.heavenhell.abaddon_defeated"), true);
-            }
             for (AbyssLocustEntity l : level.getEntitiesOfClass(AbyssLocustEntity.class, getBoundingBox().inflate(48.0D))) {
                 l.discard();
             }

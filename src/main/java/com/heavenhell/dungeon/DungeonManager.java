@@ -74,7 +74,6 @@ public final class DungeonManager {
     /** Un ala: se llena al acercarse y su sello se toca cuando no queda ningún guardián. */
     private static final class Wing {
         Pack pack;
-        boolean announced;
         boolean sealed = true;
     }
 
@@ -159,7 +158,6 @@ public final class DungeonManager {
         player.teleportTo(rift, start.x, start.y, start.z, 0.0F, 0.0F);
         player.fallDistance = 0.0F;
         rift.playSound(null, player.blockPosition(), SoundEvents.PORTAL_TRAVEL, SoundSource.PLAYERS, 0.25F, 1.6F);
-        notify(player, "dungeon.heavenhell.entered");
         return run.id;
     }
 
@@ -277,7 +275,6 @@ public final class DungeonManager {
             run.bridge = new Pack();
             add(level, run, inside, run.bridge, ModEntities.ABYSS_LOCUST.get(), new DungeonLayout.Pos(-9, -3, 45), 2, 3, false);
             add(level, run, inside, run.bridge, ModEntities.ABYSS_LOCUST.get(), new DungeonLayout.Pos(9, -3, 43), 2, 3, false);
-            announce(inside, "dungeon.heavenhell.bridge");
         }
         if (run.checkpoint == DungeonLayout.START && near(run, inside, DungeonLayout.AFTER_BRIDGE, 4.0D)) {
             run.checkpoint = DungeonLayout.AFTER_BRIDGE;
@@ -285,13 +282,13 @@ public final class DungeonManager {
 
         tickHub(level, run, inside);
         if (run.sidesOpen) {
-            tickWing(level, run, inside, run.west, DungeonLayout.WEST_ROOM, DungeonLayout.WEST_SEAL, "dungeon.heavenhell.crypt", true);
-            tickWing(level, run, inside, run.east, DungeonLayout.EAST_ROOM, DungeonLayout.EAST_SEAL, "dungeon.heavenhell.chapel", false);
+            tickWing(level, run, inside, run.west, DungeonLayout.WEST_ROOM, DungeonLayout.WEST_SEAL, true);
+            tickWing(level, run, inside, run.east, DungeonLayout.EAST_ROOM, DungeonLayout.EAST_SEAL, false);
         }
         if (!run.northOpen && !run.west.sealed && !run.east.sealed) {
             run.northOpen = true;
             run.checkpoint = DungeonLayout.HUB;
-            open(level, run, inside, DungeonBuilder.Gate.NORTH, "dungeon.heavenhell.north");
+            open(level, run, inside, DungeonBuilder.Gate.NORTH);
         }
         if (run.northOpen && !run.won) {
             if (run.boss == null) {
@@ -299,7 +296,6 @@ public final class DungeonManager {
                 if (near(run, inside, DungeonLayout.ARENA, DungeonLayout.ARENA_RADIUS - 4)) {
                     spawnBoss(level, run, inside.size());
                     run.checkpoint = new DungeonLayout.Pos(0, 0, 116);
-                    announce(inside, "dungeon.heavenhell.boss");
                 }
             } else {
                 tickBoss(level, run, inside);
@@ -349,17 +345,16 @@ public final class DungeonManager {
             default -> {
                 run.sidesOpen = true;
                 DungeonBuilder.openGate(level, run.origin, run.mirror, DungeonBuilder.Gate.WEST);
-                open(level, run, inside, DungeonBuilder.Gate.EAST, "dungeon.heavenhell.sides");
+                open(level, run, inside, DungeonBuilder.Gate.EAST);
                 return;
             }
         }
         run.wave++;
-        announce(inside, "dungeon.heavenhell.wave" + run.wave);
         run.wait = 30;
     }
 
     private static void tickWing(ServerLevel level, Run run, List<ServerPlayer> inside, Wing wing, DungeonLayout.Pos room,
-                                 DungeonLayout.Pos seal, String enterKey, boolean crypt) {
+                                 DungeonLayout.Pos seal, boolean crypt) {
         if (!wing.sealed) {
             return;
         }
@@ -379,16 +374,11 @@ public final class DungeonManager {
                 add(level, run, inside, wing.pack, blade(run), new DungeonLayout.Pos(x + 3, -6, z), 1, 1, false);
                 add(level, run, inside, wing.pack, ModEntities.ABYSS_LOCUST.get(), new DungeonLayout.Pos(x, -3, z), 2, 3, false);
             }
-            announce(inside, enterKey);
             run.wait = 20;
             return;
         }
         if (!wing.pack.dead()) {
             return;
-        }
-        if (!wing.announced) {
-            wing.announced = true;
-            announce(inside, "dungeon.heavenhell.seal_ready");
         }
         Vec3 c = run.at(seal);
         if (run.time % 4 == 0) {
@@ -399,7 +389,6 @@ public final class DungeonManager {
             DungeonBuilder.lightSeal(level, run.origin, run.darkTheme(), run.mirror, seal);
             level.sendParticles(ParticleTypes.END_ROD, c.x, c.y + 1.0D, c.z, 80, 0.3D, 2.0D, 0.3D, 0.15D);
             level.playSound(null, BlockPos.containing(c), SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 2.0F, 0.7F);
-            announce(inside, "dungeon.heavenhell.seal_lit");
         }
     }
 
@@ -534,10 +523,9 @@ public final class DungeonManager {
         ItemHandlerHelper.giveItemToPlayer(player, stack);
     }
 
-    private static void open(ServerLevel level, Run run, List<ServerPlayer> inside, DungeonBuilder.Gate gate, String key) {
+    private static void open(ServerLevel level, Run run, List<ServerPlayer> inside, DungeonBuilder.Gate gate) {
         DungeonBuilder.openGate(level, run.origin, run.mirror, gate);
         level.playSound(null, BlockPos.containing(run.at(DungeonLayout.HUB)), SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 3.0F, 0.5F);
-        announce(inside, key);
     }
 
     private static void close(ServerLevel level, Run run) {
@@ -546,10 +534,6 @@ public final class DungeonManager {
             e.discard();
         }
         RUNS.remove(run.id);
-    }
-
-    private static void announce(List<ServerPlayer> players, String bodyKey) {
-        players.forEach(p -> notify(p, bodyKey));
     }
 
     private static void notify(ServerPlayer player, String bodyKey) {

@@ -232,8 +232,6 @@ final class DarkSkills {
             }
         });
         SpellUtil.soundAt(level, p, SoundEvents.SOUL_ESCAPE, 0.7F, 0.8F + grade * 0.3F);
-        player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.heavenhell.soul_taken",
-                net.minecraft.network.chat.Component.translatable("soul.heavenhell.grade." + grade)), true);
     }
 
     /** Al morir pierde una parte de las almas (configurable por servidor). */

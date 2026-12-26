@@ -43,6 +43,9 @@ public class SystemOverlay implements IGuiOverlay {
         }
         ClientHoloChoice.render(graphics, screenWidth, screenHeight, partialTick);
         ClientHoloClass.render(graphics, screenWidth, screenHeight, partialTick);
+        if (!ClientAwakeningState.isCinematic()) {
+            SystemWindows.render(graphics, screenWidth, screenHeight);
+        }
         SystemNotifications.render(graphics, screenWidth);
     }
 

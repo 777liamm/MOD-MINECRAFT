@@ -142,7 +142,6 @@ final class ShadowArmy {
             while (list.size() > MAX_REMNANTS) {
                 list.remove(0);
             }
-            p.displayClientMessage(Component.translatable("message.heavenhell.shadow_rises"), true);
             level.playSound(null, dead.getX(), dead.getY(), dead.getZ(), SoundEvents.SOUL_ESCAPE, net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 0.6F);
         }
     }
@@ -234,11 +233,9 @@ final class ShadowArmy {
                 ShadowSoldierEntity.spawn(player, form, pos, ownerLevel, life);
                 level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, pos.x, pos.y + 0.5D, pos.z, 30, 0.4D, 0.7D, 0.4D, 0.08D);
                 SpellUtil.soundAt(level, pos, SoundEvents.WITHER_SPAWN, 0.4F, 1.6F);
-                player.displayClientMessage(Component.translatable("message.heavenhell.shadow_extracted"), true);
             } else {
                 level.sendParticles(SpellUtil.SHADOW, pos.x, pos.y + 0.8D, pos.z, 30, 0.4D, 0.7D, 0.4D, 0.05D);
                 SpellUtil.soundAt(level, pos, SoundEvents.SOUL_ESCAPE, 1.0F, 0.5F);
-                player.displayClientMessage(Component.translatable("message.heavenhell.shadow_failed"), true);
             }
         });
         return true;
@@ -262,7 +259,6 @@ final class ShadowArmy {
             target.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, 100, 0, false, false));
             SpellUtil.sound(player, SoundEvents.WITHER_AMBIENT, 0.5F, 1.5F);
             level.sendParticles(SpellUtil.SHADOW, target.getX(), target.getY() + target.getBbHeight() + 0.4D, target.getZ(), 16, 0.3D, 0.2D, 0.3D, 0.03D);
-            player.displayClientMessage(Component.translatable("message.heavenhell.shadows_attack", army.size()), true);
             return true;
         }
         net.minecraft.world.phys.BlockHitResult hit = level.clip(new net.minecraft.world.level.ClipContext(player.getEyePosition(),
@@ -285,7 +281,6 @@ final class ShadowArmy {
             level.sendParticles(SpellUtil.SHADOW, spot.x + Math.cos(a) * 1.8D, spot.y + 0.1D, spot.z + Math.sin(a) * 1.8D, 1, 0.02D, 0.02D, 0.02D, 0.0D);
         }
         SpellUtil.soundAt(level, spot, SoundEvents.WITHER_AMBIENT, 0.4F, 1.2F);
-        player.displayClientMessage(Component.translatable("message.heavenhell.shadows_post", army.size()), true);
         return true;
     }
 

@@ -36,6 +36,10 @@ public final class PlayerSkillState {
     int comboStacks;
     long guardUntil;
 
+    // Caballero: guardia de desvío y filo rúnico.
+    long parryUntil;
+    long runeUntil;
+
     /** Maestro de barreras: trazo dibujado (pares x, y en grados), recibido antes de soltar la tecla. */
     public float[] glyph;
 

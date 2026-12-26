@@ -36,7 +36,8 @@ public enum SpellSchool {
             case SAINT:
             case VALKYRIE:
                 return HOLY;
-            case ELEMENTAL_MAGE:
+            case MAGE:
+            case KNIGHT:
             case BARRIER_MASTER:
             case WEAPON_MASTER:
                 return ARCANE;

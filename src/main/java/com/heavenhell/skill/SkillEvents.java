@@ -131,6 +131,17 @@ public final class SkillEvents {
             if (w > 0) {
                 event.setAmount(event.getAmount() * (1.0F + 0.04F * w));
             }
+        } else if (data.getSystemClass() == SystemClass.KNIGHT) {
+            if (player.getMainHandItem().getItem() instanceof SwordItem) {
+                // Disciplina: la espada en su mano pega más; el filo rúnico suma maná al acero.
+                event.setAmount(event.getAmount() * 1.15F);
+                if (state.runeUntil >= now) {
+                    event.setAmount(event.getAmount() + 5.0F);
+                    player.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.ENCHANTED_HIT,
+                            event.getEntity().getX(), event.getEntity().getY() + 1.0D, event.getEntity().getZ(),
+                            14, 0.3D, 0.4D, 0.3D, 0.15D);
+                }
+            }
         } else if (data.getSystemClass() == SystemClass.DIVINE_KNIGHT) {
             int stacks = state.momentumExpire >= now ? state.momentum : 0;
             event.setAmount(event.getAmount() * (1.0F + 0.04F * stacks));
@@ -150,6 +161,13 @@ public final class SkillEvents {
             return;
         }
         PlayerSkillState state = SkillManager.peek(player);
+        if (state != null && state.parryUntil >= player.level().getGameTime()
+                && ModCapabilities.get(player).getSystemClass() == SystemClass.KNIGHT) {
+            state.parryUntil = 0L;
+            event.setCanceled(true);
+            SwordsmanSkills.riposte(player, attacker);
+            return;
+        }
         if (state == null || state.counterUntil < player.level().getGameTime()) {
             return;
         }

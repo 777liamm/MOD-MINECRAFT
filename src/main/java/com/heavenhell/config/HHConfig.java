@@ -101,12 +101,12 @@ public final class HHConfig {
             builder.push("magic");
 
             veilEnabled = builder
-                    .comment("Las criaturas de la grieta tienen un Velo que resiste los golpes normales; la magia lo rompe.")
-                    .define("veilEnabled", true);
+                    .comment("Las criaturas del Otro Mundo reciben menos daño de golpes y armas sin maná.")
+                    .define("plainDamagePenalty", true);
 
             veilPhysicalDamage = builder
-                    .comment("Fraccion del daño normal que atraviesa el Velo (0.2 = 20%). Las armas del mod pasan 2.5 veces mas.")
-                    .defineInRange("veilPhysicalDamage", 0.20D, 0.0D, 1.0D);
+                    .comment("Fraccion del daño que hace un golpe sin maná contra ellas (0.5 = la mitad).")
+                    .defineInRange("plainWeaponDamage", 0.50D, 0.0D, 1.0D);
 
             netherTitleRank = builder
                     .comment("Rango de titulo para cruzar al Nether despues del despertar (2 = nivel 10 y 3 misiones). 0 = sin sello.")

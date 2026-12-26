@@ -390,7 +390,9 @@ public final class SwordAnimClient {
             jag[i] = 0.16F * n1 + 0.34F * tooth * u + radOff;
         }
 
-        float[][] colors = trail.light()
+        float[][] colors = trail.tint() == 2
+                ? new float[][] {{0.34F, 0.52F, 0.62F}, {0.72F, 0.86F, 0.90F}, {1.0F, 1.0F, 1.0F}}
+                : trail.tint() == 1
                 ? new float[][] {{1.0F, 0.78F, 0.30F}, {1.0F, 0.92F, 0.60F}, {1.0F, 1.0F, 0.95F}}
                 : new float[][] {{0.40F, 0.08F, 0.85F}, {0.72F, 0.30F, 1.00F}, {1.0F, 0.88F, 1.0F}};
         float[] widthScale = {2.4F, 1.1F, 0.38F};

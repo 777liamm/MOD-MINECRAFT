@@ -381,9 +381,6 @@ public class HeraldEntity extends Monster {
             this.bossEvent.setVisible(true);
             level.playSound(null, blockPosition(), SoundEvents.GENERIC_EXPLODE, getSoundSource(), 3.0F, 0.7F);
             ring(level, position().add(0.0D, 0.2D, 0.0D), 3.0D, 28, isLight() ? GOLD : SHADOW);
-            for (Player p : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(40.0D))) {
-                p.displayClientMessage(Component.translatable(isLight() ? "message.heavenhell.herald_light_rises" : "message.heavenhell.herald_dark_rises"), true);
-            }
         }
     }
 
@@ -398,9 +395,6 @@ public class HeraldEntity extends Monster {
             level.playSound(null, blockPosition(), next ? SoundEvents.BEACON_ACTIVATE : SoundEvents.BEACON_DEACTIVATE, getSoundSource(), 2.5F, next ? 1.2F : 0.7F);
             level.sendParticles(next ? ParticleTypes.END_ROD : ParticleTypes.CLOUD, getX(), getY() + 2.4D, getZ(), 24, 0.5D, 0.3D, 0.5D, 0.08D);
             if (!next) {
-                for (Player p : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(40.0D))) {
-                    p.displayClientMessage(Component.translatable("message.heavenhell.herald_halo_off"), true);
-                }
             }
         }
         // Las alas se quiebran al 66% y al 33% de vida.
@@ -418,9 +412,6 @@ public class HeraldEntity extends Monster {
             this.entityData.set(HALO, false);
             haloTicks = 110;
             setAction(A_STUN, 60);
-            for (Player p : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(40.0D))) {
-                p.displayClientMessage(Component.translatable("message.heavenhell.herald_wing"), true);
-            }
         }
     }
 
@@ -449,9 +440,6 @@ public class HeraldEntity extends Monster {
                 cdFlare = 340;
                 setAction(A_FLARE, 40);
                 playSound(SoundEvents.BEACON_POWER_SELECT, 3.0F, 1.3F);
-                for (Player p : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(30.0D))) {
-                    p.displayClientMessage(Component.translatable("message.heavenhell.herald_flare"), true);
-                }
             } else if (wings >= 2 && cdPillars <= 0 && dist < 24.0D) {
                 cdPillars = 200;
                 castPillars(level, t);
@@ -755,9 +743,6 @@ public class HeraldEntity extends Monster {
             ServerLevel level = (ServerLevel) this.level();
             level.sendParticles(isLight() ? GOLD : SHADOW, getX(), getY() + 1.5D, getZ(), 80, 1.5D, 1.5D, 1.5D, 0.15D);
             level.sendParticles(isLight() ? ParticleTypes.END_ROD : ParticleTypes.SOUL_FIRE_FLAME, getX(), getY() + 1.5D, getZ(), 50, 1.2D, 1.5D, 1.2D, 0.2D);
-            for (Player p : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(48.0D))) {
-                p.displayClientMessage(Component.translatable(isLight() ? "message.heavenhell.herald_light_defeated" : "message.heavenhell.herald_dark_defeated"), true);
-            }
         }
     }
 

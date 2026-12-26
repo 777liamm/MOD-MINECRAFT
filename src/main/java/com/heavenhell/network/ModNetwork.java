@@ -24,7 +24,7 @@ import java.util.Optional;
 
 public final class ModNetwork {
 
-    private static final String PROTOCOL_VERSION = "11";
+    private static final String PROTOCOL_VERSION = "12";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(HeavenHellMod.MODID, "main"),
@@ -73,6 +73,12 @@ public final class ModNetwork {
 
         CHANNEL.registerMessage(nextId++, C2SChooseClassPacket.class,
                 C2SChooseClassPacket::encode, C2SChooseClassPacket::decode, C2SChooseClassPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+
+        CHANNEL.registerMessage(nextId++, com.heavenhell.network.packet.C2SChooseSubclassPacket.class,
+                com.heavenhell.network.packet.C2SChooseSubclassPacket::encode,
+                com.heavenhell.network.packet.C2SChooseSubclassPacket::decode,
+                com.heavenhell.network.packet.C2SChooseSubclassPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
 
         CHANNEL.registerMessage(nextId++, C2SCastSkillPacket.class,

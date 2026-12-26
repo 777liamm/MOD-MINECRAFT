@@ -33,7 +33,12 @@ public enum SwordAnim {
     /** Los mismos cuerpos que los tajos de caballero, sin estela: el arma de maná se dibuja sola. */
     MANA_SLASH,
     MANA_DASH,
-    MANA_SLAM;
+    MANA_SLAM,
+    /** Caballero despertado: mismos movimientos con estela de acero. */
+    KNIGHT_CUT,
+    KNIGHT_SPIN,
+    KNIGHT_REND,
+    DARK_EDGE_PLAIN;
 
     public static SwordAnim byOrdinal(int ordinal) {
         SwordAnim[] all = values();

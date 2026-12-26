@@ -8,6 +8,7 @@ import com.heavenhell.data.PlayerSystemData.AwakeningState;
 import com.heavenhell.faction.Faction;
 import com.heavenhell.network.ModNetwork;
 import com.heavenhell.network.packet.S2CNotificationPacket;
+import com.heavenhell.skill.Skill;
 import com.heavenhell.skill.SkillManager;
 import com.heavenhell.skill.Skills;
 import net.minecraft.core.particles.ParticleOptions;
@@ -57,6 +58,37 @@ public final class ClassManager {
         ModNetwork.sendTo(player, new S2CNotificationPacket(style,
                 "notification.heavenhell.class.title", chosen.getKey("")));
         HeavenHellMod.LOGGER.info("{} eligió la clase: {}", player.getGameProfile().getName(), chosen);
+    }
+
+    public static void handleSubclass(ServerPlayer player, Subclass chosen) {
+        PlayerSystemData data = ModCapabilities.get(player);
+        if (chosen == Subclass.NONE || data.getState() != AwakeningState.CHOSEN || chosen.getParent() != data.getSystemClass()
+                || !Subclass.pending(data.getSystemClass(), data.getSubclass(), data.getLevel())) {
+            HeavenHellMod.LOGGER.warn("{} envió una especialización inválida: {}", player.getGameProfile().getName(), chosen);
+            return;
+        }
+        applySubclass(player, data, chosen);
+    }
+
+    public static void applySubclass(ServerPlayer player, PlayerSystemData data, Subclass chosen) {
+        data.setSubclass(chosen);
+        for (Skill skill : Skills.forClass(data.getSystemClass())) {
+            if (skill.getSubclass() != chosen || skill.isPassive() || !skill.availableFor(data)) {
+                continue;
+            }
+            for (int i = 0; i < PlayerSystemData.SKILL_SLOTS; i++) {
+                if (data.getEquipped(i).isEmpty()) {
+                    data.setEquipped(i, skill.getId());
+                    break;
+                }
+            }
+        }
+        AwakeningManager.sync(player);
+        ServerLevel level = player.serverLevel();
+        level.playSound(null, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0F, 1.1F);
+        level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.0F, 0.8F);
+        ModNetwork.sendTo(player, new S2CNotificationPacket(data.getFaction().noticeStyle(),
+                "notification.heavenhell.subclass.title", chosen.getKey()));
     }
 
     /** Quita la clase (comando de administración) para poder elegir otra. */

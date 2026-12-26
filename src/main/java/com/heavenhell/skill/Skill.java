@@ -1,6 +1,7 @@
 package com.heavenhell.skill;
 
 import com.heavenhell.HeavenHellMod;
+import com.heavenhell.classes.Subclass;
 import com.heavenhell.classes.SystemClass;
 import com.heavenhell.data.PlayerSystemData;
 import net.minecraft.network.chat.Component;
@@ -41,6 +42,7 @@ public final class Skill {
     private final int manaCost;
     private final int cooldownTicks;
     private final Caster caster;
+    private Subclass subclass = Subclass.NONE;
     private int maxCharge;
     private ChargeStart chargeStart;
     private ChargeRelease chargeRelease;
@@ -65,6 +67,16 @@ public final class Skill {
     /** Fracción máxima de carga (0 a 1) que el jugador puede pagar ahora mismo. */
     public float getChargeCap(net.minecraft.world.entity.player.Player player) {
         return (float) Math.max(0.0D, Math.min(1.0D, chargeCap.applyAsDouble(player)));
+    }
+
+    /** La habilidad pertenece a una especialización: solo la tiene quien la eligió. */
+    Skill of(Subclass spec) {
+        this.subclass = spec;
+        return this;
+    }
+
+    public Subclass getSubclass() {
+        return subclass;
     }
 
     public boolean isCharged() {
@@ -136,6 +148,6 @@ public final class Skill {
     /** ¿Puede usar esta habilidad un jugador con esos datos? */
     public boolean availableFor(PlayerSystemData data) {
         boolean classOk = systemClass == SystemClass.NONE ? data.getSystemClass() != SystemClass.NONE : data.getSystemClass() == systemClass;
-        return classOk && data.getLevel() >= unlockLevel;
+        return classOk && (subclass == Subclass.NONE || data.getSubclass() == subclass) && data.getLevel() >= unlockLevel;
     }
 }

@@ -1,5 +1,6 @@
 package com.heavenhell.skill;
 
+import com.heavenhell.classes.Subclass;
 import com.heavenhell.classes.SystemClass;
 
 import java.util.ArrayList;
@@ -19,6 +20,8 @@ public final class Skills {
         LightSkills.register();
         AwakenedSkills.register();
         BarrierSkills.register();
+        MageSkills.register();
+        SwordsmanSkills.register();
         GeneralSkills.register();
     }
 
@@ -48,9 +51,14 @@ public final class Skills {
         return forClass(SystemClass.NONE);
     }
 
-    /** Lo que ve un jugador de esa clase en sus pantallas: las de su clase y las generales. */
-    public static List<Skill> availableList(SystemClass systemClass) {
-        List<Skill> list = new ArrayList<>(forClass(systemClass));
+    /** Lo que ve un jugador en sus pantallas: las de su clase (y su especialización) y las generales. */
+    public static List<Skill> availableList(SystemClass systemClass, Subclass subclass) {
+        List<Skill> list = new ArrayList<>();
+        for (Skill skill : forClass(systemClass)) {
+            if (skill.getSubclass() == Subclass.NONE || skill.getSubclass() == subclass) {
+                list.add(skill);
+            }
+        }
         list.addAll(general());
         return list;
     }

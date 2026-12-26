@@ -1,5 +1,6 @@
 package com.heavenhell.network.packet;
 
+import com.heavenhell.classes.Subclass;
 import com.heavenhell.classes.SystemClass;
 import com.heavenhell.client.ClientPacketHandler;
 import com.heavenhell.data.PlayerSystemData;
@@ -28,15 +29,18 @@ public class S2CSyncDataPacket {
     public final int titleRank;
     public final int missionsDone;
     public final int abaddonKills;
+    public final Subclass subclass;
 
     public S2CSyncDataPacket(PlayerSystemData data) {
         this(data.getState(), data.getFaction(), data.getStage(), data.getLevel(), data.getXp(), data.getPoints(),
                 data.getAttributesCopy(), data.getSystemClass(), data.getEquippedCopy(),
-                data.getTitleRank(), data.getMissionsDone(), data.getAbaddonKills());
+                data.getTitleRank(), data.getMissionsDone(), data.getAbaddonKills(), data.getSubclass());
     }
 
     private S2CSyncDataPacket(AwakeningState state, Faction faction, int stage, int level, int xp, int points, int[] attributes,
-                                SystemClass systemClass, String[] equipped, int titleRank, int missionsDone, int abaddonKills) {
+                                SystemClass systemClass, String[] equipped, int titleRank, int missionsDone, int abaddonKills,
+                                Subclass subclass) {
+        this.subclass = subclass;
         this.titleRank = titleRank;
         this.missionsDone = missionsDone;
         this.abaddonKills = abaddonKills;
@@ -68,6 +72,7 @@ public class S2CSyncDataPacket {
         buf.writeVarInt(titleRank);
         buf.writeVarInt(missionsDone);
         buf.writeVarInt(abaddonKills);
+        buf.writeEnum(subclass);
     }
 
     public static S2CSyncDataPacket decode(FriendlyByteBuf buf) {
@@ -90,7 +95,7 @@ public class S2CSyncDataPacket {
         int missionsDone = buf.readVarInt();
         int abaddonKills = buf.readVarInt();
         return new S2CSyncDataPacket(state, faction, stage, level, xp, points, attributes, systemClass, equipped,
-                titleRank, missionsDone, abaddonKills);
+                titleRank, missionsDone, abaddonKills, buf.readEnum(Subclass.class));
     }
 
     public static void handle(S2CSyncDataPacket msg, Supplier<NetworkEvent.Context> ctx) {

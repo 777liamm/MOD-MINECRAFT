@@ -26,9 +26,10 @@ public enum SystemClass {
     SAINT("saint", Faction.LIGHT),
     VALKYRIE("valkyrie", Faction.LIGHT),
 
-    ELEMENTAL_MAGE("elemental_mage", Faction.AWAKENED),
+    MAGE("mage", Faction.AWAKENED),
     BARRIER_MASTER("barrier_master", Faction.AWAKENED),
-    WEAPON_MASTER("weapon_master", Faction.AWAKENED);
+    WEAPON_MASTER("weapon_master", Faction.AWAKENED),
+    KNIGHT("knight", Faction.AWAKENED);
 
     private final String id;
     private final Faction faction;
@@ -60,6 +61,9 @@ public enum SystemClass {
     }
 
     public static SystemClass byId(String id) {
+        if ("elemental_mage".equals(id)) {
+            return MAGE;        // nombre anterior en partidas guardadas
+        }
         for (SystemClass value : values()) {
             if (value.id.equals(id)) {
                 return value;

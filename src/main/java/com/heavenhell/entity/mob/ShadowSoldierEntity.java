@@ -375,7 +375,6 @@ public class ShadowSoldierEntity extends PathfinderMob {
             level.sendParticles(SHADOW, getX(), getY() + 1.0D, getZ(), 30, 0.4D, 0.8D, 0.4D, 0.06D);
             ServerPlayer owner = getOwner();
             if (owner != null) {
-                owner.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.heavenhell.shadow_lost"), true);
             }
         }
     }
