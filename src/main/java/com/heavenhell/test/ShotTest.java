@@ -1,0 +1,281 @@
+package com.heavenhell.test;
+
+import com.heavenhell.HeavenHellMod;
+import com.heavenhell.awakening.AwakeningManager;
+import com.heavenhell.classes.SystemClass;
+import com.heavenhell.client.gui.SystemScreen;
+import com.heavenhell.data.ModCapabilities;
+import com.heavenhell.data.PlayerSystemData;
+import com.heavenhell.entity.RiftPortalEntity;
+import com.heavenhell.faction.Faction;
+import com.heavenhell.network.ModNetwork;
+import com.heavenhell.network.NotificationStyle;
+import com.heavenhell.network.packet.S2CLevelUpPacket;
+import com.heavenhell.network.packet.S2CNotificationPacket;
+import com.heavenhell.quest.HiddenQuests;
+import com.heavenhell.registry.ModEntities;
+import com.heavenhell.registry.ModItems;
+import com.heavenhell.skill.SkillManager;
+import com.heavenhell.world.RuinFeature;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.AABB;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+
+/**
+ * Capturas automáticas: con la variable HH_SHOTS el cliente recorre unas escenas, saca fotos y se cierra.
+ * En una partida normal no hace nada.
+ */
+@Mod.EventBusSubscriber(modid = HeavenHellMod.MODID, value = Dist.CLIENT)
+public final class ShotTest {
+
+    private static final boolean ENABLED = System.getenv("HH_SHOTS") != null;
+
+    private record Step(int wait, Runnable action) {
+    }
+
+    private static final List<Step> STEPS = new ArrayList<>();
+    private static int next;
+    private static int wait = 200;
+    private static BlockPos home;
+
+    private ShotTest() {
+    }
+
+    @SubscribeEvent
+    public static void onTick(TickEvent.ClientTickEvent event) {
+        if (!ENABLED || event.phase != TickEvent.Phase.END) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.getSingleplayerServer() == null) {
+            // Avisos previos a entrar al mundo (ajustes experimentales, copia de seguridad): se aceptan.
+            if (mc.screen != null && mc.screen.getClass().getSimpleName().matches(".*(Confirm|Backup).*") && wait-- <= 0) {
+                wait = 40;
+                mc.screen.children().stream().filter(c -> c instanceof Button).map(c -> (Button) c).findFirst()
+                        .ifPresent(Button::onPress);
+            }
+            return;
+        }
+        if (STEPS.isEmpty()) {
+            script();
+            wait = 120;
+        }
+        if (--wait > 0) {
+            return;
+        }
+        if (next >= STEPS.size()) {
+            mc.stop();
+            return;
+        }
+        Step step = STEPS.get(next++);
+        wait = step.wait();
+        try {
+            step.action().run();
+        } catch (Throwable t) {
+            HeavenHellMod.LOGGER.error("SHOT fallo en el paso {}", next, t);
+        }
+    }
+
+    private static void add(int wait, Runnable action) {
+        STEPS.add(new Step(wait, action));
+    }
+
+    private static void server(int wait, Consumer<ServerPlayer> action) {
+        add(wait, () -> {
+            Minecraft mc = Minecraft.getInstance();
+            MinecraftServer server = mc.getSingleplayerServer();
+            server.execute(() -> {
+                try {
+                    action.accept(server.getPlayerList().getPlayer(mc.player.getUUID()));
+                } catch (Throwable t) {
+                    HeavenHellMod.LOGGER.error("SHOT fallo en el servidor", t);
+                }
+            });
+        });
+    }
+
+    private static void shot(String name) {
+        add(15, () -> {
+            Minecraft mc = Minecraft.getInstance();
+            Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), c -> { });
+            HeavenHellMod.LOGGER.info("SHOT {}", name);
+        });
+    }
+
+    /** Mira hacia +Z desde `back` bloques detrás del punto de la escena. */
+    private static void look(int wait, double dx, double dy, double dz, float yaw, float pitch) {
+        server(wait, p -> p.teleportTo(p.server.overworld(), home.getX() + 0.5D + dx, home.getY() + dy,
+                home.getZ() + 0.5D + dz, yaw, pitch));
+    }
+
+    private static void clear(ServerPlayer p) {
+        p.serverLevel().getEntitiesOfClass(Entity.class, new AABB(home).inflate(80.0D), e -> !(e instanceof ServerPlayer))
+                .forEach(Entity::discard);
+    }
+
+    private static Entity spawn(ServerPlayer p, EntityType<?> type, double dx, double dz) {
+        ServerLevel level = p.serverLevel();
+        Entity e = type.create(level);
+        e.moveTo(home.getX() + 0.5D + dx, home.getY(), home.getZ() + 0.5D + dz, 180.0F, 0.0F);
+        e.setYHeadRot(180.0F);
+        e.setYBodyRot(180.0F);
+        if (e instanceof Mob mob) {
+            mob.setNoAi(true);
+        }
+        level.addFreshEntity(e);
+        return e;
+    }
+
+    private static void script() {
+        server(60, p -> {
+            MinecraftServer s = p.server;
+            s.overworld().setDayTime(6000L);
+            s.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, s);
+            s.getGameRules().getRule(GameRules.RULE_WEATHER_CYCLE).set(false, s);
+            s.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, s);
+            p.setGameMode(GameType.CREATIVE);
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            home = s.overworld().getSharedSpawnPos();
+            clear(p);
+            PlayerSystemData d = ModCapabilities.get(p);
+            d.setState(PlayerSystemData.AwakeningState.CHOSEN);
+            d.setFaction(Faction.DARKNESS);
+            d.setSystemClass(SystemClass.DARK_KNIGHT);
+            d.setLevel(30);
+            d.setStage(3);
+            d.setTrial(2);
+            d.setPoints(12);
+            d.setEquipped(0, "abyss_slash");
+            d.setEquipped(1, "slash_flurry");
+            d.setEquipped(2, "dark_edge");
+            d.setEquipped(3, "abyss_cleave");
+            AwakeningManager.sync(p);
+            SkillManager.resetState(p);
+            SkillManager.sendState(p);
+        });
+        look(80, 0, 0, -8, 0.0F, 5.0F);
+        shot("01_hud");
+        server(30, p -> ModNetwork.sendTo(p, new S2CLevelUpPacket(31, 12)));
+        shot("02_ventana_nivel");
+        add(120, () -> { });
+        server(30, p -> ModNetwork.sendTo(p, new S2CNotificationPacket(NotificationStyle.SYSTEM,
+                "notification.heavenhell.trial.title", "trial.heavenhell.offer")));
+        shot("03_ventana_juicio");
+        add(140, () -> { });
+        add(20, () -> Minecraft.getInstance().setScreen(new SystemScreen(SystemScreen.Tab.CHARACTER)));
+        shot("04_menu_estado");
+        add(20, () -> Minecraft.getInstance().setScreen(new SystemScreen(SystemScreen.Tab.SKILLS)));
+        shot("05_menu_habilidades");
+        add(10, () -> Minecraft.getInstance().setScreen(null));
+
+        // Armas en la mano, primera y tercera persona.
+        int n = 0;
+        for (var entry : ModItems.GEAR.entrySet()) {
+            if (!entry.getKey().isHeld()) {
+                continue;
+            }
+            String id = entry.getKey().id();
+            server(25, p -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(entry.getValue().get())));
+            shot("10_arma_" + (n++) + "_" + id);
+        }
+        add(20, () -> Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+        server(30, p -> p.setItemInHand(InteractionHand.MAIN_HAND,
+                new ItemStack(ModItems.GEAR.values().iterator().next().get())));
+        shot("11_tercera_persona");
+        add(10, () -> Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON));
+        server(20, p -> {
+            p.getInventory().clearContent();
+            int slot = 9;
+            for (var item : ModItems.ITEMS.getEntries()) {
+                if (slot < 36 && !item.getId().getPath().endsWith("_egg")) {
+                    p.getInventory().setItem(slot++, new ItemStack(item.get()));
+                }
+            }
+            p.setGameMode(GameType.SURVIVAL);
+        });
+        add(20, () -> Minecraft.getInstance().setScreen(new InventoryScreen(Minecraft.getInstance().player)));
+        shot("12_inventario");
+        add(10, () -> Minecraft.getInstance().setScreen(null));
+        server(20, p -> {
+            p.getInventory().clearContent();
+            p.setGameMode(GameType.CREATIVE);
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+        });
+        add(5, () -> Minecraft.getInstance().options.hideGui = true);
+
+        // Criaturas, de a tres.
+        EntityType<?>[] mobs = {ModEntities.SERAPH_LANCER.get(), ModEntities.BLIND_ARCHER.get(), ModEntities.OFANIM.get(),
+                ModEntities.ABYSS_GLUTTON.get(), ModEntities.FROST_STALKER.get(), ModEntities.LICH.get(),
+                ModEntities.RIFT_LARVA.get(), ModEntities.RIFT_WATCHER.get(), ModEntities.STONE_CREEPER.get()};
+        for (int g = 0; g < 3; g++) {
+            int group = g;
+            server(30, p -> {
+                clear(p);
+                for (int i = 0; i < 3; i++) {
+                    spawn(p, mobs[group * 3 + i], (i - 1) * 4.0D, 0.0D);
+                }
+            });
+            look(30, 0, 0.5, -7, 0.0F, 5.0F);
+            shot("20_criaturas_" + g);
+        }
+        server(30, p -> {
+            clear(p);
+            spawn(p, ModEntities.ABADDON.get(), 0.0D, 2.0D);
+        });
+        look(40, 0, 1, -9, 0.0F, -5.0F);
+        shot("21_abadon");
+
+        // Puerta.
+        server(10, p -> {
+            clear(p);
+            RiftPortalEntity gate = new RiftPortalEntity(ModEntities.RIFT_PORTAL.get(), p.serverLevel());
+            gate.moveTo(home.getX() + 0.5D, home.getY(), home.getZ() + 6.5D, 180.0F, 0.0F);
+            gate.configure(Faction.DARKNESS, false, -1);
+            p.serverLevel().addFreshEntity(gate);
+        });
+        look(100, 0, 1, -6, 0.0F, -8.0F);
+        shot("22_puerta_cerrada");
+        server(70, p -> p.serverLevel().getEntitiesOfClass(RiftPortalEntity.class, new AABB(home).inflate(20.0D))
+                .forEach(g -> g.interact(p, InteractionHand.MAIN_HAND)));
+        shot("23_puerta_abierta");
+
+        // Ruinas y lugares de misión.
+        int k = 0;
+        for (String kind : RuinFeature.KINDS) {
+            double x = 60.0D + 30.0D * k++;
+            server(40, p -> {
+                clear(p);
+                RuinFeature.build(p.serverLevel(), home.offset((int) x, 0, 0), p.getRandom(), kind);
+            });
+            look(60, x, 6, -13, 0.0F, 22.0F);
+            shot("30_ruina_" + kind);
+        }
+        server(40, p -> HiddenQuests.buildArena(p.serverLevel(), home.offset(-80, 0, 0)));
+        look(60, -80, 2, -12, 0.0F, 8.0F);
+        shot("31_arena");
+    }
+}
