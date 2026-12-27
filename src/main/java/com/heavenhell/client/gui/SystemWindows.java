@@ -73,7 +73,8 @@ public final class SystemWindows {
             return true;
         }
         if (titleKey.equals("title" + mod + "gained.title") || titleKey.equals("notification" + mod + "subclass.title")
-                || titleKey.equals("notification" + mod + "stage.title")) {
+                || titleKey.equals("notification" + mod + "stage.title")
+                || titleKey.equals("notification" + mod + "form.title")) {
             Win w = new Win();
             w.heading = Component.translatable(titleKey);
             w.sub = Component.translatable(bodyKey, arg);

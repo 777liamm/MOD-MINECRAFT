@@ -338,7 +338,7 @@
   "title.heavenhell.req.abaddon": "Bosses defeated: %s/%s",
   "title.heavenhell.rank.1": "Awakened",
   "title.heavenhell.rank.2": "Initiate",
-  "title.heavenhell.rank.3": "Adept",
+  "title.heavenhell.rank.3": "Elite",
   "title.heavenhell.rank.4": "Elite",
   "title.heavenhell.rank.5.light": "Champion of the Light",
   "title.heavenhell.rank.5.dark": "Champion of the Darkness",
@@ -436,7 +436,6 @@
   "form.heavenhell.seraph": "Seraph Form",
   "form.heavenhell.seraph.desc": "The light claims you as its own.",
   "form.heavenhell.no_faction": "Choose a side first.",
-  "form.heavenhell.level": "You need level %s to transform.",
   "form.heavenhell.cooldown": "Not yet: %s s left.",
   "form.heavenhell.hud": "%s  %s s",
   "form.heavenhell.hud_cooldown": "Transform in %s s",
@@ -610,5 +609,7 @@
   "screen.heavenhell.system.drag_hint": "Drag a skill onto a slot. Right click to remove it.",
   "screen.heavenhell.system.choose": "Pick one. You cannot change it later.",
   "screen.heavenhell.system.pick": "Choose",
-  "screen.heavenhell.system.sure": "Sure?"
+  "screen.heavenhell.system.sure": "Sure?",
+  "form.heavenhell.elite": "You need the Elite rank.",
+  "notification.heavenhell.form.title": "Transformation unlocked"
 }

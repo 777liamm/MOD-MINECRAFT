@@ -43,7 +43,8 @@ import java.util.UUID;
 @Mod.EventBusSubscriber(modid = HeavenHellMod.MODID)
 public final class FormManager {
 
-    public static final int MIN_LEVEL = 10;
+    /** Rango de título «Élite»: recién ahí se puede transformar. */
+    public static final int MIN_RANK = 3;
     public static final int DURATION = 20 * 40;
     public static final int COOLDOWN = 20 * 60 * 4;
     private static final int EXHAUSTION = 20 * 8;
@@ -79,8 +80,8 @@ public final class FormManager {
         long now = player.level().getGameTime();
         // en creativo no hay requisitos, para poder probar
         if (!player.isCreative()) {
-            if (data.getLevel() < MIN_LEVEL) {
-                refuse(player, Component.translatable("form.heavenhell.level", MIN_LEVEL));
+            if (data.getTitleRank() < MIN_RANK) {
+                refuse(player, Component.translatable("form.heavenhell.elite"));
                 return;
             }
             long left = persisted(player).getLong(READY_AT) - now;

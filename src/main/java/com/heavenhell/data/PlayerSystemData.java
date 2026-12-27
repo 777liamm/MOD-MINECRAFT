@@ -42,7 +42,7 @@ public class PlayerSystemData {
     private String missionId = "";
     private int missionProgress = 0;
     private int missionTicksLeft = 0;
-    private int nextMissionTicks = 0;
+    private int missionDay = 0;
     private int missionsDone = 0;
     private String lastMissionId = "";
     private int titleRank = 1;
@@ -109,8 +109,9 @@ public class PlayerSystemData {
         return missionTicksLeft;
     }
 
-    public int getNextMissionTicks() {
-        return nextMissionTicks;
+    /** Día de Minecraft (+1) en el que ya se repartió la misión diaria; 0 = todavía ninguno. */
+    public int getMissionDay() {
+        return missionDay;
     }
 
     public int getMissionsDone() {
@@ -135,8 +136,8 @@ public class PlayerSystemData {
         this.missionTicksLeft = Math.max(0, ticks);
     }
 
-    public void setNextMissionTicks(int ticks) {
-        this.nextMissionTicks = Math.max(0, ticks);
+    public void setMissionDay(int day) {
+        this.missionDay = Math.max(0, day);
     }
 
     public void finishMission(boolean success) {
@@ -255,7 +256,7 @@ public class PlayerSystemData {
         this.missionId = other.missionId;
         this.missionProgress = other.missionProgress;
         this.missionTicksLeft = other.missionTicksLeft;
-        this.nextMissionTicks = other.nextMissionTicks;
+        this.missionDay = other.missionDay;
         this.missionsDone = other.missionsDone;
         this.lastMissionId = other.lastMissionId;
         this.titleRank = other.titleRank;
@@ -277,7 +278,7 @@ public class PlayerSystemData {
         this.missionId = "";
         this.missionProgress = 0;
         this.missionTicksLeft = 0;
-        this.nextMissionTicks = 0;
+        this.missionDay = 0;
         this.missionsDone = 0;
         this.lastMissionId = "";
         this.titleRank = 1;
@@ -305,7 +306,7 @@ public class PlayerSystemData {
         tag.putString("MissionId", missionId);
         tag.putInt("MissionProgress", missionProgress);
         tag.putInt("MissionTicks", missionTicksLeft);
-        tag.putInt("NextMission", nextMissionTicks);
+        tag.putInt("MissionDay", missionDay);
         tag.putInt("MissionsDone", missionsDone);
         tag.putString("LastMission", lastMissionId);
         tag.putInt("TitleRank", titleRank);
@@ -329,7 +330,7 @@ public class PlayerSystemData {
         this.missionId = tag.getString("MissionId");
         this.missionProgress = Math.max(0, tag.getInt("MissionProgress"));
         this.missionTicksLeft = Math.max(0, tag.getInt("MissionTicks"));
-        this.nextMissionTicks = Math.max(0, tag.getInt("NextMission"));
+        this.missionDay = Math.max(0, tag.getInt("MissionDay"));
         this.missionsDone = Math.max(0, tag.getInt("MissionsDone"));
         this.lastMissionId = tag.getString("LastMission");
         this.titleRank = Math.max(1, tag.getInt("TitleRank"));

@@ -57,6 +57,10 @@ public final class TitleManager {
         int style = data.getFaction().noticeStyle();
         ModNetwork.sendTo(player, new S2CNotificationPacket(style, "title.heavenhell.gained.title",
                 TitleLadder.nameKey(rank, data.getFaction(), data.getSystemClass())));
+        if (rank == com.heavenhell.form.FormManager.MIN_RANK && com.heavenhell.form.Form.of(data.getFaction()) != null) {
+            ModNetwork.sendTo(player, new S2CNotificationPacket(style, "notification.heavenhell.form.title",
+                    "form.heavenhell." + com.heavenhell.form.Form.of(data.getFaction()).id()));
+        }
         player.level().playSound(null, player.blockPosition(),
                 rank >= TitleLadder.MAX_RANK ? SoundEvents.UI_TOAST_CHALLENGE_COMPLETE : SoundEvents.PLAYER_LEVELUP,
                 SoundSource.PLAYERS, 1.0F, rank >= TitleLadder.MAX_RANK ? 1.0F : 0.8F);

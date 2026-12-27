@@ -18,13 +18,10 @@ import com.heavenhell.network.packet.S2CNotificationPacket;
 import com.heavenhell.awakening.AwakeningManager;
 import com.heavenhell.progression.Progression;
 import com.heavenhell.registry.ModItems;
-import com.heavenhell.skill.SkillManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.item.ItemStack;
@@ -33,14 +30,9 @@ import net.minecraftforge.items.ItemHandlerHelper;
 import java.util.List;
 
 /**
- * Misiones del Sistema: aparecen solas, con tiempo límite. Si las cumplís ganás XP, puntos y equipo; si fallás
- * perdés el maná y quedás débil un rato. Todo el estado vive en el servidor.
+ * Misiones del Sistema: una diaria. Si la cumplís ganás XP, puntos y equipo; si no, simplemente se pierde. Todo el estado vive en el servidor.
  */
 public final class MissionManager {
-
-    private static final int FIRST_OFFER_TICKS = 20 * 90;
-    private static final int MIN_GAP_TICKS = 20 * 240;
-    private static final int GAP_RANGE_TICKS = 20 * 240;
 
     private MissionManager() {
     }
@@ -66,7 +58,7 @@ public final class MissionManager {
         int left = data.getMissionTicksLeft() - 1;
         data.setMissionTicksLeft(left);
         if (mission.type() == MissionType.SURVIVE) {
-            data.setMissionProgress(Math.min(mission.target(), (mission.ticks() - left) / 20));
+            data.setMissionProgress(Math.min(mission.target(), (limit(mission) - left) / 20));
         }
         if (left <= 0) {
             if (mission.type() == MissionType.SURVIVE) {
@@ -81,20 +73,22 @@ public final class MissionManager {
         }
     }
 
+    /** Una misión por cada día de Minecraft. El día del despertar no hay ninguna. */
     private static void tickOffer(ServerPlayer player, PlayerSystemData data) {
-        if (data.getNextMissionTicks() <= 0) {
-            if (data.getMissionsDone() == 0 && data.getLastMissionId().isEmpty()) {
-                data.setNextMissionTicks(FIRST_OFFER_TICKS);
-            } else {
-                offer(player, data);
-            }
+        if (player.tickCount % 100 != 0) {
             return;
         }
-        int next = data.getNextMissionTicks() - 1;
-        data.setNextMissionTicks(next);
-        if (next <= 0) {
+        int today = today(player);
+        if (data.getMissionDay() == 0) {
+            data.setMissionDay(today);
+        } else if (today > data.getMissionDay()) {
+            data.setMissionDay(today);
             offer(player, data);
         }
+    }
+
+    private static int today(ServerPlayer player) {
+        return (int) (player.server.overworld().getDayTime() / 24000L) + 1;
     }
 
     private static void offer(ServerPlayer player, PlayerSystemData data) {
@@ -102,7 +96,6 @@ public final class MissionManager {
         options.removeIf(m -> m.id().equals(data.getLastMissionId()));
         options.removeIf(m -> m.type() == MissionType.SLAY_ABADDON && !hasSeal(player));
         if (options.isEmpty()) {
-            data.setNextMissionTicks(20 * 60);
             return;
         }
         start(player, data, options.get(player.getRandom().nextInt(options.size())));
@@ -124,12 +117,16 @@ public final class MissionManager {
 
     /** Empieza una misión (también la usa el comando de administración). */
     public static void start(ServerPlayer player, PlayerSystemData data, Mission mission) {
-        data.setMission(mission.id(), 0, mission.ticks());
-        data.setNextMissionTicks(0);
+        // Las de cacería duran todo el día; las de resistir, lo que dice la misión.
+        data.setMission(mission.id(), 0, limit(mission));
         int style = styleFor(data.getFaction());
         ModNetwork.sendTo(player, new S2CNotificationPacket(style, "mission.heavenhell.new.title", mission.titleKey()));
         player.level().playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.8F, 1.5F);
         sync(player);
+    }
+
+    private static int limit(Mission mission) {
+        return mission.type() == MissionType.SURVIVE ? mission.ticks() : 24000;
     }
 
     // ------------------------------------------------------------------ avance
@@ -174,7 +171,6 @@ public final class MissionManager {
 
     private static void complete(ServerPlayer player, PlayerSystemData data, Mission mission) {
         data.finishMission(true);
-        data.setNextMissionTicks(MIN_GAP_TICKS + player.getRandom().nextInt(GAP_RANGE_TICKS));
         data.setPoints(data.getPoints() + mission.points());
 
         int style = styleFor(data.getFaction());
@@ -198,12 +194,7 @@ public final class MissionManager {
 
     private static void fail(ServerPlayer player, PlayerSystemData data, Mission mission, String reasonKey) {
         data.finishMission(false);
-        data.setNextMissionTicks(MIN_GAP_TICKS + player.getRandom().nextInt(GAP_RANGE_TICKS));
         ModNetwork.sendTo(player, new S2CNotificationPacket(NotificationStyle.WARNING, "mission.heavenhell.fail.title", reasonKey));
-        // Castigo leve: sin maná y débil durante un minuto.
-        SkillManager.state(player).mana = 0.0D;
-        player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 20 * 60, 0));
-        player.level().playSound(null, player.blockPosition(), SoundEvents.WITHER_HURT, SoundSource.PLAYERS, 0.6F, 0.7F);
         sync(player);
     }
 
@@ -240,14 +231,14 @@ public final class MissionManager {
             return;
         }
         ModNetwork.sendTo(player, new S2CMissionPacket(mission.id(), mission.type().ordinal(), data.getMissionProgress(),
-                mission.target(), data.getMissionTicksLeft(), mission.ticks()));
+                mission.target(), data.getMissionTicksLeft(), limit(mission)));
     }
 
     /** Comando de administración: cancela la misión activa sin castigo. */
     public static void clear(ServerPlayer player) {
         PlayerSystemData data = ModCapabilities.get(player);
         data.finishMission(false);
-        data.setNextMissionTicks(MIN_GAP_TICKS);
+        data.setMissionDay(today(player));
         sync(player);
     }
 }

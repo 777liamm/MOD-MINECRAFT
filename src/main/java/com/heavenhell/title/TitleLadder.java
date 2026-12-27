@@ -15,7 +15,7 @@ public final class TitleLadder {
 
     /** Nivel, misiones cumplidas, Abadones derrotados y puntos de atributo que da cada rango (índice 1..6). */
     private static final int[] LEVEL = {0, 1, 10, 25, 50, 75, 100};
-    private static final int[] MISSIONS = {0, 0, 3, 8, 15, 30, 50};
+    private static final int[] MISSIONS = {0, 0, 2, 4, 8, 14, 22};
     private static final int[] ABADDON = {0, 0, 0, 0, 1, 3, 5};
     private static final int[] POINTS = {0, 0, 2, 3, 5, 8, 12};
 
