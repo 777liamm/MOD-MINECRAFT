@@ -158,7 +158,9 @@ public final class ShotTest {
             p.setGameMode(GameType.CREATIVE);
             p.getAbilities().flying = true;
             p.onUpdateAbilities();
-            home = s.overworld().getSharedSpawnPos();
+            // Lejos de lo que dejó la prueba del servidor, para que nada haga sombra.
+            home = s.overworld().getSharedSpawnPos().offset(2000, 0, 0);
+            p.teleportTo(s.overworld(), home.getX() + 0.5D, home.getY(), home.getZ() + 0.5D, 0.0F, 0.0F);
             clear(p);
             PlayerSystemData d = ModCapabilities.get(p);
             d.setState(PlayerSystemData.AwakeningState.CHOSEN);
@@ -176,7 +178,7 @@ public final class ShotTest {
             SkillManager.resetState(p);
             SkillManager.sendState(p);
         });
-        look(80, 0, 0, -8, 0.0F, 5.0F);
+        look(200, 0, 0, -8, 0.0F, 5.0F);
         shot("01_hud");
         server(30, p -> ModNetwork.sendTo(p, new S2CLevelUpPacket(31, 12)));
         shot("02_ventana_nivel");
