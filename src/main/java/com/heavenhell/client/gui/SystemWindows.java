@@ -40,6 +40,8 @@ public final class SystemWindows {
 
     private static final Deque<Win> QUEUE = new ArrayDeque<>();
 
+    private static final Floating FLOAT = new Floating(0.0F, -0.40F);
+
     private SystemWindows() {
     }
 
@@ -107,6 +109,7 @@ public final class SystemWindows {
         long now = Util.getMillis();
         if (w.start < 0L) {
             w.start = now;
+            FLOAT.reset();
             mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_RESONATE, 1.4F, 0.8F));
         }
         long age = now - w.start;
@@ -124,16 +127,24 @@ public final class SystemWindows {
                 ModKeybinds.OPEN_SYSTEM.getTranslatedKeyMessage()), W - 16) : List.of();
         List<FormattedCharSequence> sub = w.sub.getString().isEmpty() ? List.of() : font.split(w.sub, W - 16);
         int h = 20 + (w.levelUp ? 24 : 16) + sub.size() * 10 + w.skills.size() * 20 + hint.size() * 10 + 6;
-        int x = (width - W) / 2;
-        int top = Math.max(8, height / 7);
+        int x = -W / 2;
         int shown = Math.max(2, Math.round(h * open));
-        int y = top + (h - shown) / 2;
+        int y = -shown / 2;
         int accent = SysUi.accent(ClientPlayerData.getFaction());
 
-        SysUi.window(g, x, y, W, shown, accent, open);
-        if (open < 0.98F) {
-            return;     // el contenido entra cuando la ventana ya se desplegó
+        if (!FLOAT.begin(g, width, height, W / 2)) {
+            return;
         }
+        SysUi.window(g, x, y, W, shown, accent, open * 0.86F);
+        Floating.glow(g, x, y, W, shown, accent, open);
+        if (open >= 0.98F) {        // el contenido entra cuando la ventana ya se desplegó
+            content(g, font, w, x, y, accent, sub, hint);
+        }
+        FLOAT.end(g);
+    }
+
+    private static void content(GuiGraphics g, Font font, Win w, int x, int y, int accent,
+                                List<FormattedCharSequence> sub, List<FormattedCharSequence> hint) {
         // cabecera: el "!" enmarcado y la palabra AVISO
         Component notice = Component.translatable(w.levelUp ? "sys.heavenhell.level_up" : "sys.heavenhell.notice");
         int hw = 16 + font.width(notice);

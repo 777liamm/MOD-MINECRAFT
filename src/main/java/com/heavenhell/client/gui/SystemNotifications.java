@@ -21,7 +21,6 @@ import java.util.List;
 public final class SystemNotifications {
 
     private static final int PANEL_WIDTH = 210;
-    private static final int MARGIN = 10;
     private static final long SLIDE_IN_MS = 350L;
     private static final long FADE_OUT_MS = 450L;
 
@@ -40,6 +39,8 @@ public final class SystemNotifications {
 
     private static final List<Entry> QUEUE = new ArrayList<>();
 
+    private static final Floating FLOAT = new Floating(0.62F, -0.72F);
+
     private SystemNotifications() {
     }
 
@@ -54,7 +55,7 @@ public final class SystemNotifications {
         QUEUE.clear();
     }
 
-    public static void render(GuiGraphics graphics, int screenWidth) {
+    public static void render(GuiGraphics graphics, int screenWidth, int screenHeight) {
         if (QUEUE.isEmpty()) {
             return;
         }
@@ -65,7 +66,12 @@ public final class SystemNotifications {
         int maxVisible = HHConfig.CLIENT.maxVisibleNotifications.get();
         int width = Math.min(PANEL_WIDTH, screenWidth / 2);
 
-        int y = MARGIN;
+        if (!FLOAT.begin(graphics, screenWidth, screenHeight, width / 2)) {
+            // A la espalda del jugador: el tiempo corre igual.
+            QUEUE.removeIf(e -> e.shownAt >= 0L && now - e.shownAt > duration);
+            return;
+        }
+        int y = 0;
         int shown = 0;
         Iterator<Entry> iterator = QUEUE.iterator();
         while (iterator.hasNext() && shown < maxVisible) {
@@ -94,9 +100,10 @@ public final class SystemNotifications {
 
             int textHeight = titleLines.size() * 10 + (bodyLines.isEmpty() ? 0 : 3 + bodyLines.size() * 9);
             int height = 16 + textHeight;
-            int x = screenWidth - width - MARGIN + (int) ((1.0F - eased) * (width + MARGIN * 2));
+            int x = -width / 2 + (int) ((1.0F - eased) * 30.0F);
 
-            UiUtil.drawPanel(graphics, x, y, width, height, theme, alpha * 0.96F, 0.6F + 0.4F * Mth.sin(age / 250.0F));
+            UiUtil.drawPanel(graphics, x, y, width, height, theme, alpha * 0.84F, 0.6F + 0.4F * Mth.sin(age / 250.0F));
+            Floating.glow(graphics, x, y, width, height, theme.glow(), alpha);
 
             if (tech) {
                 // Icono de aviso: "!" dentro de un cuadrado, como en las ventanas de los manhwas.
@@ -121,8 +128,9 @@ public final class SystemNotifications {
                 }
             }
 
-            y += height + 8;
+            y += height + 12;
             shown++;
         }
+        FLOAT.end(graphics);
     }
 }

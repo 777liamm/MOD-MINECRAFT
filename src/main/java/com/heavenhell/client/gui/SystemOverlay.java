@@ -46,7 +46,7 @@ public class SystemOverlay implements IGuiOverlay {
         if (!ClientAwakeningState.isCinematic()) {
             SystemWindows.render(graphics, screenWidth, screenHeight);
         }
-        SystemNotifications.render(graphics, screenWidth);
+        SystemNotifications.render(graphics, screenWidth, screenHeight);
     }
 
     /** Barras de cine que se cierran poco a poco para marcar que algo importante está pasando. */

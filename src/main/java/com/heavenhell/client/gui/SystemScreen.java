@@ -67,6 +67,7 @@ public class SystemScreen extends Screen {
     private float scale = 1.0F;
     private int left;
     private int top;
+    private int restTop;
     private List<Component> tooltip;
 
     public SystemScreen(Tab tab) {
@@ -89,7 +90,8 @@ public class SystemScreen extends Screen {
     protected void init() {
         this.scale = Math.min(1.0F, Math.min((width - 8) / (float) W, (height - 8) / (float) H));
         this.left = Math.round((width - W * scale) / 2.0F);
-        this.top = Math.round((height - H * scale) / 2.0F);
+        this.restTop = Math.round((height - H * scale) / 2.0F);
+        this.top = restTop;
         buildRows();
     }
 
@@ -213,7 +215,8 @@ public class SystemScreen extends Screen {
         if (tab == Tab.SPEC && !specPending()) {
             tab = Tab.SKILLS;
         }
-        renderBackground(g);
+        // Sin fondo oscuro: la ventana flota sobre el mundo y se mece.
+        top = restTop + Math.round((float) Math.sin(net.minecraft.Util.getMillis() / 600.0D) * 2.0F);
         int mx = (int) ((mouseX - left) / scale);
         int my = (int) ((mouseY - top) / scale);
         tooltip = null;
@@ -222,7 +225,8 @@ public class SystemScreen extends Screen {
         g.pose().translate(left, top, 0);
         g.pose().scale(scale, scale, 1.0F);
         RenderSystem.enableBlend();
-        SysUi.window(g, 0, 0, W, H, accent, 1.0F);
+        SysUi.window(g, 0, 0, W, H, accent, 0.90F);
+        Floating.glow(g, 0, 0, W, H, accent, 0.8F);
         drawHeader(g, mx, my);
         switch (tab) {
             case CHARACTER -> drawCharacter(g, mx, my);
