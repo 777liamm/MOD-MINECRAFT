@@ -58,8 +58,10 @@ jobs:
           printf 'online-mode=false\nlevel-type=minecraft\\:flat\nspawn-protection=0\n' > run/server.properties
           HH_SMOKE=1 timeout 600 ./gradlew runServer --no-daemon > smoke.log 2>&1 || true
           echo "=== informe"; cat run/smoke.txt || echo "SMOKE sin informe"
+          echo "=== resumen"
+          grep -E "SMOKE terminado" smoke.log | cut -c1-200
+          echo "habilidades probadas: $(grep -c 'SMOKE probando habilidad' smoke.log)"
           echo "=== problemas"
-          grep -E "SMOKE|heavenhell.*(Exception|ERROR)|(Parsing error|Couldn't parse|Couldn't load).*heavenhell" smoke.log | grep -v "SMOKE probando" | head -60
-          grep -n -m1 -A40 -E "/ERROR\]|Crash Report|Exception in" smoke.log | head -80 || true
-          tail -30 smoke.log
+          grep -E "/(WARN|ERROR|FATAL)\]|SMOKE fallo|Crash Report|^Caused by|at .*com\.heavenhell" smoke.log | grep -viE "mixin|reference map|DedicatedServerProperties|offline|online mode|authenticate|hackers|username|ambiguity" | cut -c1-240 | head -90
+          tail -5 smoke.log
           head -1 run/smoke.txt | grep -q "SMOKE OK"

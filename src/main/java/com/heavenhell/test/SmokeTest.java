@@ -4,6 +4,12 @@ import com.heavenhell.HeavenHellMod;
 import com.heavenhell.classes.SystemClass;
 import com.heavenhell.data.ModCapabilities;
 import com.heavenhell.data.PlayerSystemData;
+import com.heavenhell.dungeon.DungeonBuilder;
+import com.heavenhell.dungeon.DungeonManager;
+import com.heavenhell.entity.mob.AbaddonEntity;
+import com.heavenhell.entity.mob.HeraldEntity;
+import com.heavenhell.gear.GearRank;
+import com.heavenhell.gear.ManaCrystals;
 import com.heavenhell.faction.Faction;
 import com.heavenhell.quest.HiddenQuests;
 import com.heavenhell.registry.ModEntities;
@@ -13,6 +19,11 @@ import com.heavenhell.skill.Skills;
 import com.heavenhell.world.RuinFeature;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -71,6 +82,23 @@ public final class SmokeTest {
                     throw new IllegalStateException("solo cargaron " + n + " recetas");
                 }
             });
+            attempt("botines", () -> {
+                for (String kind : RuinFeature.KINDS) {
+                    var id = new ResourceLocation(HeavenHellMod.MODID, "chests/ruin_" + kind);
+                    if (server.getLootData().getLootTable(id) == LootTable.EMPTY) {
+                        throw new IllegalStateException("no cargo " + id);
+                    }
+                }
+            });
+            attempt("cristal de mana", () -> {
+                ItemStack sword = new ItemStack(Items.IRON_SWORD);
+                sword.getOrCreateTag().putInt("HHCrystal", GearRank.C.ordinal());
+                double total = 1.0D + sword.getAttributeModifiers(EquipmentSlot.MAINHAND).get(Attributes.ATTACK_DAMAGE)
+                        .stream().mapToDouble(m -> m.getAmount()).sum();
+                if (Math.abs(total - ManaCrystals.swordDamage(GearRank.C)) > 0.01D) {
+                    throw new IllegalStateException("la espada con cristal pega " + total);
+                }
+            });
             for (RegistryObject<EntityType<?>> type : ModEntities.ENTITIES.getEntries()) {
                 attempt("criatura " + type.getId(), () -> {
                     Entity e = type.get().create(level);
@@ -78,13 +106,31 @@ public final class SmokeTest {
                         e.moveTo(base.getX() + 0.5D, Y + 1, base.getZ() + 0.5D, 0.0F, 0.0F);
                         level.addFreshEntity(e);
                         SPAWNED.add(e);
+                        if (e instanceof Mob mob) {
+                            mob.setTarget(dummy(level, base));
+                        }
                     }
                 });
             }
         }
-        if (tick == 220) {
-            SPAWNED.forEach(Entity::discard);
+        // Jefes: cada uno pelea un rato contra un muñeco.
+        if (tick == 320) {
             clear(level, base);
+            attempt("heraldo de la aurora", () -> fight(level, base,
+                    HeraldEntity.summon(level, base.getX(), Y + 1, base.getZ(), HeraldEntity.SIDE_LIGHT)));
+            attempt("heraldo del ocaso", () -> fight(level, base,
+                    HeraldEntity.summon(level, base.getX() + 3, Y + 1, base.getZ(), HeraldEntity.SIDE_DARK)));
+            attempt("abadon", () -> fight(level, base, AbaddonEntity.summon(level, base.getX(), Y + 1, base.getZ() + 3)));
+        }
+        if (tick == 800) {
+            clear(level, base);
+            ServerLevel rift = server.getLevel(DungeonManager.RIFT);
+            for (int n = 0; n < 4; n++) {
+                boolean dark = n % 2 == 0;
+                boolean mirror = n >= 2;
+                BlockPos at = new BlockPos(4000 + n * 512, DungeonBuilder.FLOOR, 4000);
+                attempt("mazmorra " + n, () -> DungeonBuilder.build(rift, at, dark, mirror));
+            }
             int i = 0;
             for (String kind : RuinFeature.KINDS) {
                 BlockPos at = base.offset(40 + 20 * i++, 0, 0);
@@ -97,6 +143,7 @@ public final class SmokeTest {
             }
         }
         if (skills != null && tick % 10 == 0) {
+            clear(level, base);
             if (next < skills.size()) {
                 Skill skill = skills.get(next++);
                 attempt("habilidad " + skill.getId(), () -> cast(level, base, skill));
@@ -104,6 +151,20 @@ public final class SmokeTest {
                 finish(server);
             }
         }
+    }
+
+    private static Mob dummy(ServerLevel level, BlockPos base) {
+        Mob golem = EntityType.IRON_GOLEM.create(level);
+        golem.moveTo(base.getX() + 4.5D, Y + 1, base.getZ() + 0.5D, 90.0F, 0.0F);
+        golem.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1024.0D);
+        golem.setHealth(1024.0F);
+        golem.setNoAi(true);
+        level.addFreshEntity(golem);
+        return golem;
+    }
+
+    private static void fight(ServerLevel level, BlockPos base, Mob boss) {
+        boss.setTarget(dummy(level, base));
     }
 
     private static void cast(ServerLevel level, BlockPos base, Skill skill) {
@@ -165,6 +226,7 @@ public final class SmokeTest {
     }
 
     private static void finish(MinecraftServer server) {
+        HeavenHellMod.LOGGER.info("SMOKE terminado: {} habilidades, {} criaturas, {} ticks", next, SPAWNED.size(), tick);
         List<String> report = new ArrayList<>();
         report.add(FAILURES.isEmpty() ? "SMOKE OK" : "SMOKE FALLO " + FAILURES.size());
         report.addAll(FAILURES);
