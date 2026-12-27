@@ -161,7 +161,7 @@ public final class DungeonManager {
         return run.id;
     }
 
-    private static void saveReturn(ServerPlayer player) {
+    public static void saveReturn(ServerPlayer player) {
         if (player.level().dimension() == RIFT) {
             return;
         }

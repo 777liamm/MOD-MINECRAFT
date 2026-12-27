@@ -145,6 +145,14 @@ public final class HHCommands {
                                                                 .filter(c -> c != SystemClass.NONE).map(SystemClass::getId), builder))
                                                 .executes(ctx -> setClass(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
                                                         com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "class"))))))
+                        .then(Commands.literal("hidden")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("kind", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                                .suggests((ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                                        com.heavenhell.quest.HiddenQuests.KINDS, builder))
+                                                .executes(ctx -> com.heavenhell.quest.HiddenQuests.start(
+                                                        EntityArgument.getPlayer(ctx, "player"),
+                                                        com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "kind")) ? 1 : 0))))
                         .then(Commands.literal("ruin")
                                 .then(Commands.argument("kind", com.mojang.brigadier.arguments.StringArgumentType.word())
                                         .suggests((ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(

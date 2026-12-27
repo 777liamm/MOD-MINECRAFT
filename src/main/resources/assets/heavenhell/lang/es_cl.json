@@ -642,5 +642,15 @@
   "screen.heavenhell.lock.short.tome.exorcist": "Escritura",
   "screen.heavenhell.lock.long.tome.exorcist": "Está en una escritura sagrada",
   "screen.heavenhell.lock.short.tome.barrier_master": "Tablilla",
-  "screen.heavenhell.lock.long.tome.barrier_master": "Está en una tablilla de glifos"
+  "screen.heavenhell.lock.long.tome.barrier_master": "Está en una tablilla de glifos",
+  "notification.heavenhell.hidden.title": "Misión oculta",
+  "hidden.heavenhell.omen": "Algo te está llamando.",
+  "hidden.heavenhell.temple": "El templo callado",
+  "hidden.heavenhell.temple.rule": "Cuando miren, no te muevas. Llegá al altar.",
+  "hidden.heavenhell.guardian": "El guardián despierta.",
+  "hidden.heavenhell.arena": "La arena sin salida",
+  "hidden.heavenhell.arena.rule": "Sobreviví.",
+  "hidden.heavenhell.champion": "Guardián",
+  "hidden.heavenhell.done": "Cumplida. Recompensa entregada.",
+  "hidden.heavenhell.failed": "Se acabó el tiempo."
 }

@@ -642,5 +642,15 @@
   "screen.heavenhell.lock.short.tome.exorcist": "Scripture",
   "screen.heavenhell.lock.long.tome.exorcist": "Written in a sacred scripture",
   "screen.heavenhell.lock.short.tome.barrier_master": "Tablet",
-  "screen.heavenhell.lock.long.tome.barrier_master": "Carved on a glyph tablet"
+  "screen.heavenhell.lock.long.tome.barrier_master": "Carved on a glyph tablet",
+  "notification.heavenhell.hidden.title": "Hidden quest",
+  "hidden.heavenhell.omen": "Something is calling you.",
+  "hidden.heavenhell.temple": "The silent temple",
+  "hidden.heavenhell.temple.rule": "When they look, do not move. Reach the altar.",
+  "hidden.heavenhell.guardian": "The guardian wakes.",
+  "hidden.heavenhell.arena": "The sealed arena",
+  "hidden.heavenhell.arena.rule": "Survive.",
+  "hidden.heavenhell.champion": "Guardian",
+  "hidden.heavenhell.done": "Complete. Reward granted.",
+  "hidden.heavenhell.failed": "Time is up."
 }

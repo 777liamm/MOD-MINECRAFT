@@ -155,6 +155,11 @@ public class PlayerSystemData {
         this.missionDay = Math.max(0, day);
     }
 
+    /** Una misión oculta cumplida también cuenta para los títulos. */
+    public void addMissionDone() {
+        this.missionsDone++;
+    }
+
     public void finishMission(boolean success) {
         if (success) {
             this.missionsDone++;
