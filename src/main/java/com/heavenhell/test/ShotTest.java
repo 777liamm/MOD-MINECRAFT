@@ -52,7 +52,7 @@ public final class ShotTest {
 
     private static final boolean ENABLED = System.getenv("HH_SHOTS") != null;
 
-    private record Step(int wait, Runnable action) {
+    private record Step(int delay, Runnable action) {
     }
 
     private static final List<Step> STEPS = new ArrayList<>();
@@ -90,7 +90,7 @@ public final class ShotTest {
             return;
         }
         Step step = STEPS.get(next++);
-        wait = step.wait();
+        wait = step.delay();
         try {
             step.action().run();
         } catch (Throwable t) {
