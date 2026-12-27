@@ -23,6 +23,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.HERALD_SEAL_LIGHT.get());
                         output.accept(ModItems.HERALD_SEAL_DARK.get());
                         output.accept(ModItems.RIFT_SHARD.get());
+                        output.accept(ModItems.TRIAL_SEAL.get());
                         output.accept(ModItems.GRIMOIRE.get());
                         output.accept(ModItems.SACRED_SCRIPTURE.get());
                         output.accept(ModItems.GLYPH_TABLET.get());

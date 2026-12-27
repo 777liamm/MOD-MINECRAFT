@@ -652,5 +652,20 @@
   "hidden.heavenhell.arena.rule": "Sobreviví.",
   "hidden.heavenhell.champion": "Guardián",
   "hidden.heavenhell.done": "Cumplida. Recompensa entregada.",
-  "hidden.heavenhell.failed": "Se acabó el tiempo."
+  "hidden.heavenhell.failed": "Se acabó el tiempo.",
+  "item.heavenhell.trial_seal": "Sello del juicio",
+  "item.heavenhell.trial_seal.tooltip": "Usalo para abrir la puerta. Otros pueden cruzarla y ayudarte.",
+  "notification.heavenhell.trial.title": "Juicio",
+  "trial.heavenhell.offer": "No podés subir más hasta superarlo.",
+  "trial.heavenhell.title.1": "Primer juicio",
+  "trial.heavenhell.title.2": "Segundo juicio",
+  "trial.heavenhell.title.3": "Tercer juicio",
+  "trial.heavenhell.title.4": "Último juicio",
+  "trial.heavenhell.rule": "Vencé al jefe.",
+  "trial.heavenhell.helped": "El juicio fue superado.",
+  "trial.heavenhell.not_yet": "Todavía no es momento.",
+  "trial.heavenhell.boss.1.light": "Lancero del umbral",
+  "trial.heavenhell.boss.1.dark": "Glotón del umbral",
+  "trial.heavenhell.boss.3.light": "Ofanim, el que vigila",
+  "trial.heavenhell.boss.3.dark": "Liche, el que no olvida"
 }

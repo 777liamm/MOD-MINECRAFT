@@ -153,6 +153,22 @@ public final class HHCommands {
                                                 .executes(ctx -> com.heavenhell.quest.HiddenQuests.start(
                                                         EntityArgument.getPlayer(ctx, "player"),
                                                         com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "kind")) ? 1 : 0))))
+                        .then(Commands.literal("trial")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("number", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 4))
+                                                .executes(ctx -> {
+                                                    var target = EntityArgument.getPlayer(ctx, "player");
+                                                    int n = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "number");
+                                                    var data = com.heavenhell.data.ModCapabilities.get(target);
+                                                    com.heavenhell.progression.Progression.setLevel(target,
+                                                            com.heavenhell.trial.Trials.LEVELS[n - 1]);
+                                                    data.setTrial(n - 1);
+                                                    data.setStage(n);
+                                                    com.heavenhell.awakening.AwakeningManager.sync(target);
+                                                    com.heavenhell.trial.Trials.forget(target);
+                                                    com.heavenhell.trial.Trials.offer(target);
+                                                    return 1;
+                                                }))))
                         .then(Commands.literal("ruin")
                                 .then(Commands.argument("kind", com.mojang.brigadier.arguments.StringArgumentType.word())
                                         .suggests((ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(

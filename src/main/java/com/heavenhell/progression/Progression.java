@@ -160,7 +160,8 @@ public final class Progression {
         data.setXp(data.getXp() + amount);
         int oldLevel = data.getLevel();
         int gained = 0;
-        while (data.getLevel() < maxLevel() && data.getXp() >= xpForLevel(data.getLevel())) {
+        int cap = com.heavenhell.trial.Trials.cap(data);
+        while (data.getLevel() < Math.min(maxLevel(), cap) && data.getXp() >= xpForLevel(data.getLevel())) {
             data.setXp(data.getXp() - xpForLevel(data.getLevel()));
             data.setLevel(data.getLevel() + 1);
             data.setPoints(data.getPoints() + POINTS_PER_LEVEL);
@@ -168,6 +169,9 @@ public final class Progression {
         }
         if (data.getLevel() >= maxLevel()) {
             data.setXp(0);
+        } else if (data.getLevel() >= cap) {
+            // Frenado por el juicio: la barra queda llena y esperando.
+            data.setXp(Math.min(data.getXp(), xpForLevel(data.getLevel()) - 1));
         }
 
         ModNetwork.sendTo(player, new S2CXpGainPacket(amount));
@@ -176,6 +180,7 @@ public final class Progression {
             SkillManager.onLevelChanged(player, oldLevel);
         }
         AwakeningManager.sync(player);
+        com.heavenhell.trial.Trials.offer(player);
     }
 
     /** Fija el nivel directamente (comando de administración). Reinicia XP y recalcula puntos para ese nivel. */
@@ -194,6 +199,7 @@ public final class Progression {
         data.setXp(0);
         data.setPoints(Math.max(0, INITIAL_POINTS + POINTS_PER_LEVEL * (target - 1) - spent));
         data.setStage(stageForLevel(target));
+        data.setTrial(stageForLevel(target) - 1);      // el comando de administración saltea los juicios
         SkillManager.onLevelChanged(player, oldLevel);
         AwakeningManager.sync(player);
     }
@@ -230,7 +236,8 @@ public final class Progression {
 
     private static void onLevelUp(ServerPlayer player, PlayerSystemData data, int gained) {
         int oldStage = data.getStage();
-        int newStage = stageForLevel(data.getLevel());
+        // La etapa no la da el nivel sino el juicio superado.
+        int newStage = Math.max(oldStage, data.getTrial() + 1);
         data.setStage(newStage);
         player.setHealth(player.getMaxHealth());
 

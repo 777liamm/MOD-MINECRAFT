@@ -652,5 +652,20 @@
   "hidden.heavenhell.arena.rule": "Survive.",
   "hidden.heavenhell.champion": "Guardian",
   "hidden.heavenhell.done": "Complete. Reward granted.",
-  "hidden.heavenhell.failed": "Time is up."
+  "hidden.heavenhell.failed": "Time is up.",
+  "item.heavenhell.trial_seal": "Trial seal",
+  "item.heavenhell.trial_seal.tooltip": "Use it to open the gate. Others may cross and help.",
+  "notification.heavenhell.trial.title": "Trial",
+  "trial.heavenhell.offer": "You cannot level further until you pass it.",
+  "trial.heavenhell.title.1": "First trial",
+  "trial.heavenhell.title.2": "Second trial",
+  "trial.heavenhell.title.3": "Third trial",
+  "trial.heavenhell.title.4": "Final trial",
+  "trial.heavenhell.rule": "Defeat the boss.",
+  "trial.heavenhell.helped": "The trial was passed.",
+  "trial.heavenhell.not_yet": "Not yet.",
+  "trial.heavenhell.boss.1.light": "Lancer of the threshold",
+  "trial.heavenhell.boss.1.dark": "Glutton of the threshold",
+  "trial.heavenhell.boss.3.light": "Ofanim, the watcher",
+  "trial.heavenhell.boss.3.dark": "Lich, the one who remembers"
 }

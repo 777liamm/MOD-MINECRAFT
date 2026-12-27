@@ -44,6 +44,7 @@ public class RiftPortalEntity extends Entity implements GeoEntity {
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private int runId = -1;
+    private java.util.UUID trialOwner;
 
     public RiftPortalEntity(EntityType<? extends RiftPortalEntity> type, Level level) {
         super(type, level);
@@ -55,6 +56,11 @@ public class RiftPortalEntity extends Entity implements GeoEntity {
         this.entityData.set(LIGHT_OWNER, faction == Faction.LIGHT);
         this.entityData.set(EXIT, exit);
         this.runId = runId;
+    }
+
+    /** Puerta de un juicio: quien la cruce pelea junto a su dueño. */
+    public void setTrialOwner(java.util.UUID owner) {
+        this.trialOwner = owner;
     }
 
     public boolean isExit() {
@@ -127,6 +133,8 @@ public class RiftPortalEntity extends Entity implements GeoEntity {
                 double side = along < 0.0D ? -0.35D : 0.35D;
                 player.setDeltaMovement(front.x * side, 0.05D, front.z * side);
                 player.hurtMarked = true;
+            } else if (trialOwner != null) {
+                com.heavenhell.trial.Trials.enter(player, trialOwner);
             } else if (isExit()) {
                 DungeonManager.leave(player);
             } else {

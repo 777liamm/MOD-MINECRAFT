@@ -47,6 +47,7 @@ public class PlayerSystemData {
     private int missionTicksLeft = 0;
     private int missionDay = 0;
     private int missionsDone = 0;
+    private int trial = 0;
     private String lastMissionId = "";
     private int titleRank = 1;
     private int abaddonKills = 0;
@@ -127,6 +128,15 @@ public class PlayerSystemData {
     /** Día de Minecraft (+1) en el que ya se repartió la misión diaria; 0 = todavía ninguno. */
     public int getMissionDay() {
         return missionDay;
+    }
+
+    /** Juicios superados (0 a 4). */
+    public int getTrial() {
+        return trial;
+    }
+
+    public void setTrial(int value) {
+        this.trial = Math.max(0, Math.min(4, value));
     }
 
     public int getMissionsDone() {
@@ -281,6 +291,7 @@ public class PlayerSystemData {
         this.missionTicksLeft = other.missionTicksLeft;
         this.missionDay = other.missionDay;
         this.missionsDone = other.missionsDone;
+        this.trial = other.trial;
         this.lastMissionId = other.lastMissionId;
         this.titleRank = other.titleRank;
         this.abaddonKills = other.abaddonKills;
@@ -305,6 +316,7 @@ public class PlayerSystemData {
         this.missionTicksLeft = 0;
         this.missionDay = 0;
         this.missionsDone = 0;
+        this.trial = 0;
         this.lastMissionId = "";
         this.titleRank = 1;
         this.abaddonKills = 0;
@@ -337,6 +349,7 @@ public class PlayerSystemData {
         tag.putInt("MissionTicks", missionTicksLeft);
         tag.putInt("MissionDay", missionDay);
         tag.putInt("MissionsDone", missionsDone);
+        tag.putInt("Trial", trial);
         tag.putString("LastMission", lastMissionId);
         tag.putInt("TitleRank", titleRank);
         tag.putInt("AbaddonKills", abaddonKills);
@@ -361,6 +374,9 @@ public class PlayerSystemData {
         this.missionTicksLeft = Math.max(0, tag.getInt("MissionTicks"));
         this.missionDay = Math.max(0, tag.getInt("MissionDay"));
         this.missionsDone = Math.max(0, tag.getInt("MissionsDone"));
+        // Partidas anteriores a los juicios: lo ya subido se da por superado.
+        setTrial(tag.contains("Trial") ? tag.getInt("Trial")
+                : com.heavenhell.progression.Progression.stageForLevel(tag.getInt("Level")) - 1);
         this.lastMissionId = tag.getString("LastMission");
         this.titleRank = Math.max(1, tag.getInt("TitleRank"));
         this.abaddonKills = Math.max(0, tag.getInt("AbaddonKills"));

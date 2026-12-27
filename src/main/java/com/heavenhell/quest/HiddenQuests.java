@@ -348,7 +348,7 @@ public final class HiddenQuests {
         }
     }
 
-    private static void buildArena(ServerLevel level, BlockPos o) {
+    public static void buildArena(ServerLevel level, BlockPos o) {
         for (int x = -16; x <= 16; x++) {
             for (int z = -16; z <= 16; z++) {
                 double d = Math.sqrt(x * x + z * z);

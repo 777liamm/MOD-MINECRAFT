@@ -53,7 +53,7 @@ public final class DungeonEvents {
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && player.level().dimension() == DungeonManager.RIFT
                 && !DungeonManager.hasRun(player)
-                && !com.heavenhell.quest.HiddenQuests.isActive(player) && !player.isCreative()) {
+                && !com.heavenhell.quest.HiddenQuests.isActive(player) && !com.heavenhell.trial.Trials.isFighting(player) && !player.isCreative()) {
             DungeonManager.leave(player);
         }
     }
