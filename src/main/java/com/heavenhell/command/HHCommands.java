@@ -145,6 +145,12 @@ public final class HHCommands {
                                                                 .filter(c -> c != SystemClass.NONE).map(SystemClass::getId), builder))
                                                 .executes(ctx -> setClass(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
                                                         com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "class"))))))
+                        .then(Commands.literal("ruin")
+                                .then(Commands.argument("kind", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                        .suggests((ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                                com.heavenhell.world.RuinFeature.KINDS, builder))
+                                        .executes(ctx -> ruin(ctx.getSource(),
+                                                com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "kind")))))
                         .then(Commands.literal("learnall")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> learnAll(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
@@ -345,6 +351,13 @@ public final class HHCommands {
         }
         com.heavenhell.skill.SkillManager.announceNew(player, before);
         com.heavenhell.awakening.AwakeningManager.sync(player);
+        return 1;
+    }
+
+    private static int ruin(CommandSourceStack source, String kind) {
+        var level = source.getLevel();
+        var at = net.minecraft.core.BlockPos.containing(source.getPosition()).relative(net.minecraft.core.Direction.SOUTH, 9);
+        com.heavenhell.world.RuinFeature.build(level, at, level.random, kind);
         return 1;
     }
 }

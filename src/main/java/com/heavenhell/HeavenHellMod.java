@@ -31,6 +31,7 @@ public class HeavenHellMod {
         ModEntities.ENTITIES.register(modBus);
         com.heavenhell.registry.ModParticles.PARTICLES.register(modBus);
         com.heavenhell.registry.ModSounds.SOUNDS.register(modBus);
+        com.heavenhell.registry.ModFeatures.register(modBus);
         ModCreativeTabs.TABS.register(modBus);
 
         modBus.addListener(this::commonSetup);
