@@ -226,7 +226,7 @@ public final class SmokeTest {
     }
 
     private static void finish(MinecraftServer server) {
-        HeavenHellMod.LOGGER.info("SMOKE terminado: {} habilidades, {} criaturas, {} ticks", next, SPAWNED.size(), tick);
+        HeavenHellMod.LOGGER.info("SMOKE terminado: {} habilidades, {} criaturas, {} ticks", skills.size(), SPAWNED.size(), tick);
         List<String> report = new ArrayList<>();
         report.add(FAILURES.isEmpty() ? "SMOKE OK" : "SMOKE FALLO " + FAILURES.size());
         report.addAll(FAILURES);
