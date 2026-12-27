@@ -151,6 +151,11 @@ public final class HiddenQuests {
     }
 
     private static void omen(ServerPlayer player, Quest quest) {
+        // Entró a una mazmorra durante el presagio: se cancela para no pisar su punto de regreso.
+        if (player.level().dimension() == DungeonManager.RIFT || DungeonManager.hasRun(player)) {
+            ACTIVE.remove(player.getUUID());
+            return;
+        }
         quest.omen--;
         if (quest.omen % 25 == 0) {
             sound(player, SoundEvents.WARDEN_HEARTBEAT, 2.0F, 0.8F + (OMEN_TICKS - quest.omen) / 320.0F);
