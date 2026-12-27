@@ -23,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
 import javax.annotation.Nullable;
 import java.util.List;
 
-/** Fragmento de grieta: al usarlo rasga el aire y abre la entrada a una mazmorra. */
+/** Llave de grieta: al usarla brota del suelo la puerta de una mazmorra. */
 public class RiftShardItem extends Item {
 
     public RiftShardItem(Properties properties) {
@@ -50,9 +50,9 @@ public class RiftShardItem extends Item {
             return InteractionResultHolder.fail(stack);
         }
         Vec3 look = player.getLookAngle().multiply(1.0D, 0.0D, 1.0D).normalize();
-        Vec3 pos = player.position().add(look.scale(3.0D));
+        Vec3 pos = player.position().add(look.scale(6.0D));
         RiftPortalEntity portal = new RiftPortalEntity(ModEntities.RIFT_PORTAL.get(), level);
-        portal.moveTo(pos.x, pos.y, pos.z, player.getYRot(), 0.0F);
+        portal.moveTo(pos.x, pos.y, pos.z, player.getYRot() + 180.0F, 0.0F);
         portal.configure(data.getFaction(), false, -1);
         ((ServerLevel) level).addFreshEntity(portal);
         player.getCooldowns().addCooldown(this, 200);

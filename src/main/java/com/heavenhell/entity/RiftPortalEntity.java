@@ -2,6 +2,7 @@ package com.heavenhell.entity;
 
 import com.heavenhell.dungeon.DungeonManager;
 import com.heavenhell.faction.Faction;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
@@ -11,25 +12,43 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.NetworkHooks;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
-/** Desgarro en el aire: la entrada a una mazmorra de grieta, o su salida. */
-public class RiftPortalEntity extends Entity {
+/**
+ * La puerta de grieta: brota del suelo, se abre con clic derecho y al cruzarla se entra a la mazmorra (o se sale).
+ */
+public class RiftPortalEntity extends Entity implements GeoEntity {
 
-    public static final int OPEN_TICKS = 30;
-    public static final int LIFETIME = 20 * 60;
+    public static final int RISE_TICKS = 40;
+    public static final int OPEN_TICKS = 50;
+    public static final int LIFETIME = 20 * 180;
 
     private static final EntityDataAccessor<Boolean> EXIT = SynchedEntityData.defineId(RiftPortalEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> LIGHT_OWNER = SynchedEntityData.defineId(RiftPortalEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Tick en el que se empezó a abrir; -1 mientras está cerrada. */
+    private static final EntityDataAccessor<Integer> OPENED_AT = SynchedEntityData.defineId(RiftPortalEntity.class, EntityDataSerializers.INT);
 
+    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private int runId = -1;
 
     public RiftPortalEntity(EntityType<? extends RiftPortalEntity> type, Level level) {
         super(type, level);
         this.noPhysics = true;
+        this.noCulling = true;
     }
 
     public void configure(Faction faction, boolean exit, int runId) {
@@ -42,42 +61,73 @@ public class RiftPortalEntity extends Entity {
         return this.entityData.get(EXIT);
     }
 
-    /** El desgarro muestra el color de lo que hay del otro lado. */
+    /** La puerta muestra cómo es lo que hay del otro lado. */
     public boolean showsDarkness() {
         return isExit() != this.entityData.get(LIGHT_OWNER);
+    }
+
+    public boolean isOpening() {
+        return this.entityData.get(OPENED_AT) >= 0;
     }
 
     @Override
     protected void defineSynchedData() {
         this.entityData.define(EXIT, false);
         this.entityData.define(LIGHT_OWNER, true);
+        this.entityData.define(OPENED_AT, -1);
+    }
+
+    @Override
+    public boolean isPickable() {
+        return !isRemoved();
+    }
+
+    @Override
+    public InteractionResult interact(Player player, InteractionHand hand) {
+        if (tickCount < RISE_TICKS || isOpening()) {
+            return InteractionResult.PASS;
+        }
+        if (!level().isClientSide) {
+            this.entityData.set(OPENED_AT, tickCount);
+            playSound(SoundEvents.IRON_DOOR_OPEN, 2.0F, 0.5F);
+            playSound(SoundEvents.PORTAL_TRIGGER, 0.4F, 0.6F);
+        }
+        return InteractionResult.sidedSuccess(level().isClientSide);
     }
 
     @Override
     public void tick() {
         super.tick();
         if (level().isClientSide) {
-            for (int i = 0; i < 2; i++) {
-                double y = getY() + random.nextDouble() * 3.0D;
-                level().addParticle(showsDarkness() ? ParticleTypes.REVERSE_PORTAL : ParticleTypes.END_ROD,
-                        getX() + (random.nextDouble() - 0.5D) * 1.2D, y, getZ() + (random.nextDouble() - 0.5D) * 1.2D,
-                        0.0D, 0.01D, 0.0D);
-            }
+            clientParticles();
             return;
         }
         if (tickCount == 1) {
-            playSound(SoundEvents.PORTAL_TRIGGER, 0.35F, 1.8F);
+            playSound(SoundEvents.WARDEN_EMERGE, 1.2F, 1.2F);
         }
         if (!isExit() && tickCount > LIFETIME) {
             discard();
             return;
         }
-        if (tickCount < OPEN_TICKS) {
+        if (tickCount < RISE_TICKS) {
             return;
         }
+        boolean open = isOpening() && tickCount - this.entityData.get(OPENED_AT) >= OPEN_TICKS;
         Faction faction = this.entityData.get(LIGHT_OWNER) ? Faction.LIGHT : Faction.DARKNESS;
+        Vec3 front = Vec3.directionFromRotation(0.0F, getYRot());
         for (ServerPlayer player : level().getEntitiesOfClass(ServerPlayer.class, getBoundingBox(), p -> p.isAlive() && !p.isSpectator())) {
-            if (isExit()) {
+            Vec3 rel = player.position().subtract(position());
+            double along = rel.x * front.x + rel.z * front.z;
+            double across = rel.x * front.z - rel.z * front.x;
+            if (Math.abs(along) > 0.7D || Math.abs(across) > 1.5D) {
+                continue;
+            }
+            if (!open) {
+                // Cerrada no se atraviesa.
+                double side = along < 0.0D ? -0.35D : 0.35D;
+                player.setDeltaMovement(front.x * side, 0.05D, front.z * side);
+                player.hurtMarked = true;
+            } else if (isExit()) {
                 DungeonManager.leave(player);
             } else {
                 int id = DungeonManager.enter(player, runId, faction);
@@ -86,6 +136,46 @@ public class RiftPortalEntity extends Entity {
                 }
             }
         }
+    }
+
+    private void clientParticles() {
+        if (tickCount < RISE_TICKS) {
+            Vec3 front = Vec3.directionFromRotation(0.0F, getYRot());
+            for (int i = 0; i < 12; i++) {
+                double across = (random.nextDouble() - 0.5D) * 6.0D;
+                double along = (random.nextDouble() - 0.5D) * 2.0D;
+                level().addParticle(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.COBBLED_DEEPSLATE.defaultBlockState()),
+                        getX() + front.z * across + front.x * along, getY() + 0.2D, getZ() - front.x * across + front.z * along,
+                        0.0D, 0.2D, 0.0D);
+            }
+        } else if (isOpening() && random.nextInt(2) == 0) {
+            level().addParticle(showsDarkness() ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.END_ROD,
+                    getX() + (random.nextDouble() - 0.5D) * 2.0D, getY() + random.nextDouble() * 5.0D,
+                    getZ() + (random.nextDouble() - 0.5D) * 2.0D, 0.0D, 0.02D, 0.0D);
+        }
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>(this, "gate", 0, state -> {
+            if (isOpening()) {
+                return state.setAndContinue(RawAnimation.begin().thenPlayAndHold("open"));
+            }
+            if (!isExit() && tickCount < RISE_TICKS) {
+                return state.setAndContinue(RawAnimation.begin().thenPlayAndHold("rise"));
+            }
+            return state.setAndContinue(RawAnimation.begin().thenLoop("closed"));
+        }));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.cache;
+    }
+
+    @Override
+    public boolean shouldBeSaved() {
+        return false;
     }
 
     @Override

@@ -504,7 +504,7 @@ public final class DungeonManager {
         }
         RiftPortalEntity exit = new RiftPortalEntity(ModEntities.RIFT_PORTAL.get(), level);
         Vec3 c = run.at(DungeonLayout.ARENA);
-        exit.moveTo(c.x, c.y, c.z, 0.0F, 0.0F);
+        exit.moveTo(c.x, c.y, c.z, 180.0F, 0.0F);
         exit.configure(run.faction, true, run.id);
         level.addFreshEntity(exit);
     }
