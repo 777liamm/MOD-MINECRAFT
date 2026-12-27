@@ -33,7 +33,8 @@ public final class GearStats {
         if (slot != EquipmentSlot.MAINHAND || !family.isWeapon()) {
             return fallback;
         }
-        double damage = family.damage(IGear.rank(stack));
+        // El maná ya viene incluido en las armas del mod.
+        double damage = family.damage(IGear.rank(stack)) + ManaCrystals.mana(IGear.rank(stack)) * family.damageFactor();
         ImmutableMultimap.Builder<Attribute, AttributeModifier> builder = ImmutableMultimap.builder();
         builder.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE, "Weapon modifier", damage - 1.0D,
                 AttributeModifier.Operation.ADDITION));

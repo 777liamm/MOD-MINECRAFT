@@ -341,6 +341,8 @@ public final class Trials {
                         player.inventoryMenu.getCraftSlots());
                 ItemHandlerHelper.giveItemToPlayer(player, SkillTomeItem.rewardFor(data, player.getRandom()));
                 ItemHandlerHelper.giveItemToPlayer(player, new ItemStack(ModItems.ANCIENT_RELIC.get()));
+                ItemHandlerHelper.giveItemToPlayer(player, new ItemStack(
+                        fight.tier >= 2 ? ModItems.GREATER_MANA_CRYSTAL.get() : ModItems.MANA_CRYSTAL.get()));
                 window(player, "notification.heavenhell.stage.title", "stage.heavenhell." + data.getStage());
             } else {
                 window(player, "notification.heavenhell.trial.title", "trial.heavenhell.helped");

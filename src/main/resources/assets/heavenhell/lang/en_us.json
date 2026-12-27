@@ -667,5 +667,10 @@
   "trial.heavenhell.boss.1.light": "Lancer of the threshold",
   "trial.heavenhell.boss.1.dark": "Glutton of the threshold",
   "trial.heavenhell.boss.3.light": "Ofanim, the watcher",
-  "trial.heavenhell.boss.3.dark": "Lich, the one who remembers"
+  "trial.heavenhell.boss.3.dark": "Lich, the one who remembers",
+  "item.heavenhell.lesser_mana_crystal": "Lesser mana crystal",
+  "item.heavenhell.mana_crystal": "Mana crystal",
+  "item.heavenhell.greater_mana_crystal": "Greater mana crystal",
+  "item.heavenhell.mana_crystal.tooltip": "Rank %s. Set it into an outside weapon at an anvil.",
+  "gear.heavenhell.crystal": "Set mana crystal [%s]"
 }

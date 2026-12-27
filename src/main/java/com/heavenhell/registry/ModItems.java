@@ -38,6 +38,13 @@ public final class ModItems {
             () -> new com.heavenhell.item.SkillTomeItem(com.heavenhell.item.SkillTomeItem.Type.SCRIPTURE, new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
     public static final RegistryObject<Item> GLYPH_TABLET = ITEMS.register("glyph_tablet",
             () -> new com.heavenhell.item.SkillTomeItem(com.heavenhell.item.SkillTomeItem.Type.GLYPHS, new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> LESSER_MANA_CRYSTAL = ITEMS.register("lesser_mana_crystal",
+            () -> new com.heavenhell.item.ManaCrystalItem(com.heavenhell.gear.GearRank.E, new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> MANA_CRYSTAL = ITEMS.register("mana_crystal",
+            () -> new com.heavenhell.item.ManaCrystalItem(com.heavenhell.gear.GearRank.C, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
+    public static final RegistryObject<Item> GREATER_MANA_CRYSTAL = ITEMS.register("greater_mana_crystal",
+            () -> new com.heavenhell.item.ManaCrystalItem(com.heavenhell.gear.GearRank.A, new Item.Properties().stacksTo(16).rarity(Rarity.EPIC)));
+
     public static final RegistryObject<Item> TRIAL_SEAL = ITEMS.register("trial_seal",
             () -> new com.heavenhell.item.TrialSealItem(new Item.Properties().stacksTo(1).fireResistant()));
 

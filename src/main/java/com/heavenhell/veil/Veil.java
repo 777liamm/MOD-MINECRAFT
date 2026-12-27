@@ -55,7 +55,8 @@ public final class Veil {
         boolean magic = source.getDirectEntity() == player && !melee
                 || source.is(DamageTypes.MAGIC) || source.is(DamageTypes.INDIRECT_MAGIC);
         var item = ForgeRegistries.ITEMS.getKey(player.getMainHandItem().getItem());
-        boolean manaWeapon = item != null && HeavenHellMod.MODID.equals(item.getNamespace());
+        boolean manaWeapon = item != null && HeavenHellMod.MODID.equals(item.getNamespace())
+                || com.heavenhell.gear.ManaCrystals.rankOf(player.getMainHandItem()) != null;
         if (!magic && !manaWeapon) {
             event.setAmount((float) (event.getAmount() * HHConfig.COMMON.veilPhysicalDamage.get()));
         }

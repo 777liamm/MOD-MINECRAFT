@@ -667,5 +667,10 @@
   "trial.heavenhell.boss.1.light": "Lancero del umbral",
   "trial.heavenhell.boss.1.dark": "Glotón del umbral",
   "trial.heavenhell.boss.3.light": "Ofanim, el que vigila",
-  "trial.heavenhell.boss.3.dark": "Liche, el que no olvida"
+  "trial.heavenhell.boss.3.dark": "Liche, el que no olvida",
+  "item.heavenhell.lesser_mana_crystal": "Cristal de maná menor",
+  "item.heavenhell.mana_crystal": "Cristal de maná",
+  "item.heavenhell.greater_mana_crystal": "Cristal de maná mayor",
+  "item.heavenhell.mana_crystal.tooltip": "Rango %s. Engarzalo en el yunque a un arma de afuera.",
+  "gear.heavenhell.crystal": "Maná engarzado [%s]"
 }

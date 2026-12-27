@@ -64,6 +64,10 @@ public enum GearFamily {
         return damageFactor > 0.0D;
     }
 
+    public double damageFactor() {
+        return damageFactor;
+    }
+
     public double damage(GearRank rank) {
         return rank.damage() * damageFactor;
     }

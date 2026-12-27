@@ -24,6 +24,9 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.HERALD_SEAL_DARK.get());
                         output.accept(ModItems.RIFT_SHARD.get());
                         output.accept(ModItems.TRIAL_SEAL.get());
+                        output.accept(ModItems.LESSER_MANA_CRYSTAL.get());
+                        output.accept(ModItems.MANA_CRYSTAL.get());
+                        output.accept(ModItems.GREATER_MANA_CRYSTAL.get());
                         output.accept(ModItems.GRIMOIRE.get());
                         output.accept(ModItems.SACRED_SCRIPTURE.get());
                         output.accept(ModItems.GLYPH_TABLET.get());

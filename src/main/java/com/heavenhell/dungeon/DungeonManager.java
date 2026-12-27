@@ -499,6 +499,7 @@ public final class DungeonManager {
             }
             give(player, com.heavenhell.item.SkillTomeItem.rewardFor(data, level.random));
             give(player, new ItemStack(ModItems.ABYSS_FEATHER.get(), 2 + level.random.nextInt(2)));
+            give(player, new ItemStack(ModItems.MANA_CRYSTAL.get()));
             Progression.addXp(player, 400 + 20 * data.getLevel());
             notify(player, "dungeon.heavenhell.cleared");
             player.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0F, 1.0F);
