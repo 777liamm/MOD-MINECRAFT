@@ -84,16 +84,16 @@ public final class Progression {
 
     /**
      * Efectos que da un atributo con ese valor, en el orden en que los muestra el texto del atributo:
-     * Fuerza [daño], Agilidad [% velocidad, % vel. ataque], Vitalidad [vida], Espíritu [suerte, % XP],
+     * Fuerza [daño], Agilidad [% velocidad, % vel. ataque], Vitalidad [vida], Espíritu [suerte, % XP, % daño mágico],
      * Voluntad [armadura, % resistencia al empuje].
      */
     public static double[] effects(Faction faction, SystemAttribute attribute, int value) {
         double a = affinity(faction, attribute);
         return switch (attribute) {
-            case STRENGTH -> new double[]{0.5D * value * a};
-            case AGILITY -> new double[]{0.4D * value * a, 0.5D * value * a};
-            case VITALITY -> new double[]{1.0D * value * a};
-            case SPIRIT -> new double[]{0.25D * value, 1.0D * value};
+            case STRENGTH -> new double[]{0.25D * value * a};
+            case AGILITY -> new double[]{0.25D * value * a, 0.3D * value * a};
+            case VITALITY -> new double[]{0.6D * value * a};
+            case SPIRIT -> new double[]{0.25D * value, 1.0D * value, 100.0D * com.heavenhell.balance.Balance.PER_SPIRIT * value};
             case WILL -> new double[]{0.25D * value * a, Math.min(60.0D, 1.0D * value * a)};
         };
     }

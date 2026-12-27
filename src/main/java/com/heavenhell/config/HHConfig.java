@@ -43,6 +43,7 @@ public final class HHConfig {
         public final ForgeConfigSpec.DoubleValue keyLootChance;
         public final ForgeConfigSpec.BooleanValue veilEnabled;
         public final ForgeConfigSpec.DoubleValue veilPhysicalDamage;
+        public final ForgeConfigSpec.DoubleValue pvpDamage;
         public final ForgeConfigSpec.IntValue netherTitleRank;
         public final ForgeConfigSpec.IntValue endTitleRank;
         public final ForgeConfigSpec.ConfigValue<List<? extends String>> keyLootTables;
@@ -99,6 +100,10 @@ public final class HHConfig {
             builder.pop();
 
             builder.push("magic");
+
+            pvpDamage = builder
+                    .comment("Fraccion del daño entre jugadores despertados (0.6 = 60 %). Evita duelos de un solo golpe.")
+                    .defineInRange("pvpDamage", 0.60D, 0.1D, 1.0D);
 
             veilEnabled = builder
                     .comment("Las criaturas del Otro Mundo reciben menos daño de golpes y armas sin maná.")

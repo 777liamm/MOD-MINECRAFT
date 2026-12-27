@@ -82,7 +82,7 @@
   "attribute.heavenhell.vitality": "Vitality",
   "attribute.heavenhell.vitality.effect": "+%s max health",
   "attribute.heavenhell.spirit": "Spirit",
-  "attribute.heavenhell.spirit.effect": "+%s luck, +%s%% experience",
+  "attribute.heavenhell.spirit.effect": "+%s luck, +%s%% experience, +%s%% magic damage",
   "attribute.heavenhell.will": "Will",
   "attribute.heavenhell.will.effect": "+%s armor, +%s%% knockback resistance",
   "screen.heavenhell.status.level": "Level:",
