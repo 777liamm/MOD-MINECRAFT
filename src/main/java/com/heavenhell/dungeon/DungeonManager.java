@@ -497,6 +497,7 @@ public final class DungeonManager {
                 }
                 give(player, IGear.stack(ModItems.GEAR.get(family).get(), rank));
             }
+            give(player, com.heavenhell.item.SkillTomeItem.rewardFor(data, level.random));
             give(player, new ItemStack(ModItems.ABYSS_FEATHER.get(), 2 + level.random.nextInt(2)));
             Progression.addXp(player, 400 + 20 * data.getLevel());
             notify(player, "dungeon.heavenhell.cleared");

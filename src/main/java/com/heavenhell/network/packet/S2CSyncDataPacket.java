@@ -30,16 +30,21 @@ public class S2CSyncDataPacket {
     public final int missionsDone;
     public final int abaddonKills;
     public final Subclass subclass;
+    public final java.util.Set<String> learned;
+    public final int feats;
 
     public S2CSyncDataPacket(PlayerSystemData data) {
         this(data.getState(), data.getFaction(), data.getStage(), data.getLevel(), data.getXp(), data.getPoints(),
                 data.getAttributesCopy(), data.getSystemClass(), data.getEquippedCopy(),
-                data.getTitleRank(), data.getMissionsDone(), data.getAbaddonKills(), data.getSubclass());
+                data.getTitleRank(), data.getMissionsDone(), data.getAbaddonKills(), data.getSubclass(),
+                new java.util.LinkedHashSet<>(data.getLearned()), data.getFeats());
     }
 
     private S2CSyncDataPacket(AwakeningState state, Faction faction, int stage, int level, int xp, int points, int[] attributes,
                                 SystemClass systemClass, String[] equipped, int titleRank, int missionsDone, int abaddonKills,
-                                Subclass subclass) {
+                                Subclass subclass, java.util.Set<String> learned, int feats) {
+        this.learned = learned;
+        this.feats = feats;
         this.subclass = subclass;
         this.titleRank = titleRank;
         this.missionsDone = missionsDone;
@@ -73,6 +78,8 @@ public class S2CSyncDataPacket {
         buf.writeVarInt(missionsDone);
         buf.writeVarInt(abaddonKills);
         buf.writeEnum(subclass);
+        buf.writeCollection(learned, (b, id) -> b.writeUtf(id, 64));
+        buf.writeVarInt(feats);
     }
 
     public static S2CSyncDataPacket decode(FriendlyByteBuf buf) {
@@ -95,7 +102,8 @@ public class S2CSyncDataPacket {
         int missionsDone = buf.readVarInt();
         int abaddonKills = buf.readVarInt();
         return new S2CSyncDataPacket(state, faction, stage, level, xp, points, attributes, systemClass, equipped,
-                titleRank, missionsDone, abaddonKills, buf.readEnum(Subclass.class));
+                titleRank, missionsDone, abaddonKills, buf.readEnum(Subclass.class),
+                buf.readCollection(java.util.LinkedHashSet::new, b -> b.readUtf(64)), buf.readVarInt());
     }
 
     public static void handle(S2CSyncDataPacket msg, Supplier<NetworkEvent.Context> ctx) {

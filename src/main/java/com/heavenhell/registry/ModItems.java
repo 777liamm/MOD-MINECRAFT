@@ -32,6 +32,27 @@ public final class ModItems {
     public static final RegistryObject<Item> RIFT_SHARD = ITEMS.register("rift_shard",
             () -> new com.heavenhell.item.RiftShardItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
 
+    public static final RegistryObject<Item> GRIMOIRE = ITEMS.register("grimoire",
+            () -> new com.heavenhell.item.SkillTomeItem(com.heavenhell.item.SkillTomeItem.Type.GRIMOIRE, new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> SACRED_SCRIPTURE = ITEMS.register("sacred_scripture",
+            () -> new com.heavenhell.item.SkillTomeItem(com.heavenhell.item.SkillTomeItem.Type.SCRIPTURE, new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> GLYPH_TABLET = ITEMS.register("glyph_tablet",
+            () -> new com.heavenhell.item.SkillTomeItem(com.heavenhell.item.SkillTomeItem.Type.GLYPHS, new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> ANCIENT_RELIC = ITEMS.register("ancient_relic",
+            () -> new com.heavenhell.item.SkillTomeItem(com.heavenhell.item.SkillTomeItem.Type.RELIC, new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> BATTLE_VESTIGE = ITEMS.register("battle_vestige",
+            () -> new com.heavenhell.item.SkillTomeItem(com.heavenhell.item.SkillTomeItem.Type.VESTIGE, new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
+
+    public static Item tome(com.heavenhell.item.SkillTomeItem.Type type) {
+        return switch (type) {
+            case GRIMOIRE -> GRIMOIRE.get();
+            case SCRIPTURE -> SACRED_SCRIPTURE.get();
+            case GLYPHS -> GLYPH_TABLET.get();
+            case RELIC -> ANCIENT_RELIC.get();
+            case VESTIGE -> BATTLE_VESTIGE.get();
+        };
+    }
+
     public static final RegistryObject<Item> ABADDON_SEAL = ITEMS.register("abaddon_seal",
             () -> new AbaddonSealItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
 

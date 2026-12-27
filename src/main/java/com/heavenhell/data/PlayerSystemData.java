@@ -36,6 +36,9 @@ public class PlayerSystemData {
     private SystemClass systemClass = SystemClass.NONE;
     private final String[] equipped = new String[SKILL_SLOTS];
     private Subclass subclass = Subclass.NONE;
+    /** Habilidades aprendidas leyendo, y dominio ganado peleando. */
+    private final java.util.Set<String> learned = new java.util.LinkedHashSet<>();
+    private int feats = 0;
     /** Almas del Devoraalmas por grado: 0 bajo, 1 medio, 2 alto. */
     private final int[] souls = new int[3];
     /** Misión activa del Sistema (vacío si no hay), su avance, ticks restantes y ticks hasta la próxima oferta. */
@@ -61,6 +64,18 @@ public class PlayerSystemData {
         if (subclass.getParent() != this.systemClass) {
             subclass = Subclass.NONE;
         }
+    }
+
+    public java.util.Set<String> getLearned() {
+        return learned;
+    }
+
+    public int getFeats() {
+        return feats;
+    }
+
+    public void setFeats(int value) {
+        this.feats = Math.max(0, value);
     }
 
     public Subclass getSubclass() {
@@ -251,6 +266,9 @@ public class PlayerSystemData {
         System.arraycopy(other.attributes, 0, this.attributes, 0, this.attributes.length);
         this.systemClass = other.systemClass;
         this.subclass = other.subclass;
+        this.learned.clear();
+        this.learned.addAll(other.learned);
+        this.feats = other.feats;
         System.arraycopy(other.equipped, 0, this.equipped, 0, this.equipped.length);
         System.arraycopy(other.souls, 0, this.souls, 0, this.souls.length);
         this.missionId = other.missionId;
@@ -273,6 +291,8 @@ public class PlayerSystemData {
         clearAttributes();
         this.systemClass = SystemClass.NONE;
         this.subclass = Subclass.NONE;
+        this.learned.clear();
+        this.feats = 0;
         clearEquipped();
         java.util.Arrays.fill(souls, 0);
         this.missionId = "";
@@ -297,6 +317,10 @@ public class PlayerSystemData {
         tag.putIntArray("Attributes", attributes);
         tag.putString("Class", systemClass.getId());
         tag.putString("Subclass", subclass.getId());
+        net.minecraft.nbt.ListTag known = new net.minecraft.nbt.ListTag();
+        learned.forEach(id -> known.add(net.minecraft.nbt.StringTag.valueOf(id)));
+        tag.put("Learned", known);
+        tag.putInt("Feats", feats);
         net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
         for (String id : equipped) {
             list.add(net.minecraft.nbt.StringTag.valueOf(id));
@@ -368,6 +392,11 @@ public class PlayerSystemData {
             startProgression();
         }
         setSubclass(Subclass.byId(tag.getString("Subclass")));
+        this.learned.clear();
+        for (net.minecraft.nbt.Tag entry : tag.getList("Learned", net.minecraft.nbt.Tag.TAG_STRING)) {
+            this.learned.add(entry.getAsString());
+        }
+        this.feats = Math.max(0, tag.getInt("Feats"));
     }
 
     private static <E extends Enum<E>> E readEnum(Class<E> type, String name, E fallback) {

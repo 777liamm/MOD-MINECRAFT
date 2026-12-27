@@ -52,7 +52,9 @@ public final class TitleManager {
 
     /** Fija el rango y avisa. También lo usa el comando de administración. */
     public static void grant(ServerPlayer player, PlayerSystemData data, int rank) {
+        java.util.Set<String> before = com.heavenhell.skill.SkillManager.available(data);
         data.setTitleRank(rank);
+        com.heavenhell.skill.SkillManager.announceNew(player, before);
         data.setPoints(data.getPoints() + TitleLadder.points(rank));
         int style = data.getFaction().noticeStyle();
         ModNetwork.sendTo(player, new S2CNotificationPacket(style, "title.heavenhell.gained.title",

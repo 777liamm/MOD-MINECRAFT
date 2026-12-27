@@ -184,6 +184,9 @@ public final class MissionManager {
                 give(player, IGear.stack(ModItems.GEAR.get(family).get(), mission.gearRank()));
             }
         }
+        if (data.getMissionsDone() % 3 == 0) {
+            give(player, com.heavenhell.item.SkillTomeItem.rewardFor(data, player.getRandom()));
+        }
         if (mission.seal()) {
             give(player, new ItemStack(ModItems.ABADDON_SEAL.get()));
         }

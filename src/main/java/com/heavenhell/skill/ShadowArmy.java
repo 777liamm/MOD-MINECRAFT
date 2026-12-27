@@ -231,6 +231,7 @@ final class ShadowArmy {
             }
             if (player.getRandom().nextDouble() < chance) {
                 ShadowSoldierEntity.spawn(player, form, pos, ownerLevel, life);
+                Mastery.add(player, 3);
                 level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, pos.x, pos.y + 0.5D, pos.z, 30, 0.4D, 0.7D, 0.4D, 0.08D);
                 SpellUtil.soundAt(level, pos, SoundEvents.WITHER_SPAWN, 0.4F, 1.6F);
             } else {

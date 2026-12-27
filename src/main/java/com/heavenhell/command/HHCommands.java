@@ -145,6 +145,9 @@ public final class HHCommands {
                                                                 .filter(c -> c != SystemClass.NONE).map(SystemClass::getId), builder))
                                                 .executes(ctx -> setClass(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
                                                         com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "class"))))))
+                        .then(Commands.literal("learnall")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> learnAll(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("setsubclass")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .then(Commands.argument("subclass", com.mojang.brigadier.arguments.StringArgumentType.word())
@@ -331,6 +334,17 @@ public final class HHCommands {
             target.drop(stack, false);
         }
         source.sendSuccess(() -> Component.translatable("command.heavenhell.give_key", target.getDisplayName()), true);
+        return 1;
+    }
+
+    private static int learnAll(CommandSourceStack source, ServerPlayer player) {
+        var data = com.heavenhell.data.ModCapabilities.get(player);
+        var before = com.heavenhell.skill.SkillManager.available(data);
+        for (var skill : com.heavenhell.skill.Skills.availableList(data.getSystemClass(), data.getSubclass())) {
+            data.getLearned().add(skill.getId());
+        }
+        com.heavenhell.skill.SkillManager.announceNew(player, before);
+        com.heavenhell.awakening.AwakeningManager.sync(player);
         return 1;
     }
 }

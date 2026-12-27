@@ -188,6 +188,7 @@ public final class VampireSkills {
             // La sangre fluye de la presa hacia el vampiro en tres hilos que laten.
             BloodFx.send(level, BloodFx.BITE, chest, player.position().add(0.0D, 1.3D, 0.0D).subtract(chest), 1.0F);
         });
+        Mastery.add(player, 1);
         return true;
     }
 

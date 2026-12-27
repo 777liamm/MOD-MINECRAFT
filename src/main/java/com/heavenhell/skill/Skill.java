@@ -148,6 +148,59 @@ public final class Skill {
     /** ¿Puede usar esta habilidad un jugador con esos datos? */
     public boolean availableFor(PlayerSystemData data) {
         boolean classOk = systemClass == SystemClass.NONE ? data.getSystemClass() != SystemClass.NONE : data.getSystemClass() == systemClass;
-        return classOk && (subclass == Subclass.NONE || data.getSubclass() == subclass) && data.getLevel() >= unlockLevel;
+        return classOk && (subclass == Subclass.NONE || data.getSubclass() == subclass) && data.getLevel() >= unlockLevel
+                && knownBy(data.getSystemClass(), data.getLearned(), data.getFeats(), data.getTitleRank());
+    }
+
+    /** Cómo se consigue una habilidad, además de tener el nivel. */
+    public enum Source {
+        /** Viene con la clase o la especialización. */
+        INNATE,
+        /** Se lee: grimorio, escritura o tablilla según la clase. */
+        TOME,
+        /** Se gana peleando como tu clase (dominio). */
+        DEED,
+        /** Las definitivas: recién con el rango Élite. */
+        ELITE,
+        /** Las generales: reliquias antiguas. */
+        RELIC
+    }
+
+    public Source getSource() {
+        if (isPassive() || unlockLevel <= 1 || subclass != Subclass.NONE && unlockLevel <= Subclass.LEVEL) {
+            return Source.INNATE;
+        }
+        if (kind == Kind.ULTIMATE) {
+            return Source.ELITE;
+        }
+        if (systemClass == SystemClass.NONE) {
+            return Source.RELIC;
+        }
+        return readsTomes(systemClass) ? Source.TOME : Source.DEED;
+    }
+
+    public static boolean readsTomes(SystemClass cls) {
+        return switch (cls) {
+            case MAGE, DARK_MAGE, DIVINE_MAGE, SAINT, EXORCIST, BARRIER_MASTER -> true;
+            default -> false;
+        };
+    }
+
+    /** Dominio que hace falta. Al vampiro le cuenta cada mordisco, así que pide menos. */
+    public int getFeatCost() {
+        int cost = 8 + unlockLevel * 2;
+        return systemClass == SystemClass.VAMPIRE ? cost / 2 : cost;
+    }
+
+    public boolean knownBy(SystemClass cls, java.util.Set<String> learned, int feats, int titleRank) {
+        if (learned.contains(id)) {
+            return true;
+        }
+        return switch (getSource()) {
+            case INNATE -> true;
+            case DEED -> feats >= getFeatCost();
+            case ELITE -> titleRank >= com.heavenhell.form.FormManager.MIN_RANK;
+            case TOME, RELIC -> false;
+        };
     }
 }

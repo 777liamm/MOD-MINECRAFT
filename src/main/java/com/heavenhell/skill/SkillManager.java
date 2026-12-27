@@ -337,6 +337,38 @@ public final class SkillManager {
         }
     }
 
+    /** Las habilidades que el jugador puede usar ahora mismo. */
+    public static java.util.Set<String> available(PlayerSystemData data) {
+        java.util.Set<String> ids = new java.util.LinkedHashSet<>();
+        for (Skill skill : Skills.availableList(data.getSystemClass(), data.getSubclass())) {
+            if (skill.availableFor(data)) {
+                ids.add(skill.getId());
+            }
+        }
+        return ids;
+    }
+
+    /** Avisa (y equipa, si hay lugar) lo que se sumó desde {@code before}. */
+    public static void announceNew(ServerPlayer player, java.util.Set<String> before) {
+        PlayerSystemData data = ModCapabilities.get(player);
+        for (String id : available(data)) {
+            Skill skill = Skills.get(id);
+            if (before.contains(id) || skill == null) {
+                continue;
+            }
+            if (!skill.isPassive() && skill.getSystemClass() != com.heavenhell.classes.SystemClass.NONE) {
+                for (int i = 0; i < SLOTS; i++) {
+                    if (data.getEquipped(i).isEmpty()) {
+                        data.setEquipped(i, id);
+                        break;
+                    }
+                }
+            }
+            ModNetwork.sendTo(player, new S2CNotificationPacket(data.getFaction().noticeStyle(),
+                    "notification.heavenhell.skill.title", "skill.heavenhell." + id));
+        }
+    }
+
     /** Tras cambiar de nivel: quita lo que ya no está disponible y equipa (y avisa) lo recién desbloqueado. */
     public static void onLevelChanged(ServerPlayer player, int oldLevel) {
         PlayerSystemData data = ModCapabilities.get(player);

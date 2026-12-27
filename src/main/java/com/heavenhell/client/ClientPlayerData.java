@@ -24,6 +24,8 @@ public final class ClientPlayerData {
     private static int titleRank = 1;
     private static Subclass subclass = Subclass.NONE;
     private static int missionsDone = 0;
+    private static java.util.Set<String> learned = java.util.Set.of();
+    private static int feats = 0;
     private static int abaddonKills = 0;
 
     private ClientPlayerData() {
@@ -51,6 +53,16 @@ public final class ClientPlayerData {
         missionsDone = msg.missionsDone;
         abaddonKills = msg.abaddonKills;
         subclass = msg.subclass == null ? Subclass.NONE : msg.subclass;
+        learned = msg.learned;
+        feats = msg.feats;
+    }
+
+    public static java.util.Set<String> getLearned() {
+        return learned;
+    }
+
+    public static int getFeats() {
+        return feats;
     }
 
     public static Subclass getSubclass() {

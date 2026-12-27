@@ -376,7 +376,22 @@ public class SystemScreen extends Screen {
     }
 
     private boolean unlocked(Skill skill) {
-        return ClientPlayerData.getLevel() >= skill.getUnlockLevel();
+        return ClientPlayerData.getLevel() >= skill.getUnlockLevel() && skill.knownBy(ClientPlayerData.getSystemClass(),
+                ClientPlayerData.getLearned(), ClientPlayerData.getFeats(), ClientPlayerData.getTitleRank());
+    }
+
+    /** Qué le falta: el nivel o la forma de conseguirla. */
+    private Component lock(Skill skill, boolean detail) {
+        String key = "screen.heavenhell.lock." + (detail ? "long." : "short.");
+        if (ClientPlayerData.getLevel() < skill.getUnlockLevel()) {
+            return Component.translatable("screen.heavenhell.skills.locked", skill.getUnlockLevel());
+        }
+        return switch (skill.getSource()) {
+            case DEED -> Component.translatable(key + "deed", ClientPlayerData.getFeats(), skill.getFeatCost());
+            case TOME -> Component.translatable(key + "tome." + ClientPlayerData.getSystemClass().getId());
+            case ELITE -> Component.translatable(key + "elite");
+            default -> Component.translatable(key + "relic");
+        };
     }
 
     private int slotOf(Skill skill) {
@@ -438,7 +453,7 @@ public class SystemScreen extends Screen {
                 SkillBarHud.blitIcon(g, skill.getId(), 14, y + 2, 16, open ? 1.0F : 0.3F);
                 RenderSystem.enableBlend();
                 int slot = slotOf(skill);
-                Component tag = !open ? Component.translatable("screen.heavenhell.skills.locked", skill.getUnlockLevel())
+                Component tag = !open ? lock(skill, false)
                         : slot >= 0 ? ModKeybinds.SKILL_SLOTS[slot].getTranslatedKeyMessage() : Component.empty();
                 int tagW = Math.round(Math.min(40, font.width(tag) * 0.75F));
                 small(g, tag, 150 - tagW, y + 7, 40, open ? accent : SysUi.SOFT);
@@ -515,7 +530,7 @@ public class SystemScreen extends Screen {
         }
 
         if (!unlocked(selected)) {
-            small(g, Component.translatable("screen.heavenhell.skills.locked", selected.getUnlockLevel()), 171, 164, 172, SysUi.BAD);
+            small(g, lock(selected, true), 171, 164, 172, SysUi.BAD);
         } else if (!selected.isPassive()) {
             button(g, 207, 158, 100, Component.translatable(slotOf(selected) >= 0
                     ? "screen.heavenhell.system.unequip" : "screen.heavenhell.system.equip"), true, mx, my);
