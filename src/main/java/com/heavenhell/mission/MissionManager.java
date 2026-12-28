@@ -190,6 +190,10 @@ public final class MissionManager {
         if (mission.seal()) {
             give(player, new ItemStack(ModItems.ABADDON_SEAL.get()));
         }
+        if (data.getFaction() != Faction.NONE) {
+            give(player, new ItemStack(data.getFaction() == Faction.LIGHT ? ModItems.DAWN_MARK.get() : ModItems.ASH_MARK.get(),
+                    6 + player.getRandom().nextInt(5)));
+        }
         Progression.addXp(player, mission.xp());
         AwakeningManager.sync(player);
         sync(player);

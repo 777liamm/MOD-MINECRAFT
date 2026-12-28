@@ -115,6 +115,18 @@ public final class ClientModEvents {
                 com.heavenhell.client.model.VisitorParts::aurelio);
         event.registerLayerDefinition(com.heavenhell.client.model.VisitorModel.layer(com.heavenhell.visit.VisitorKind.ILSE),
                 com.heavenhell.client.model.VisitorParts::ilse);
+        event.registerLayerDefinition(com.heavenhell.client.model.VisitorModel.layer(com.heavenhell.visit.VisitorKind.LIGHT_SMITH),
+                com.heavenhell.client.model.VisitorParts::light_smith);
+        event.registerLayerDefinition(com.heavenhell.client.model.VisitorModel.layer(com.heavenhell.visit.VisitorKind.LIGHT_MERCHANT),
+                com.heavenhell.client.model.VisitorParts::light_merchant);
+        event.registerLayerDefinition(com.heavenhell.client.model.VisitorModel.layer(com.heavenhell.visit.VisitorKind.LIGHT_CAPTAIN),
+                com.heavenhell.client.model.VisitorParts::light_captain);
+        event.registerLayerDefinition(com.heavenhell.client.model.VisitorModel.layer(com.heavenhell.visit.VisitorKind.DARK_SMITH),
+                com.heavenhell.client.model.VisitorParts::dark_smith);
+        event.registerLayerDefinition(com.heavenhell.client.model.VisitorModel.layer(com.heavenhell.visit.VisitorKind.DARK_MERCHANT),
+                com.heavenhell.client.model.VisitorParts::dark_merchant);
+        event.registerLayerDefinition(com.heavenhell.client.model.VisitorModel.layer(com.heavenhell.visit.VisitorKind.DARK_CAPTAIN),
+                com.heavenhell.client.model.VisitorParts::dark_captain);
         event.registerLayerDefinition(ModModelLayers.HERALD, com.heavenhell.client.model.HeraldModel::createBodyLayer);
         event.registerLayerDefinition(ModModelLayers.ABYSS_LOCUST, AbyssLocustModel::createBodyLayer);
         event.registerLayerDefinition(ModModelLayers.SHADOW_SOLDIER, com.heavenhell.client.model.ShadowSoldierLayer::createBodyLayer);

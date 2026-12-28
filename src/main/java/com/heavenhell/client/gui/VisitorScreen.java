@@ -61,14 +61,20 @@ public class VisitorScreen extends Screen {
     protected void init() {
         int x = left() + PORTRAIT_W + 8;
         int y = top() + PH - 24;
-        if (attitude == VisitorEntity.FRIENDLY) {
+        VisitorKind.Role role = kind().role();
+        if (attitude == VisitorEntity.FRIENDLY && role != VisitorKind.Role.GUEST) {
+            addRenderableWidget(new SystemButton(x, y, 70, 16, Component.translatable("visitor.heavenhell.trade." + role.name().toLowerCase(java.util.Locale.ROOT)),
+                    b -> Minecraft.getInstance().setScreen(new TradeScreen(entityId, kind())), theme()));
+            x += 76;
+        }
+        if (attitude == VisitorEntity.FRIENDLY && (role == VisitorKind.Role.GUEST || role == VisitorKind.Role.CAPTAIN)) {
             addRenderableWidget(new SystemButton(x, y, 100, 16, Component.translatable("visitor.heavenhell.ask_task"), b -> {
                 ModNetwork.sendToServer(new C2SVisitorMissionPacket(entityId));
                 onClose();
             }, theme()));
             x += 106;
         }
-        addRenderableWidget(new SystemButton(x, y, 80, 16, Component.translatable("visitor.heavenhell.leave"),
+        addRenderableWidget(new SystemButton(x, y, 66, 16, Component.translatable("visitor.heavenhell.leave"),
                 b -> onClose(), theme()));
     }
 

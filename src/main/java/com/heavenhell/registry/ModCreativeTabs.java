@@ -36,6 +36,12 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.VISITOR_EGG_MALAKAR.get());
                         output.accept(ModItems.VISITOR_EGG_AURELIO.get());
                         output.accept(ModItems.VISITOR_EGG_ILSE.get());
+                        ModItems.RESIDENT_EGGS.values().forEach(egg -> output.accept(egg.get()));
+                        for (var item : java.util.List.of(ModItems.SERAPH_PLUME, ModItems.BLINDFOLD_SHRED, ModItems.OFANIM_EYE,
+                                ModItems.GLUTTON_FANG, ModItems.FROST_SHARD, ModItems.LICH_PHYLACTERY, ModItems.HERALD_CORE,
+                                ModItems.DAWN_MARK, ModItems.ASH_MARK)) {
+                            output.accept(item.get());
+                        }
                         output.accept(ModItems.RIFT_LARVA_SPAWN_EGG.get());
                         output.accept(ModItems.RIFT_WATCHER_SPAWN_EGG.get());
                         output.accept(ModItems.STONE_CREEPER_SPAWN_EGG.get());

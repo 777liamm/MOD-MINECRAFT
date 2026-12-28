@@ -95,6 +95,11 @@ public class VisitorEntity extends PathfinderMob {
         return kind().faction();
     }
 
+    /** Los de un asentamiento no se alejan de su puesto. */
+    private int homeRadius() {
+        return kind().isResident() ? 3 : HOME_RADIUS;
+    }
+
     public int attitudeTo(ServerPlayer player) {
         PlayerSystemData data = ModCapabilities.get(player);
         if (data.getState() != AwakeningState.CHOSEN || data.getFaction() == Faction.NONE) {
@@ -105,7 +110,7 @@ public class VisitorEntity extends PathfinderMob {
 
     /** Fija su lugar en el mundo. */
     public void settle(BlockPos pos, int worldEpoch) {
-        restrictTo(pos, HOME_RADIUS);
+        restrictTo(pos, homeRadius());
         epoch = worldEpoch;
     }
 
@@ -201,12 +206,14 @@ public class VisitorEntity extends PathfinderMob {
         super.readAdditionalSaveData(tag);
         epoch = tag.contains("WorldEpoch") ? tag.getInt("WorldEpoch") : -1;
         if (tag.contains("Home")) {
-            restrictTo(NbtUtils.readBlockPos(tag.getCompound("Home")), HOME_RADIUS);
         }
         for (VisitorKind k : VisitorKind.values()) {
             if (k.name().equals(tag.getString("VisitorKind"))) {
                 setKind(k);
             }
+        }
+        if (tag.contains("Home")) {
+            restrictTo(NbtUtils.readBlockPos(tag.getCompound("Home")), homeRadius());
         }
     }
 }

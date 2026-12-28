@@ -141,6 +141,12 @@ public final class ModNetwork {
                 com.heavenhell.network.packet.C2SVisitorMissionPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
 
+        CHANNEL.registerMessage(nextId++, com.heavenhell.network.packet.C2STradePacket.class,
+                com.heavenhell.network.packet.C2STradePacket::encode,
+                com.heavenhell.network.packet.C2STradePacket::decode,
+                com.heavenhell.network.packet.C2STradePacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+
         CHANNEL.registerMessage(nextId++, com.heavenhell.network.packet.S2CFormPacket.class,
                 com.heavenhell.network.packet.S2CFormPacket::encode,
                 com.heavenhell.network.packet.S2CFormPacket::decode,

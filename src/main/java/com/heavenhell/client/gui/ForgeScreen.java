@@ -114,11 +114,12 @@ public class ForgeScreen extends Screen {
             canForge = true;
             for (ForgeCosts.Cost cost : ForgeCosts.costs(target)) {
                 ItemStack icon = new ItemStack(cost.item().get());
-                int have = ForgeCosts.count(inventory, cost.item().get(), selectedSlot);
+                int have = ForgeCosts.count(inventory, cost, selectedSlot);
                 boolean ok = have >= cost.count();
                 canForge &= ok;
                 g.renderItem(icon, dx, cy - 3);
-                g.drawString(font, Component.translatable(icon.getItem().getDescriptionId()), dx + 20, cy, theme.text(), false);
+                g.drawString(font, Component.translatable(cost.anyRemains() ? "screen.heavenhell.forge.remains"
+                        : icon.getItem().getDescriptionId()), dx + 20, cy, theme.text(), false);
                 String amount = have + "/" + cost.count();
                 g.drawString(font, amount, dx + 128 - font.width(amount), cy, ok ? 0xFF6FD08C : 0xFFE0707A, false);
                 cy += 20;

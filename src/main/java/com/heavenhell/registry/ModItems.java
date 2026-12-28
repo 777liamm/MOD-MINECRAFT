@@ -125,6 +125,41 @@ public final class ModItems {
     public static final RegistryObject<Item> ABADDON_HEART = ITEMS.register("abaddon_heart",
             () -> new Item(new Item.Properties().rarity(Rarity.EPIC).fireResistant()));
 
+    // Restos de las criaturas del Otro Mundo y la moneda de cada bando.
+    public static final RegistryObject<Item> SERAPH_PLUME = material("seraph_plume");
+    public static final RegistryObject<Item> BLINDFOLD_SHRED = material("blindfold_shred");
+    public static final RegistryObject<Item> OFANIM_EYE = material("ofanim_eye");
+    public static final RegistryObject<Item> GLUTTON_FANG = material("glutton_fang");
+    public static final RegistryObject<Item> FROST_SHARD = material("frost_shard");
+    public static final RegistryObject<Item> LICH_PHYLACTERY = material("lich_phylactery");
+    public static final RegistryObject<Item> HERALD_CORE = ITEMS.register("herald_core",
+            () -> new Item(new Item.Properties().rarity(Rarity.EPIC).fireResistant()));
+    public static final RegistryObject<Item> DAWN_MARK = ITEMS.register("dawn_mark", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> ASH_MARK = ITEMS.register("ash_mark", () -> new Item(new Item.Properties()));
+
+    /** Huevos de los habitantes de los asentamientos. */
+    public static final Map<com.heavenhell.visit.VisitorKind, RegistryObject<Item>> RESIDENT_EGGS =
+            new EnumMap<>(com.heavenhell.visit.VisitorKind.class);
+
+    static {
+        for (com.heavenhell.visit.VisitorKind kind : com.heavenhell.visit.VisitorKind.values()) {
+            if (kind.isResident()) {
+                RESIDENT_EGGS.put(kind, ITEMS.register("visitor_egg_" + kind.id(),
+                        () -> new com.heavenhell.item.VisitorEggItem(kind, new Item.Properties())));
+            }
+        }
+    }
+
+    private static RegistryObject<Item> material(String id) {
+        return ITEMS.register(id, () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
+    }
+
+    /** ¿Es un resto de criatura? Sirve para los rangos bajos de la Forja. */
+    public static boolean isRemains(Item item) {
+        return item == SERAPH_PLUME.get() || item == BLINDFOLD_SHRED.get() || item == OFANIM_EYE.get()
+                || item == GLUTTON_FANG.get() || item == FROST_SHARD.get() || item == LICH_PHYLACTERY.get();
+    }
+
     private ModItems() {
     }
 }

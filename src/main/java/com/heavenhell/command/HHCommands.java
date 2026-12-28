@@ -63,6 +63,36 @@ public final class HHCommands {
         return node;
     }
 
+    /** /hh pueblos: dónde están. /hh pueblos <nombre>: lo levanta ya y te lleva. */
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> settlementCommand() {
+        var node = Commands.literal("pueblos").executes(ctx -> {
+            var data = com.heavenhell.settlement.SettlementData.get(ctx.getSource().getServer());
+            for (var type : com.heavenhell.settlement.SettlementType.values()) {
+                var pos = data.where(type);
+                ctx.getSource().sendSuccess(() -> Component.literal(type.template + ": " + (pos == null ? "-"
+                        : pos.getX() + ", " + pos.getZ() + (data.isBuilt(type) ? "" : " (todavía no)"))), false);
+            }
+            return 1;
+        });
+        for (var type : com.heavenhell.settlement.SettlementType.values()) {
+            node.then(Commands.literal(type.template).executes(ctx -> {
+                ServerPlayer player = ctx.getSource().getPlayerOrException();
+                var server = ctx.getSource().getServer();
+                var data = com.heavenhell.settlement.SettlementData.get(server);
+                if (data.anchor() == null) {
+                    ctx.getSource().sendFailure(Component.literal("Primero tiene que abrirse la grieta."));
+                    return 0;
+                }
+                var pos = data.isBuilt(type) ? data.where(type)
+                        : com.heavenhell.settlement.SettlementManager.finish(server.overworld(), data, type);
+                player.teleportTo(server.overworld(), pos.getX() + 0.5D, pos.getY() + 2.0D,
+                        pos.getZ() + 0.5D + (type.capital ? 40 : 14), 180.0F, 5.0F);
+                return 1;
+            }));
+        }
+        return node;
+    }
+
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         CommandDispatcher<CommandSourceStack> dispatcher = event.getDispatcher();
@@ -73,6 +103,7 @@ public final class HHCommands {
                         .then(Commands.literal("awaken")
                                 .executes(ctx -> awaken(ctx.getSource())))
                         .then(visitorCommand())
+                        .then(settlementCommand())
                         .then(Commands.literal("reset_world")
                                 .executes(ctx -> resetWorld(ctx.getSource())))
                         .then(Commands.literal("status")

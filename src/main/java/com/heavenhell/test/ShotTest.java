@@ -17,6 +17,13 @@ import com.heavenhell.registry.ModEntities;
 import com.heavenhell.registry.ModItems;
 import com.heavenhell.skill.SkillManager;
 import com.heavenhell.world.RuinFeature;
+import com.heavenhell.client.gui.TradeScreen;
+import com.heavenhell.entity.mob.VisitorEntity;
+import com.heavenhell.network.packet.S2COpenVisitorPacket;
+import com.heavenhell.settlement.SettlementBuilder;
+import com.heavenhell.settlement.SettlementType;
+import com.heavenhell.visit.VisitorKind;
+import com.heavenhell.visit.VisitorManager;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -279,5 +286,57 @@ public final class ShotTest {
         server(40, p -> HiddenQuests.buildArena(p.serverLevel(), home.offset(-80, 0, 0)));
         look(60, -80, 2, -12, 0.0F, 8.0F);
         shot("31_arena");
+
+        add(5, () -> Minecraft.getInstance().options.hideGui = true);
+        int s = 0;
+        for (SettlementType type : SettlementType.values()) {
+            int sz = 300 + 120 * s++;
+            server(20, p -> SettlementBuilder.build(p.serverLevel(), type, home.offset(0, 0, sz)));
+            double back = type.capital ? 40.0D : 15.0D;
+            look(100, back, type.capital ? 34.0D : 14.0D, sz + back, 135.0F, 28.0F);
+            add(100, () -> { });
+            shot("40_" + type.template + "_aire");
+            look(60, 0, type.capital ? 3.0D : 3.0D, sz + (type.capital ? 23.0D : 9.0D), 180.0F, 0.0F);
+            shot("41_" + type.template + "_piso");
+        }
+        // La gente, en fila, y la ventana de tratos.
+        server(40, p -> {
+            clear(p);
+            int i = 0;
+            for (VisitorKind kind : VisitorKind.values()) {
+                if (kind.isResident()) {
+                    VisitorEntity v = VisitorManager.spawn(p.serverLevel(), kind, home.offset(-5 + 2 * i++, 0, 0), -1);
+                    if (v != null) {
+                        v.setNoAi(true);
+                        v.setYRot(180.0F);
+                        v.setYHeadRot(180.0F);
+                        v.setYBodyRot(180.0F);
+                    }
+                }
+            }
+        });
+        look(80, 0, 0.5D, -7, 0.0F, 3.0F);
+        shot("42_habitantes");
+        add(5, () -> Minecraft.getInstance().options.hideGui = false);
+        server(30, p -> {
+            p.getInventory().add(new ItemStack(ModItems.SERAPH_PLUME.get(), 12));
+            p.getInventory().add(new ItemStack(ModItems.ASH_MARK.get(), 40));
+            p.serverLevel().getEntitiesOfClass(VisitorEntity.class, new AABB(home).inflate(20.0D)).stream()
+                    .filter(v -> v.kind() == VisitorKind.DARK_SMITH).findFirst()
+                    .ifPresent(v -> ModNetwork.sendTo(p, new S2COpenVisitorPacket(v.getId(), VisitorEntity.FRIENDLY)));
+        });
+        add(100, () -> { });
+        shot("43_hablar");
+        add(10, () -> {
+            Minecraft mc = Minecraft.getInstance();
+            mc.level.entitiesForRendering().forEach(e -> {
+                if (e instanceof VisitorEntity v && v.kind() == VisitorKind.DARK_SMITH) {
+                    mc.setScreen(new TradeScreen(v.getId(), v.kind()));
+                }
+            });
+        });
+        add(20, () -> { });
+        shot("44_tratos");
+        add(10, () -> Minecraft.getInstance().setScreen(null));
     }
 }

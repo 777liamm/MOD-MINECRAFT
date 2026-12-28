@@ -31,6 +31,15 @@ M = {  # nombre: (rampa de oscuro a claro, patrón)
     'sky': (ramp('3c6a92', '5f98c8', '7cb6e0', '9fd0ee', 'c4e6fa'), 'cloth'),
     'paper': (ramp('8a7a58', 'b0a078', 'd8c89a', 'eee0b8', 'faf0d0'), 'flat'),
     'black': (ramp('0a070a', '0e0a0e', '1a1218', '2a202a', '3c2e3c'), 'cloth'),
+    'ember': (ramp('4a180c', '6a2412', '9a3a1c', 'c8562a', 'e8783c'), 'hair'),
+    'silver': (ramp('5c6880', '6c768a', '828ea4', 'aeb8c8', 'd4dce8'), 'hair'),
+    'night': (ramp('0a0e24', '121838', '1c2450', '283470', '3c4c94'), 'hair'),
+    'teal': (ramp('103c42', '1a5258', '277a76', '3aa89a', '5cc8b4'), 'cloth'),
+    'rose': (ramp('6c2432', 'a83c3c', 'c8506a', 'e8849c', 'f4aab8'), 'cloth'),
+    'plum': (ramp('200820', '320c2c', '4e1842', '6c2458', '8c3870'), 'cloth'),
+    'moss': (ramp('12280f', '1a3c24', '265c34', '3c8a4c', '56a860'), 'cloth'),
+    'bronze': (ramp('4a2c14', '5a3818', '7a4e24', 'b0783c', 'd49c58'), 'metal'),
+    'slate': (ramp('2a3040', '3a4456', '526072', '6c7c8c', '8a9aa8'), 'flat'),
 }
 
 
@@ -180,7 +189,139 @@ def ilse():
     return out
 
 
-KINDS = {'vespera': vespera, 'malakar': malakar, 'aurelio': aurelio, 'ilse': ilse}
+def brunilda():
+    out = [
+        box('crown', (-4, -1, -3.5), (8, 1, 7), 'ember', pivot=(0, -8, 0), parent='head'),
+        box('bun', (-2, -2, -2), (4, 4, 4), 'ember', pivot=(0, -8.6, 3.4), rot=(-0.3, 0, 0), parent='head',
+            kids=[box('pin', (-3.5, -0.5, -0.5), (7, 1, 1), 'gold', rot=(0, 0, 0.3))]),
+        box('goggle_l', (0.6, 0, 0), (3, 2, 1), 'gold', pivot=(0, -6.2, -5.0), parent='head'),
+        box('goggle_r', (-3.6, 0, 0), (3, 2, 1), 'gold', pivot=(0, -6.2, -5.0), parent='head'),
+        box('braid', (-1, 0, 0), (2, 8, 2), 'ember', pivot=(0, 0.5, 2.4), rot=(0.12, 0, 0), parent='body',
+            kids=[box('tie', (-1.5, 8, -0.5), (3, 1, 3), 'gold')]),
+        box('apron', (-3.5, 0, 0), (7, 9, 1), 'leather', pivot=(0, 11.4, -3.2), rot=(-0.05, 0, 0), parent='body'),
+        box('hammer', (-0.5, 0, -0.5), (1, 8, 1), 'leather', pivot=(4.9, 9.5, 0), rot=(0.25, 0, -0.1), parent='body',
+            kids=[box('head_', (-1.5, 8, -2), (3, 3, 4), 'steel')]),
+    ]
+    for sx, s in ((1, 'l'), (-1, 'r')):
+        x = -1.5 if sx > 0 else -3.5
+        out.append(box('glove_' + s, (x, 6.5, -2.5), (5, 4, 5), 'leather', parent=('left_arm' if sx > 0 else 'right_arm'),
+                       kids=[box('cuff', (x, 6, -2.5), (5, 1, 5), 'gold')]))
+    return out
+
+
+def teodoro():
+    out = [
+        box('brim', (-7, 0, -7), (14, 1, 14), 'teal', pivot=(0, -8.8, 0), rot=(-0.08, 0, 0.06), parent='head', kids=[
+            box('cup', (-4, -4, -4), (8, 4, 8), 'teal', kids=[box('band', (-4.5, -1.6, -4.5), (9, 1, 9), 'gold')]),
+            box('feather', (-0.5, -6, -0.5), (1, 6, 2), 'rose', pivot=(4.2, -1, 2), rot=(-0.6, 0, 0.35))]),
+        box('beard', (-2.5, 0, 0), (5, 4, 1), 'silver', pivot=(0, -1.2, -4.8), parent='head',
+            kids=[box('tip', (-1, 4, 0), (2, 3, 1), 'silver')]),
+        box('pack', (-4.5, 0, 0), (9, 10, 4), 'leather', pivot=(0, 0.5, 2.2), parent='body', kids=[
+            box('lid', (-5, -2, -0.5), (10, 2, 5), 'rose'),
+            box('roll', (-6, -4, 1), (12, 2, 2), 'paper'),
+            box('lamp', (-1, 0, -1), (2, 3, 2), 'gold', pivot=(5.4, 6, 3), rot=(0, 0, -0.1)),
+            box('pot', (-1.5, 0, -1.5), (3, 3, 3), 'steel', pivot=(-5.4, 6, 2))]),
+        box('tail', (-4.5, 0, 0), (9, 8, 1), 'teal', pivot=(0, 11.5, 2.0), rot=(0.1, 0, 0), parent='body',
+            kids=[box('hem', (-4.5, 8, 0), (9, 1, 1), 'gold')]),
+    ]
+    out[2].name = 'satchel'
+    out[3].name = 'coat_back'
+    return out
+
+
+def oriel():
+    out = [
+        box('crown', (-4, -1, -3), (8, 1, 7), 'silver', pivot=(0, -8, 0), parent='head'),
+        box('crest', (-0.5, -4, -3), (1, 4, 7), 'rose', pivot=(0, -8.6, 0), rot=(-0.15, 0, 0), parent='head',
+            kids=[box('back', (-0.5, -2, 4), (1, 6, 2), 'rose')]),
+        box('circlet', (-4.5, 0, -0.5), (9, 1, 1), 'gold', pivot=(0, -6.6, -4.4), parent='head'),
+        box('cape', (-5, 0, 0), (10, 16, 1), 'rose', pivot=(0, 0.6, 2.8), rot=(0.10, 0, 0), parent='body',
+            kids=[box('hem', (-5, 16, 0), (10, 1, 1), 'gold')]),
+        box('gorget', (-4.5, 0, -2.5), (9, 2, 5), 'white', pivot=(0, -0.4, 0), parent='body',
+            kids=[box('gem', (-1, 0.4, -3), (2, 2, 1), 'sky')]),
+        # una sola ala, sobre el hombro izquierdo
+        box('wing', (0, -1, -0.5), (3, 7, 1), 'white', pivot=(3.5, 1, 3.6), rot=(0, -0.35, -0.55), parent='body', kids=[
+            box('mid', (2.5, -3, -0.5), (3, 8, 1), 'white', rot=(0, 0, -0.25)),
+            box('tip', (5, -6, -0.5), (2, 9, 1), 'sky', rot=(0, 0, -0.45))]),
+    ]
+    for sx, s in ((1, 'l'), (-1, 'r')):
+        x = -1.5 if sx > 0 else -3.5
+        out.append(box('pauldron_' + s, (x, -3, -2.5), (5, 3, 5), 'white', parent=('left_arm' if sx > 0 else 'right_arm'),
+                       kids=[box('rim', (x, -0.2, -2.5), (5, 1, 5), 'gold')]))
+    return out
+
+
+def grom():
+    out = []
+    for i, z in enumerate((-3, -1, 1, 3)):
+        out.append(box('mohawk%d' % i, (-1, -3 + abs(i - 1) // 1, -1), (2, 3 - abs(i - 1) // 2, 2), 'black', pivot=(0, -8, z), rot=(-0.15, 0, 0), parent='head'))
+    for sx, s in ((1, 'l'), (-1, 'r')):
+        out.append(box('tusk_' + s, (-0.5, -3, -0.5), (1, 3, 1), 'bone', pivot=(sx * 2.2, -0.8, -4.6), rot=(-0.2, 0, sx * 0.2), parent='head'))
+        o, z = side_box(sx, 0, 3, -1, -0.5, 2, 1)
+        out.append(box('ear_' + s, o, z, 'slate', pivot=(sx * 3.8, -3.6, -0.4), rot=(0, -sx * 0.4, -sx * 0.3), parent='head'))
+    out += [
+        box('horn_broken', (-1, -2, -1), (2, 3, 2), 'bone', pivot=(3.2, -7.6, -1.5), rot=(0.1, 0, 0.8), parent='head'),
+        box('horn', (-1, -3, -1), (2, 4, 2), 'bone', pivot=(-3.2, -7.6, -1.5), rot=(0.15, 0, -0.75), parent='head',
+            kids=[box('tip', (-0.5, -6, -0.5), (1, 3, 1), 'bone', rot=(0.2, 0, 0.3))]),
+        box('hump', (-5, -2, 0), (10, 6, 3), 'slate', pivot=(0, 1.5, 1.2), rot=(0.25, 0, 0), parent='body'),
+        box('apron', (-4, 0, 0), (8, 11, 1), 'leather', pivot=(0, 10.8, -3.2), rot=(-0.05, 0, 0), parent='body',
+            kids=[box('plate', (-2, 3, -0.6), (4, 3, 1), 'steel')]),
+    ]
+    out.append(box('bracer_r', (-3.5, 3, -2.5), (5, 6, 5), 'steel', parent='right_arm', kids=[box('spike', (-4.5, 4, -0.5), (1, 2, 1), 'bone')]))
+    out.append(box('shoulder_l', (-1.5, -3.5, -3), (6, 4, 6), 'leather', parent='left_arm', kids=[box('stud', (1, -5, -0.5), (1, 2, 1), 'bone')]))
+    return out
+
+
+def nyssa():
+    out = []
+    for sx, s in ((1, 'l'), (-1, 'r')):
+        out.append(box('horn_' + s, (-1, -4, -1), (2, 4, 2), 'black', pivot=(sx * 3.0, -7.8, 0), rot=(-0.1, 0, sx * 0.5), parent='head', kids=[
+            box('mid', (-0.5, -5, -0.5), (1, 5, 1), 'black', pivot=(0, -3.6, 0), rot=(0, 0, -sx * 0.8), kids=[
+                box('tip', (-0.5, -4, -0.5), (1, 4, 1), 'gold', pivot=(0, -4.6, 0), rot=(0, 0, -sx * 0.7))])]))
+        out.append(box('ring_' + s, (-0.5, 0, -0.5), (1, 3, 1), 'gold', pivot=(sx * 4.5, -3.0, -0.5), parent='head'))
+        out.append(box('lock_' + s, (0 if sx > 0 else -1, 0, 0), (1, 10, 2), 'night', pivot=(sx * 3.9, -7.0, -4.6), rot=(0, 0, -sx * 0.05), parent='head'))
+    out += [
+        box('veil', (-4.5, 0, 0), (9, 14, 1), 'night', pivot=(0, -7.8, 4.1), rot=(0.08, 0, 0), parent='head'),
+        box('third_eye', (-0.5, 0, 0), (1, 2, 1), 'sky', pivot=(0, -6.8, -4.7), parent='head'),
+        box('collar', (-5, -1, -3), (10, 2, 6), 'plum', pivot=(0, 0.4, 0), parent='body',
+            kids=[box('coins', (-3, 1, -3.6), (6, 2, 1), 'gold')]),
+        box('scale_beam', (-4, 0, -0.5), (8, 1, 1), 'gold', pivot=(-5.5, 10, -3.5), parent='body', kids=[
+            box('cord_a', (-4, 1, -0.5), (1, 3, 1), 'gold'), box('cord_b', (3, 1, -0.5), (1, 2, 1), 'gold'),
+            box('pan_a', (-5, 4, -1.5), (3, 1, 3), 'gold'), box('pan_b', (2, 3, -1.5), (3, 1, 3), 'gold'),
+            box('soul', (-4.5, 2, -1), (2, 2, 2), 'sky')]),
+        box('tails', (-5, 0, 0), (10, 10, 1), 'plum', pivot=(0, 11.5, 2.2), rot=(0.12, 0, 0), parent='body',
+            kids=[box('hem', (-5, 10, 0), (10, 1, 1), 'gold')]),
+    ]
+    return out
+
+
+def vorak():
+    out = [
+        box('mask', (-3.5, 0, 0), (7, 5, 1), 'bone', pivot=(0, -5.6, -5.0), parent='head',
+            kids=[box('beak', (-1, 3, -1.6), (2, 3, 2), 'bone', rot=(0.2, 0, 0))]),
+        box('hood', (-4.5, 0, -4.5), (9, 1, 9), 'moss', pivot=(0, -8.9, 0), parent='head'),
+        box('hood_back', (-4.5, 0, 0), (9, 9, 1), 'moss', pivot=(0, -8.6, 4.2), parent='head'),
+    ]
+    for sx, s in ((1, 'l'), (-1, 'r')):
+        out.append(box('antler_' + s, (-0.5, -5, -0.5), (1, 5, 1), 'bone', pivot=(sx * 3.4, -8.4, -1), rot=(-0.2, 0, sx * 0.6), parent='head', kids=[
+            box('a', (-0.5, -3, -0.5), (1, 3, 1), 'bone', pivot=(0, -3, 0), rot=(0, 0, -sx * 1.1)),
+            box('b', (-0.5, -4, -0.5), (1, 4, 1), 'bone', pivot=(0, -4.6, 0), rot=(0.3, 0, -sx * 0.5))]))
+        x = -1.5 if sx > 0 else -3.5
+        out.append(box('pauldron_' + s, (x, -3, -2.5), (5, 3, 5), 'leather', parent=('left_arm' if sx > 0 else 'right_arm'), kids=[
+            box('spike', (x + 2, -5.5, -0.5), (1, 3, 1), 'bone'), box('rim', (x, -0.2, -2.5), (5, 1, 5), 'bronze')]))
+    out += [
+        box('cape', (-5.5, 0, 0), (11, 15, 1), 'moss', pivot=(0, 0.6, 2.8), rot=(0.10, 0, 0), parent='body',
+            kids=[box('rag_a', (-4.5, 15, 0), (3, 3, 1), 'moss'), box('rag_b', (1.5, 15, 0), (2, 4, 1), 'moss')]),
+        box('trophy', (-1.5, 0, -1), (3, 3, 2), 'bone', pivot=(-3, 11.5, -3.0), parent='body'),
+        box('glaive', (-0.5, -12, -0.5), (1, 24, 1), 'leather', pivot=(0, 6, 4.5), rot=(0, 0, 0.6), parent='body',
+            kids=[box('blade', (-1.5, -19, -0.5), (3, 7, 1), 'steel'), box('guard', (-2.5, -12, -0.5), (5, 1, 1), 'bronze')]),
+    ]
+    return out
+
+
+KINDS = {'vespera': vespera, 'malakar': malakar, 'aurelio': aurelio, 'ilse': ilse,
+         'light_smith': brunilda, 'light_merchant': teodoro, 'light_captain': oriel,
+         'dark_smith': grom, 'dark_merchant': nyssa, 'dark_captain': vorak}
 
 
 def walk(parts):
@@ -373,7 +514,7 @@ def java(all_parts):
 
 if __name__ == '__main__':
     all_parts = {}
-    sheet = Image.new('RGBA', (270 * 4, 400 * 2))
+    sheet = Image.new('RGBA', (270 * 5, 400 * 4))
     for i, (kind, fn) in enumerate(KINDS.items()):
         parts = fn()
         im = Image.new('RGBA', (128, 64), (0, 0, 0, 0))
@@ -382,8 +523,8 @@ if __name__ == '__main__':
             paint(im, u, v, size, mat)
         im.save(TEX + kind + '.png')
         all_parts[kind] = parts
-        sheet.paste(render(im, parts, 0.55), (270 * i, 0))
-        sheet.paste(render(im, parts, math.pi - 0.65), (270 * i, 400))
+        sheet.paste(render(im, parts, 0.55), (270 * (i % 5), 800 * (i // 5)))
+        sheet.paste(render(im, parts, math.pi - 0.65), (270 * (i % 5), 800 * (i // 5) + 400))
     java(all_parts)
     sheet.save(SCR + 'visitors_3d.png')
     print('ok')

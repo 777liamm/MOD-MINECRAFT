@@ -38,7 +38,13 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.RegistryObject;
+import com.heavenhell.entity.mob.VisitorEntity;
+import com.heavenhell.network.packet.C2STradePacket;
+import com.heavenhell.settlement.SettlementBuilder;
+import com.heavenhell.settlement.SettlementType;
+import com.heavenhell.shop.Shop;
 
+import net.minecraft.world.phys.AABB;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -137,6 +143,11 @@ public final class SmokeTest {
                 attempt("ruina " + kind, () -> RuinFeature.build(level, at, level.random, kind));
             }
             attempt("arena", () -> HiddenQuests.buildArena(level, base.offset(0, 0, 60)));
+            int k = 0;
+            for (SettlementType type : SettlementType.values()) {
+                BlockPos at = new BlockPos(base.getX() + 600 + 120 * k++, 0, base.getZ() + 600);
+                attempt("pueblo " + type.template, () -> settlement(level, type, at));
+            }
             skills = new ArrayList<>();
             for (SystemClass cls : SystemClass.values()) {
                 skills.addAll(Skills.forClass(cls));
@@ -150,6 +161,44 @@ public final class SmokeTest {
             } else if (next++ == skills.size() + 60) {      // margen para lo que queda volando
                 finish(server);
             }
+        }
+    }
+
+    private static void settlement(ServerLevel level, SettlementType type, BlockPos at) {
+        var template = SettlementBuilder.template(level, type).orElseThrow();
+        int y = SettlementBuilder.groundLevel(level, at.getX(), at.getZ(), template.getSize());
+        BlockPos center = new BlockPos(at.getX(), y, at.getZ());
+        if (!SettlementBuilder.build(level, type, center)) {
+            throw new IllegalStateException("no se construyo");
+        }
+        BlockPos origin = center.offset(type.x0, 0, type.z0);
+        AABB area = new AABB(origin, origin.offset(template.getSize())).inflate(2.0D);
+        var residents = level.getEntitiesOfClass(VisitorEntity.class, area);
+        if (residents.size() != (type.capital ? 3 : 0)) {
+            throw new IllegalStateException("habitantes: " + residents.size());
+        }
+        for (VisitorEntity resident : residents) {
+            trade(level, resident);
+        }
+        residents.forEach(Entity::discard);
+    }
+
+    /** Le da al jugador lo que pide el primer trato y comprueba que se cumpla. */
+    private static void trade(ServerLevel level, VisitorEntity resident) {
+        FakePlayer player = FakePlayerFactory.get(level, new GameProfile(UUID.nameUUIDFromBytes("hh_trader".getBytes()), "hh_trader"));
+        PlayerSystemData data = ModCapabilities.get(player);
+        data.setState(PlayerSystemData.AwakeningState.CHOSEN);
+        data.setFaction(resident.visitorFaction());
+        data.setSystemClass(resident.visitorFaction() == Faction.LIGHT ? SystemClass.DIVINE_KNIGHT : SystemClass.DARK_KNIGHT);
+        data.setLevel(80);
+        player.getInventory().clearContent();
+        var offers = Shop.offers(resident.kind(), data.getSystemClass());
+        if (offers.isEmpty()) {
+            throw new IllegalStateException(resident.kind() + " no ofrece nada");
+        }
+        offers.get(0).cost().forEach(c -> player.getInventory().add(new ItemStack(c.item().get(), c.count())));
+        if (!C2STradePacket.trade(player, resident, 0)) {
+            throw new IllegalStateException(resident.kind() + " no cerro el trato");
         }
     }
 

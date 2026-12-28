@@ -29,6 +29,12 @@ public class VisitorSavedData extends SavedData {
         return epoch;
     }
 
+    public void setHome(VisitorKind kind, BlockPos pos) {
+        homes.put(kind, pos);
+        fallen.remove(kind);
+        setDirty();
+    }
+
     public void markFallen(VisitorKind kind, long time) {
         fallen.put(kind, time);
         setDirty();

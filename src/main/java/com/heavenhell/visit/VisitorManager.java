@@ -26,6 +26,7 @@ public final class VisitorManager {
 
     private static final int DISTANCE = 32;
     private static final long RETURN_TICKS = 24000L;
+    private static final long GUESTS = java.util.Arrays.stream(VisitorKind.values()).filter(k -> !k.isResident()).count();
 
     private VisitorManager() {
     }
@@ -47,7 +48,7 @@ public final class VisitorManager {
             return;
         }
         ServerLevel level = server.overworld();
-        if (data.homes.size() < VisitorKind.values().length) {
+        if (data.homes.keySet().stream().filter(kind -> !kind.isResident()).count() < GUESTS) {
             settle(level, data);
         }
         for (VisitorKind kind : VisitorKind.values()) {
@@ -68,7 +69,7 @@ public final class VisitorManager {
         }
         BlockPos anchor = level.players().get(0).blockPosition();
         for (VisitorKind kind : VisitorKind.values()) {
-            if (data.homes.containsKey(kind)) {
+            if (kind.isResident() || data.homes.containsKey(kind)) {
                 continue;
             }
             int x = anchor.getX() + (kind.faction() == Faction.LIGHT ? DISTANCE : -DISTANCE);
@@ -123,7 +124,7 @@ public final class VisitorManager {
     public static VisitorKind randomFor(ServerPlayer player, Faction faction) {
         List<VisitorKind> options = new ArrayList<>();
         for (VisitorKind kind : VisitorKind.values()) {
-            if (faction == Faction.NONE || kind.faction() == faction) {
+            if (!kind.isResident() && (faction == Faction.NONE || kind.faction() == faction)) {
                 options.add(kind);
             }
         }
