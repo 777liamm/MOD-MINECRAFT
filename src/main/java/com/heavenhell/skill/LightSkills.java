@@ -54,9 +54,11 @@ final class LightSkills {
 
     /** Sella a un ser: acumula el daño que reciba durante 10 segundos. */
     static void seal(ServerPlayer owner, LivingEntity target, long now) {
+        // Volver a sellar no borra lo acumulado: cada talismán suma sobre el sello que ya estaba.
+        Marks.Mark old = Marks.get(Marks.SEALS, target.getId(), now);
         Marks.Mark mark = new Marks.Mark();
         mark.owner = owner.getUUID();
-        mark.stored = 2.0F;
+        mark.stored = old != null && owner.getUUID().equals(old.owner) ? Math.min(40.0F, old.stored + 2.0F) : 2.0F;
         mark.expire = now + 200L;
         Marks.SEALS.put(target.getId(), mark);
     }
@@ -65,7 +67,7 @@ final class LightSkills {
         SwordAnim.CAST_BOLT.play(player);
         SwordAnim.glyph(player, SpellSchool.HOLY, 18);
         SpellBoltEntity.create(player.level(), player, SpellBoltEntity.TALISMAN, player.getEyePosition(),
-                2.0F, 1.8D, 24.0D, 6, false);
+                3.0F, 1.8D, 24.0D, 6, false);
         return true;
     }
 

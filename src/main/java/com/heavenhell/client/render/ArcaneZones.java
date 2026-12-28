@@ -55,17 +55,26 @@ final class ArcaneZones {
         pose.pushPose();
         pose.mulPose(Axis.ZP.rotationDegrees(age * 30.0F));
         pose.mulPose(Axis.XP.rotationDegrees(45.0F));
-        Cubes.box(pose, solid(buffers, MANA), 0.1F, 0.1F, 0.1F, 0xFFFFFF, 1.0F);
-        Cubes.box(pose, glow(buffers, MANA), 0.16F, 0.16F, 0.16F, 0x9FF8E8, 0.4F);
+        Cubes.box(pose, solid(buffers, MANA), 0.17F, 0.17F, 0.17F, 0xFFFFFF, 1.0F);
+        Cubes.box(pose, glow(buffers, MANA), 0.28F, 0.28F, 0.28F, 0x9FF8E8, 0.4F);
         pose.popPose();
         VertexConsumer trail = glow(buffers, MANA);
+        // estela: cubos cada vez más chicos que quedan atrás
+        for (int i = 1; i <= 5; i++) {
+            pose.pushPose();
+            pose.translate(0.0F, 0.0F, -0.34F * i);
+            pose.mulPose(Axis.ZP.rotationDegrees(age * 25.0F + i * 40.0F));
+            float s = 0.13F * (1.0F - i / 6.5F);
+            Cubes.box(pose, trail, s, s, s, 0x9FF8E8, 0.75F - i * 0.11F);
+            pose.popPose();
+        }
         for (int i = 0; i < 3; i++) {
             float a = age * 38.0F + i * 120.0F;
             pose.pushPose();
             pose.mulPose(Axis.ZP.rotationDegrees(a));
-            pose.translate(0.0F, 0.22F, -0.08F);
+            pose.translate(0.0F, 0.36F, -0.08F);
             Cubes.box(pose, trail, 0.035F, 0.035F, 0.09F, 0xD8FFF6, 0.95F);
-            pose.translate(0.0F, -0.08F, -0.34F);
+            pose.translate(0.0F, -0.1F, -0.34F);
             Cubes.box(pose, trail, 0.02F, 0.02F, 0.2F, 0x6FE0D0, 0.5F);
             pose.popPose();
         }
@@ -74,7 +83,7 @@ final class ArcaneZones {
     /** Anillo de maná que se expande desde los pies. */
     static void nova(float age, PoseStack pose, MultiBufferSource buffers) {
         VertexConsumer buffer = glow(buffers, MANA);
-        float t = Mth.clamp(age / 8.0F, 0.0F, 1.0F);
+        float t = Mth.clamp(age / 15.0F, 0.0F, 1.0F);
         float radius = 0.4F + 4.0F * (1.0F - (1.0F - t) * (1.0F - t));
         float fade = 1.0F - t * t;
         for (int i = 0; i < 40; i++) {

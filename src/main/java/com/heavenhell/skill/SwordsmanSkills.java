@@ -150,6 +150,9 @@ final class SwordsmanSkills {
         state.parryUntil = player.level().getGameTime() + 16L;
         SwordAnim.RADIANT_COUNTER.play(player);
         SpellUtil.sound(player, SoundEvents.ARMOR_EQUIP_IRON, 1.0F, 1.5F);
+        // Guardia de maná delante: dura lo que dura el desvío.
+        ArcaneEntity.spawn(player, ArcaneEntity.Kind.PANEL, player.getEyePosition().add(player.getLookAngle().scale(1.0D))
+                .add(0.0D, -0.45D, 0.0D), Vec3.ZERO, null);
         return true;
     }
 

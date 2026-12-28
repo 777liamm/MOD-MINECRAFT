@@ -31,7 +31,7 @@ public class ArcaneEntity extends Entity {
     public enum Kind {
         FIRE(40), ICE(40), WIND(10), WAVE(18), PANEL(14), SWING(9), THRUST(11), SLAM(16), RAIN_SWORD(34), RAIN_SPEAR(34),
         RAIN_HAMMER(34),
-        BOLT(30), NOVA(9), FLAME_RING(100), MARK(34), METEOR(50), ICE_SPIKES(50), ICE_FALL(24), GUST(14), TORNADO(100),
+        BOLT(30), NOVA(16), FLAME_RING(100), MARK(34), METEOR(50), ICE_SPIKES(50), ICE_FALL(24), GUST(14), TORNADO(100),
         BUBBLE(84), WHIRLPOOL(100), BLADE_RING(34);
 
         public final int life;
