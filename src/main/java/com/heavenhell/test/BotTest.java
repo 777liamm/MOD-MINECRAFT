@@ -23,11 +23,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -187,12 +188,14 @@ public final class BotTest {
     }
 
     /** El jugador automático no muere de verdad: se anota y sigue. */
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     public static void onDeath(LivingDeathEvent event) {
         if (ENABLED && !done && event.getEntity() instanceof ServerPlayer p) {
             deaths++;
-            p.setHealth(p.getMaxHealth());
-            event.setCanceled(true);
+            if (!event.isCanceled()) {
+                p.setHealth(p.getMaxHealth());
+                event.setCanceled(true);
+            }
         }
     }
 
@@ -266,8 +269,14 @@ public final class BotTest {
                 return new ItemStack(entry.getValue().get());
             }
         }
-        var item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(HeavenHellMod.MODID, "mana_sword"));
-        return new ItemStack(item == null || item == Items.AIR ? Items.IRON_SWORD : item);
+        return new ItemStack(Items.IRON_SWORD);
+    }
+
+    private static void armor(ServerPlayer p, boolean on) {
+        p.setItemSlot(EquipmentSlot.HEAD, on ? new ItemStack(Items.IRON_HELMET) : ItemStack.EMPTY);
+        p.setItemSlot(EquipmentSlot.CHEST, on ? new ItemStack(Items.IRON_CHESTPLATE) : ItemStack.EMPTY);
+        p.setItemSlot(EquipmentSlot.LEGS, on ? new ItemStack(Items.IRON_LEGGINGS) : ItemStack.EMPTY);
+        p.setItemSlot(EquipmentSlot.FEET, on ? new ItemStack(Items.IRON_BOOTS) : ItemStack.EMPTY);
     }
 
     private static void face(ServerPlayer p, Entity e) {
@@ -626,6 +635,7 @@ public final class BotTest {
             become(p, cls, subclassOf(cls), 10);
             ModCapabilities.get(p).setTrial(0);
             p.setItemInHand(InteractionHand.MAIN_HAND, weapon(cls));
+            armor(p, true);
             reset();
             Trials.enter(p, p.getUUID());
         });
@@ -642,23 +652,27 @@ public final class BotTest {
                 }
                 return false;
             }
-            if (foe[0].isAlive() && t < 1500 && inRift(p)) {
+            if (foe[0].isAlive() && t < 2400 && inRift(p)) {
+                if (p.getHealth() < p.getMaxHealth() * 0.5F) {
+                    p.setHealth(p.getMaxHealth());
+                }
                 fight(p, foe[0], t);
                 return false;
             }
             if (cls == SystemClass.values()[1]) {
-                note("== PRIMER JUICIO peleado, nivel 10 (tiempo / daño recibido / veces que habria muerto)");
+                note("== PRIMER JUICIO peleado, nivel 10, armadura de hierro (tiempo / daño recibido en barras de vida)");
             }
-            note(String.format(Locale.ROOT, "%-14s %s en %.0f s, recibio %.0f, muertes %d, vida del jefe %.0f%%", cls.name(),
-                    foe[0].isAlive() ? "NO LO MATO" : "lo mato", (t - 130) / 20.0F, taken, deaths,
+            note(String.format(Locale.ROOT, "%-14s %s en %.0f s, recibio %.1f barras, muertes %d, vida del jefe %.0f%%", cls.name(),
+                    foe[0].isAlive() ? "NO LO MATO" : "lo mato", taskTime / 20.0F - 7.0F, taken / p.getMaxHealth(), deaths,
                     100.0F * foe[0].getHealth() / foe[0].getMaxHealth()));
             if (!inRift(p) || foe[0].isRemoved()) {
                 note("    jugador en la grieta=" + inRift(p) + " jugador " + p.blockPosition() + " rival " + foe[0].blockPosition()
                         + " quitado=" + foe[0].getRemovalReason());
             }
             target = null;
-            foe[0].discard();
             target = null;
+            foe[0].discard();
+            armor(p, false);
             return true;
         });
         TASKS.add((p, t) -> {
@@ -672,18 +686,34 @@ public final class BotTest {
 
     /** Dos fotos de cada habilidad activa, con la cámara atrás. */
     private static void photos() {
+        Entity[] camera = new Entity[1];
         run(p -> {
             goHome(p);
             clearAround(p);
             p.getInventory().clearContent();
             p.getAbilities().invulnerable = true;
-            Minecraft mc = Minecraft.getInstance();
-            mc.execute(() -> {
-                mc.options.hideGui = true;
-                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-            });
+            ArmorStand stand = EntityType.ARMOR_STAND.create(p.serverLevel());
+            stand.moveTo(home.getX() - 6.5D, home.getY() + 1.2D, home.getZ() + 3.0D, -90.0F, 14.0F);
+            stand.setYHeadRot(-90.0F);
+            stand.setInvisible(true);
+            stand.setNoGravity(true);
+            p.serverLevel().addFreshEntity(stand);
+            camera[0] = stand;
         });
         pause(40);
+        run(p -> {
+            Minecraft mc = Minecraft.getInstance();
+            int id = camera[0].getId();
+            mc.execute(() -> {
+                mc.options.hideGui = true;
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                Entity stand = mc.level.getEntity(id);
+                if (stand != null) {
+                    mc.setCameraEntity(stand);
+                }
+            });
+        });
+        pause(10);
         for (SystemClass cls : SystemClass.values()) {
             for (Skill skill : Skills.forClass(cls)) {
                 if (cls == SystemClass.NONE || skill.isPassive()) {
@@ -691,7 +721,8 @@ public final class BotTest {
                 }
                 run(p -> {
                     goHome(p);
-                    clearAround(p);
+                    p.serverLevel().getEntitiesOfClass(Entity.class, p.getBoundingBox().inflate(60.0D),
+                            e -> !(e instanceof ServerPlayer) && e != camera[0]).forEach(Entity::discard);
                     become(p, cls, skill.getSubclass(), 80);
                     p.setItemInHand(InteractionHand.MAIN_HAND, weapon(cls));
                     ModCapabilities.get(p).setEquipped(0, skill.getId());
