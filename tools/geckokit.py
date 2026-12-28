@@ -95,6 +95,9 @@ class Model:
         os.makedirs(ASSETS + 'geo', exist_ok=True)
         os.makedirs(ASSETS + 'animations', exist_ok=True)
         img.save(tex + self.name + '.png')
+        # GeckoLib cierra el juego si la mascara esta vacia: si nada brilla, se marca un pixel que ninguna cara usa.
+        if glow.getbbox() is None:
+            glow.putpixel((glow.width - 1, glow.height - 1), (0, 0, 0, 255))
         glow.save(tex + self.name + '_glowmask.png')
 
         r = lambda v: round(float(v), 3) + 0.0

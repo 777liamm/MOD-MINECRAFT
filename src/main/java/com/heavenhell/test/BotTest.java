@@ -6,6 +6,8 @@ import com.heavenhell.classes.Subclass;
 import com.heavenhell.classes.SystemClass;
 import com.heavenhell.data.ModCapabilities;
 import com.heavenhell.data.PlayerSystemData;
+import com.heavenhell.dungeon.DungeonBuilder;
+import com.heavenhell.entity.MobSpellEntity;
 import com.heavenhell.dungeon.DungeonLayout;
 import com.heavenhell.dungeon.DungeonManager;
 import com.heavenhell.faction.Faction;
@@ -37,7 +39,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
@@ -181,6 +183,7 @@ public final class BotTest {
     private static void note(String line) {
         REPORT.add(line);
         HeavenHellMod.LOGGER.info("BOT {}", line);
+        write();    // por si el juego se cae, lo anotado queda
     }
 
     private static void write() {
@@ -356,6 +359,7 @@ public final class BotTest {
             goHome(p);
         });
         pause(100);
+        spells();
         dungeon();
         for (int tier = 0; tier < 4; tier++) {
             trial(tier);
@@ -374,6 +378,35 @@ public final class BotTest {
             }
         }
         photos();
+    }
+
+    /** Muestra cada hechizo de criatura delante de la cámara: si alguno no se puede dibujar, se ve acá. */
+    private static void spells() {
+        for (MobSpellEntity.Kind kind : MobSpellEntity.Kind.values()) {
+            run(p -> {
+                goHome(p);
+                clearAround(p);
+                p.getAbilities().invulnerable = true;
+                p.connection.teleport(p.getX(), p.getY(), p.getZ(), 0.0F, 15.0F);
+                Mob dummy = spawnDummy(p, 4.0D, 1024.0D);
+                Vec3 at = dummy.position();
+                HeavenHellMod.LOGGER.info("BOT dibujando {}", kind);
+                switch (kind) {
+                    case ICE_DAGGER, FEATHER, BILE_GLOB, ARROW ->
+                            MobSpellEntity.shoot(p.serverLevel(), dummy, kind, at.add(3.0D, 1.5D, 0.0D), new Vec3(-0.15D, 0.05D, 0.0D), 0.0F);
+                    case HALO_BIND, GAZE_EYE, ICE_PRISON -> MobSpellEntity.attach(p.serverLevel(), dummy, kind, dummy, 0.0F);
+                    default -> MobSpellEntity.erupt(p.serverLevel(), dummy, kind, at.add(1.5D, 0.0D, 0.0D), 0.0F);
+                }
+            });
+            pause(14);
+            run(p -> shot("m_" + kind.name().toLowerCase(Locale.ROOT)));
+            pause(10);
+        }
+        run(p -> {
+            note("== HECHIZOS de criatura dibujados: " + MobSpellEntity.Kind.values().length);
+            clearAround(p);
+            p.getAbilities().invulnerable = false;
+        });
     }
 
     private static void dungeon() {
@@ -402,19 +435,13 @@ public final class BotTest {
                     note("mazmorra " + name + ": ya estaba fuera");
                     return true;
                 }
-                if (t == 0) {
-                    // El origen de la instancia cae en múltiplos de 512; el espejo se detecta por dónde hay piso.
-                    origin[0] = (int) Math.round(p.getX() / 512.0D) * 512;
-                    boolean mirror = false;
-                    if (name.equals("ala_oeste") || name.equals("sello_oeste")) {
-                        mirror = p.serverLevel().getBlockState(new BlockPos(origin[0] + pos.x(), 80 + pos.y() - 1, pos.z())).isAir()
-                                && !p.serverLevel().getBlockState(new BlockPos(origin[0] - pos.x(), 80 + pos.y() - 1, pos.z())).isAir();
-                    } else if (name.equals("ala_este") || name.equals("sello_este")) {
-                        mirror = p.serverLevel().getBlockState(new BlockPos(origin[0] + pos.x(), 80 + pos.y() - 1, pos.z())).isAir()
-                                && !p.serverLevel().getBlockState(new BlockPos(origin[0] - pos.x(), 80 + pos.y() - 1, pos.z())).isAir();
+                if (t == 0 || t == 35 && (name.startsWith("ala") || seal)) {
+                    // El origen cae en múltiplos de 512. Las alas pueden estar espejadas: se visitan los dos lados.
+                    if (t == 0) {
+                        origin[0] = (int) Math.round(p.getX() / 512.0D) * 512;
                     }
-                    int x = mirror ? -pos.x() : pos.x();
-                    p.teleportTo(p.serverLevel(), origin[0] + x + 0.5D, com.heavenhell.dungeon.DungeonBuilder.FLOOR + pos.y() + 0.2D,
+                    int x = t == 0 ? pos.x() : -pos.x();
+                    p.teleportTo(p.serverLevel(), origin[0] + x + 0.5D, DungeonBuilder.FLOOR + pos.y() + 0.2D,
                             pos.z() + 0.5D, 0.0F, 10.0F);
                 }
                 if (t == 50) {
@@ -423,7 +450,7 @@ public final class BotTest {
                 if (!seal && t > 55 && t % 30 == 0) {
                     killed[0] += slay(p, 24.0D);
                 }
-                if (t >= (seal ? 70 : name.equals("centro") ? 420 : name.equals("camara") ? 260 : 150)) {
+                if (t >= (seal ? 70 : name.equals("centro") ? 420 : name.equals("camara") ? 260 : 220)) {
                     note("mazmorra " + name + ": enemigos vencidos " + killed[0]);
                     return true;
                 }
