@@ -444,6 +444,7 @@ public final class BotTest {
         run(p -> {
             goHome(p);
             clearAround(p);
+            p.getInventory().clearContent();
             become(p, SystemClass.DARK_KNIGHT, subclassOf(SystemClass.DARK_KNIGHT), 30);
             p.getAbilities().invulnerable = true;
             int id = DungeonManager.enter(p, -1, Faction.DARKNESS);
@@ -451,51 +452,58 @@ public final class BotTest {
         });
         pause(60);
         run(p -> shot("d0_entrada"));
-        DungeonLayout.Pos[] route = {DungeonLayout.AFTER_BRIDGE, DungeonLayout.HUB, DungeonLayout.WEST_ROOM,
-                DungeonLayout.WEST_SEAL, DungeonLayout.EAST_ROOM, DungeonLayout.EAST_SEAL, DungeonLayout.ARENA};
-        String[] names = {"puente", "centro", "ala_oeste", "sello_oeste", "ala_este", "sello_este", "camara"};
-        for (int i = 0; i < route.length; i++) {
-            DungeonLayout.Pos pos = route[i];
-            String name = names[i];
-            boolean seal = name.startsWith("sello");
-            int[] origin = new int[3];
-            int[] killed = new int[1];
-            int index = i;
-            TASKS.add((p, t) -> {
-                if (!inRift(p)) {
-                    note("mazmorra " + name + ": ya estaba fuera");
-                    return true;
-                }
-                if (t == 0 || t == 35 && (name.startsWith("ala") || seal)) {
-                    // El origen cae en múltiplos de 512. Las alas pueden estar espejadas: se visitan los dos lados.
-                    if (t == 0) {
-                        origin[0] = (int) Math.round(p.getX() / 512.0D) * 512;
-                    }
-                    int x = t == 0 ? pos.x() : -pos.x();
-                    p.teleportTo(p.serverLevel(), origin[0] + x + 0.5D, DungeonBuilder.FLOOR + pos.y() + 0.2D,
-                            pos.z() + 0.5D, 0.0F, 10.0F);
-                }
-                if (t == 50) {
-                    shot("d" + (index + 1) + "_" + name);
-                }
-                if (!seal && t > 55 && t % 30 == 0) {
-                    killed[0] += slay(p, 24.0D);
-                }
-                if (t >= (seal ? 70 : name.equals("centro") ? 420 : name.equals("camara") ? 260 : 220)) {
-                    note("mazmorra " + name + ": enemigos vencidos " + killed[0]);
-                    return true;
-                }
-                return false;
-            });
-        }
+        stage("puente", DungeonLayout.AFTER_BRIDGE, 200, q -> false);
+        stage("centro", DungeonLayout.HUB, 700, DungeonManager.Progress::sidesOpen);
+        stage("ala_oeste", DungeonLayout.WEST_ROOM, 400, q -> false);
+        stage("sello_oeste", DungeonLayout.WEST_SEAL, 100, q -> !q.westSealed());
+        stage("ala_este", DungeonLayout.EAST_ROOM, 400, q -> false);
+        stage("sello_este", DungeonLayout.EAST_SEAL, 100, q -> !q.eastSealed());
+        stage("camara", DungeonLayout.ARENA, 2400, DungeonManager.Progress::won);
         pause(200);
         run(p -> {
-            note("mazmorra fin: " + (inRift(p) ? "sigue adentro" : "salio") + ", nivel " + ModCapabilities.get(p).getLevel()
+            shot("d_fin");
+            note("mazmorra fin: " + DungeonManager.progress(p) + ", nivel " + ModCapabilities.get(p).getLevel()
                     + ", objetos " + items(p));
             DungeonManager.leave(p);
             p.getAbilities().invulnerable = false;
         });
         pause(60);
+    }
+
+    /** Va a un punto de la mazmorra y mata lo que haya hasta que se cumpla `ready` o se acabe el tiempo. */
+    private static void stage(String name, DungeonLayout.Pos pos, int limit,
+                              java.util.function.Predicate<DungeonManager.Progress> ready) {
+        double[] at = new double[2];
+        int[] killed = new int[1];
+        TASKS.add((p, t) -> {
+            DungeonManager.Progress state = DungeonManager.progress(p);
+            if (!inRift(p) || state == null) {
+                note("mazmorra " + name + ": ya estaba fuera");
+                return true;
+            }
+            if (t == 0) {
+                // El origen cae en múltiplos de 512; en la mazmorra espejada las alas van del otro lado.
+                at[0] = (int) Math.round(p.getX() / 512.0D) * 512 + (state.mirror() ? -pos.x() : pos.x()) + 0.5D;
+                at[1] = pos.z() + 0.5D;
+            }
+            boolean seal = name.startsWith("sello");
+            if (t % 40 == 0) {
+                p.teleportTo(p.serverLevel(), at[0], DungeonBuilder.FLOOR + pos.y() + 0.2D, at[1], 0.0F, 10.0F);
+            }
+            if (t == 50) {
+                shot("d_" + name);
+            }
+            if (!seal && t > 55 && t % 30 == 0) {
+                killed[0] += slay(p, 30.0D);
+            }
+            boolean wing = name.startsWith("ala");
+            boolean done = ready.test(state) || (wing || name.equals("puente")) && t >= limit;
+            if (done || t >= limit) {
+                note("mazmorra " + name + ": vencidos " + killed[0] + ", " + (done ? "listo" : "NO AVANZO") + " en " + t + " ticks " + state);
+                return true;
+            }
+            return false;
+        });
     }
 
     private static String items(ServerPlayer p) {

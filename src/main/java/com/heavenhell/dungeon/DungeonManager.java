@@ -205,6 +205,17 @@ public final class DungeonManager {
         player.fallDistance = 0.0F;
     }
 
+    /** Para las pruebas automáticas: cómo va la instancia en la que está el jugador. */
+    public record Progress(boolean mirror, boolean sidesOpen, boolean westSealed, boolean eastSealed, boolean northOpen,
+                           boolean bossSpawned, boolean won) {
+    }
+
+    public static Progress progress(ServerPlayer player) {
+        return RUNS.values().stream().filter(r -> r.members.contains(player.getUUID())).findFirst()
+                .map(r -> new Progress(r.mirror, r.sidesOpen, r.west.sealed, r.east.sealed, r.northOpen, r.boss != null, r.won))
+                .orElse(null);
+    }
+
     public static boolean hasRun(ServerPlayer player) {
         return RUNS.values().stream().anyMatch(r -> r.members.contains(player.getUUID()));
     }
