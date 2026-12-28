@@ -137,6 +137,14 @@ public final class ShotTest {
                 home.getZ() + 0.5D + dz, yaw, pitch));
     }
 
+    /** Vuelve a ponerlo a volar: al tocar el piso deja de hacerlo y las vistas aéreas se caían. */
+    private static void hover(int wait) {
+        server(wait, p -> {
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+        });
+    }
+
     private static void clear(ServerPlayer p) {
         p.serverLevel().getEntitiesOfClass(Entity.class, new AABB(home).inflate(80.0D), e -> !(e instanceof ServerPlayer))
                 .forEach(Entity::discard);
@@ -291,9 +299,10 @@ public final class ShotTest {
         int s = 0;
         for (SettlementType type : SettlementType.values()) {
             int sz = 300 + 120 * s++;
-            server(20, p -> SettlementBuilder.build(p.serverLevel(), type, home.offset(0, 0, sz)));
+            server(20, p -> SettlementBuilder.build(p.serverLevel(), type, home.offset(0, -1, sz)));
             double back = type.capital ? 40.0D : 15.0D;
             look(100, back, type.capital ? 34.0D : 14.0D, sz + back, 135.0F, 28.0F);
+            hover(2);
             add(100, () -> { });
             shot("40_" + type.template + "_aire");
             look(60, 0, type.capital ? 3.0D : 3.0D, sz + (type.capital ? 23.0D : 9.0D), 180.0F, 0.0F);

@@ -4,7 +4,6 @@ import com.heavenhell.client.ClientPlayerData;
 import com.heavenhell.entity.mob.VisitorEntity;
 import com.heavenhell.faction.Faction;
 import com.heavenhell.gear.ForgeCosts;
-import com.heavenhell.gear.IGear;
 import com.heavenhell.network.ModNetwork;
 import com.heavenhell.network.packet.C2STradePacket;
 import com.heavenhell.shop.Offer;
@@ -23,7 +22,7 @@ import java.util.List;
 /** Ventana de tratos de un habitante: a la izquierda lo que entregás, a la derecha lo que recibís. */
 public class TradeScreen extends Screen {
 
-    private static final int W = 300;
+    private static final int W = 330;
     private static final int H = 196;
     private static final int ROW = 24;
     private static final int ROWS = 6;
@@ -104,11 +103,10 @@ public class TradeScreen extends Screen {
             ItemStack result = offer.result().get();
             g.renderItem(result, x + 142, ry + 3);
             g.renderItemDecorations(font, result, x + 142, ry + 3);
-            MutableComponent name = Component.empty();
-            if (result.getItem() instanceof IGear) {
-                name.append(Component.literal("[" + IGear.rank(result).letter() + "] ").withStyle(IGear.rank(result).color()));
+            MutableComponent name = Component.empty().append(result.getItem().getName(result));
+            if (result.getCount() > 1) {
+                name.append(Component.literal(" x" + result.getCount()));
             }
-            name.append(result.getItem().getName(result));
             if (ClientPlayerData.getLevel() < offer.level()) {
                 name = Component.translatable("screen.heavenhell.trade.level", offer.level());
             } else if (offer.xp() > 0) {
