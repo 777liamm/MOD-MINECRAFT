@@ -42,6 +42,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -68,6 +69,12 @@ import java.util.Map;
 public final class BotTest {
 
     private static final boolean ENABLED = System.getenv("HH_BOT") != null;
+    /** Partes a correr, separadas por coma (hechizos, flujos, dano, jefe, fotos); "all" corre todo. */
+    private static final String PARTS = String.valueOf(System.getenv("HH_BOT"));
+
+    private static boolean part(String name) {
+        return PARTS.contains("all") || PARTS.contains(name);
+    }
 
     /** Un paso del guion: se llama en cada tick hasta que devuelve true. */
     private interface Task {
@@ -167,6 +174,15 @@ public final class BotTest {
             }
         } else if (event.getEntity() instanceof ServerPlayer) {
             taken += event.getAmount();
+        }
+    }
+
+    /** Si el jefe que se está peleando sale del mundo, se anota quién lo sacó. */
+    @SubscribeEvent
+    public static void onLeave(EntityLeaveLevelEvent event) {
+        if (ENABLED && !done && target != null && event.getEntity() == target && target.getHealth() > 0.0F) {
+            note("    el rival salio del mundo con vida: " + target.getRemovalReason() + " en " + target.blockPosition());
+            HeavenHellMod.LOGGER.info("BOT quien lo saco", new Throwable());
         }
     }
 
@@ -359,25 +375,31 @@ public final class BotTest {
             goHome(p);
         });
         pause(100);
-        spells();
-        dungeon();
-        for (int tier = 0; tier < 4; tier++) {
-            trial(tier);
+        if (part("hechizos")) {
+            spells();
         }
-        hidden("arena");
-        hidden("temple");
-        anvil();
+        if (part("flujos")) {
+            dungeon();
+            for (int tier = 0; tier < 4; tier++) {
+                trial(tier);
+            }
+            hidden("arena");
+            hidden("temple");
+            anvil();
+        }
         for (SystemClass cls : SystemClass.values()) {
-            if (cls != SystemClass.NONE) {
+            if (cls != SystemClass.NONE && part("dano")) {
                 damage(cls);
             }
         }
         for (SystemClass cls : SystemClass.values()) {
-            if (cls != SystemClass.NONE) {
+            if (cls != SystemClass.NONE && part("jefe")) {
                 boss(cls);
             }
         }
-        photos();
+        if (part("fotos")) {
+            photos();
+        }
     }
 
     /** Muestra cada hechizo de criatura delante de la cámara: si alguno no se puede dibujar, se ve acá. */
@@ -630,6 +652,11 @@ public final class BotTest {
             note(String.format(Locale.ROOT, "%-14s %s en %.0f s, recibio %.0f, muertes %d, vida del jefe %.0f%%", cls.name(),
                     foe[0].isAlive() ? "NO LO MATO" : "lo mato", (t - 130) / 20.0F, taken, deaths,
                     100.0F * foe[0].getHealth() / foe[0].getMaxHealth()));
+            if (!inRift(p) || foe[0].isRemoved()) {
+                note("    jugador en la grieta=" + inRift(p) + " jugador " + p.blockPosition() + " rival " + foe[0].blockPosition()
+                        + " quitado=" + foe[0].getRemovalReason());
+            }
+            target = null;
             foe[0].discard();
             target = null;
             return true;

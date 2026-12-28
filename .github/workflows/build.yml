@@ -104,7 +104,7 @@ jobs:
 
   # Solo cuando el mensaje del cambio dice [bot]: un jugador automático juega, mide y fotografía las habilidades.
   bot:
-    if: contains(github.event.head_commit.message, '[bot]')
+    if: contains(github.event.head_commit.message, '[bot]') || contains(github.event.head_commit.message, '[bot:')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -119,6 +119,8 @@ jobs:
         run: chmod +x gradlew && ./gradlew compileJava --no-daemon -q
       - name: Jugar
         timeout-minutes: 60
+        env:
+          MSG: ${{ github.event.head_commit.message }}
         run: |
           chmod +x gradlew
           mkdir -p run
@@ -128,7 +130,8 @@ jobs:
           test -d run/world || { tail -40 server.log; exit 1; }
           mkdir -p run/saves && cp -r run/world run/saves/shots
           printf 'onboardAccessibility:false\nguiScale:2\npauseOnLostFocus:false\ntutorialStep:none\nrenderDistance:5\nsimulationDistance:6\nsoundCategory_master:0.0\nnarrator:0\njoinedFirstServer:true\nlang:es_ar\n' > run/options.txt
-          HH_BOT=1 timeout 2400 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient --no-daemon --args="--width 854 --height 480 --quickPlaySingleplayer shots" > client.log 2>&1 || true
+          PARTS=$(printf '%s' "$MSG" | grep -o '\[bot[^]]*\]' | head -1 | sed 's/^\[bot:*//; s/\]$//')
+          HH_BOT=${PARTS:-all} timeout 2400 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient --no-daemon --args="--width 854 --height 480 --quickPlaySingleplayer shots" > client.log 2>&1 || true
           grep -E "BOT |/(ERROR|FATAL)\]|Crash Report|^Caused by|at .*com\.heavenhell" client.log | cut -c1-300 | head -150
           tail -15 client.log | cut -c1-240
           mkdir -p out && cp run/bot.txt client.log out/ 2>/dev/null || true
