@@ -517,9 +517,13 @@ def pantalla(f, empuñadura, escala, angulo, escala1, gui=True):
     for base, nombre, esc, rz, rz_v, tr, s0 in (('t', 'thirdperson', escala, angulo - 45, angulo, [0, 4.0, 0.5], 0.85),
                                                 ('f', 'firstperson', escala1, -20, 25, [1.13, 3.2, 1.13], 0.68)):
         t = np.array(tr) + rot_matrix(0, -90, rz_v) @ (vanilla * s0) - rot_matrix(0, -90, rz) @ (mano * esc)
+        if base == 'f':  # algo corrida al centro y girada para que se vea la cara del arma
+            t = t + np.array([-2.6, 1.2, 0.0])
         t = [round(float(v), 3) for v in t]
-        out[nombre + '_righthand'] = {"rotation": [0, -90, rz], "translation": t, "scale": [esc] * 3}
-        out[nombre + '_lefthand'] = {"rotation": [0, 90, -rz], "translation": t, "scale": [esc] * 3}
+        rot_y = -78 if base == 'f' else -90
+        rz = -12 if base == 'f' else rz
+        out[nombre + '_righthand'] = {"rotation": [0, rot_y, rz], "translation": t, "scale": [esc] * 3}
+        out[nombre + '_lefthand'] = {"rotation": [0, -rot_y, -rz], "translation": t, "scale": [esc] * 3}
     # inventario: en diagonal, llenando la casilla
     ancho, alto = (x1 - x0) * U, (y1 - y0) * U
     diag = (ancho + alto) * 0.7071
@@ -534,6 +538,40 @@ def pantalla(f, empuñadura, escala, angulo, escala1, gui=True):
     return out
 
 
+def encuadrar(elements, display):
+    """Primera persona: corre el arma para que no se corte a la derecha ni quede escondida abajo.
+    Proyecta las esquinas del modelo como lo hace el juego (mano en 0.56 -0.52 -0.72, fov 70, 16:9)."""
+    d = display['firstperson_righthand']
+    rx, ry, rz = d['rotation']
+    giro = rot_matrix(rx, 0, 0) @ rot_matrix(0, ry, 0) @ rot_matrix(0, 0, rz)
+    pts = []
+    for e in elements:
+        for x in (e['from'][0], e['to'][0]):
+            for y in (e['from'][1], e['to'][1]):
+                for z in (e['from'][2], e['to'][2]):
+                    pts.append((np.array([x, y, z]) / 16.0 - 0.5) * d['scale'][0])
+    pts = np.array(pts) @ giro.T + np.array([0.56, -0.52, -0.72])
+    foco = 0.5 / math.tan(math.radians(35))  # en alturas de pantalla
+    t = np.array(d['translation'], float)
+
+    def bordes():
+        p = pts + t / 16.0
+        p = p[p[:, 2] < -0.08]
+        x = 0.5 + foco * p[:, 0] / -p[:, 2] / (16 / 9)
+        y = 0.5 - foco * p[:, 1] / -p[:, 2]
+        return x.max(), y.min()
+    for _ in range(60):
+        derecha, arriba = bordes()
+        if derecha > 0.97:
+            t[0] -= 0.25
+        elif arriba > 0.55:  # armas cortas: que se vean enteras
+            t[1] += 0.25
+        else:
+            break
+    d['translation'] = [round(float(v), 3) for v in t]
+    display['firstperson_lefthand'] = dict(display['firstperson_lefthand'], translation=d['translation'])
+
+
 def guardar(nombre, f, display):
     f.cerrar()
     tex, pos = f.textura()
@@ -542,6 +580,7 @@ def guardar(nombre, f, display):
         json.dump({"animation": {"frametime": 2, "frames": list(range(FRAMES)) + [{"index": FRAMES - 1, "time": 30}]}}, fh)
     model = {"gui_light": "front", "textures": {"0": "heavenhell:item/" + nombre, "particle": "heavenhell:item/" + nombre},
              "elements": f.modelo(nombre, pos), "display": display}
+    encuadrar(model["elements"], display)
     with open(ASSETS + 'models/item/%s.json' % nombre, 'w') as fh:
         json.dump(model, fh, separators=(',', ':'))
     return len(model["elements"])
