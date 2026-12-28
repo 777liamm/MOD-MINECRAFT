@@ -101,3 +101,40 @@ jobs:
           gh release delete capturas --yes --cleanup-tag || true
           gh release create capturas capturas.zip --prerelease --title "Capturas de prueba" \
             --notes "Fotos automáticas del juego." --target "${{ github.sha }}"
+
+  # Solo cuando el mensaje del cambio dice [bot]: un jugador automático juega, mide y fotografía las habilidades.
+  bot:
+    if: contains(github.event.head_commit.message, '[bot]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v3
+      - name: Pantalla virtual
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri >/dev/null
+      - name: Jugar
+        timeout-minutes: 50
+        run: |
+          chmod +x gradlew
+          mkdir -p run
+          echo "eula=true" > run/eula.txt
+          printf 'online-mode=false\nlevel-type=minecraft\\:flat\nspawn-protection=0\n' > run/server.properties
+          HH_SMOKE=1 timeout 600 ./gradlew runServer --no-daemon > server.log 2>&1 || true
+          mkdir -p run/saves && cp -r run/world run/saves/shots
+          printf 'onboardAccessibility:false\nguiScale:2\npauseOnLostFocus:false\ntutorialStep:none\nrenderDistance:5\nsimulationDistance:6\nsoundCategory_master:0.0\nnarrator:0\njoinedFirstServer:true\nlang:es_ar\n' > run/options.txt
+          HH_BOT=1 timeout 2400 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient --no-daemon --args="--width 854 --height 480 --quickPlaySingleplayer shots" > client.log 2>&1 || true
+          grep -E "BOT |/(ERROR|FATAL)\]|Crash Report|^Caused by|at .*com\.heavenhell" client.log | cut -c1-300 | head -150
+          tail -15 client.log | cut -c1-240
+          mkdir -p out && cp run/bot.txt client.log out/ 2>/dev/null || true
+          cp run/screenshots/*.png out/ 2>/dev/null || true
+          cd out && zip -q ../bot.zip *
+      - name: Publicar el resultado
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete bot --yes --cleanup-tag || true
+          gh release create bot bot.zip --prerelease --title "Jugador automatico" \
+            --notes "Informe y fotos del jugador automatico." --target "${{ github.sha }}"
