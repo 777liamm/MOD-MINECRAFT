@@ -512,7 +512,7 @@ def pantalla(f, empuñadura, escala, angulo, escala1, gui=True):
     mano = np.array([0.0, -16 + empuñadura * U - 8, 0.0])
     vanilla = np.array([-5.0, -5.0, 0.0])
     # En primera persona un arma larga tapa la pantalla: se achica según su largo.
-    escala1 = min(escala1, 14.0 / ((y1 - y0) * U))
+    escala1 = min(escala1, 14.0 / ((y1 - y0) * U), 0.4)  # tope: la daga se veia como un espadon
     out = {}
     for base, nombre, esc, rz, rz_v, tr, s0 in (('t', 'thirdperson', escala, angulo - 45, angulo, [0, 4.0, 0.5], 0.85),
                                                 ('f', 'firstperson', escala1, -20, 25, [1.13, 3.2, 1.13], 0.68)):
