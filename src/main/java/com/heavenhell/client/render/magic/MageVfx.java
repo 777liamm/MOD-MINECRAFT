@@ -162,8 +162,10 @@ public final class MageVfx {
         v.move(0, 0.01D, 0);
         v.floor(HALO.get(el), 0, 2.4F * grow, 0, W, 0.8F * fade, true);
         v.pop();
-        // motas que suben del círculo
-        for (int i = 0; i < 10; i++) {
+        Minecraft mc = Minecraft.getInstance();
+        boolean own = owner == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson();
+        // motas que suben del círculo (en primera persona pasarían pegadas a la cámara)
+        for (int i = 0; !own && i < 10; i++) {
             float rise = (age * 0.07F + rand(i, 3)) % 1.0F;
             float a = i * 0.628F + age * 0.05F;
             v.push();
@@ -173,12 +175,14 @@ public final class MageVfx {
         }
 
         // sello delante de la mano
-        Minecraft mc = Minecraft.getInstance();
-        boolean own = owner == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson();
         Vec3 look = owner.getViewVector(pt);
-        Vec3 focus = look.scale(1.25D).add(0.0D, owner.getEyeHeight() - (own ? 0.55D : 0.3D), 0.0D);
+        Vec3 focus = look.scale(1.25D).add(0.0D, owner.getEyeHeight() - (own ? 0.62D : 0.3D), 0.0D);
+        if (own) {      // hacia la mano derecha, para no tapar lo que se apunta
+            Vec3 right = Vec3.directionFromRotation(0.0F, owner.getViewYRot(pt) + 90.0F);
+            focus = focus.add(right.scale(0.42D));
+        }
         v.move(focus.x, focus.y, focus.z);
-        float size = own ? 0.34F : 0.75F;
+        float size = own ? 0.24F : 0.75F;
         float flash = age - span;
         v.push();
         v.aim(owner.getViewYRot(pt), owner.getViewXRot(pt));
@@ -197,8 +201,8 @@ public final class MageVfx {
                 v.pop();
             }
         } else if (flash < 6.0F) {
-            v.billboard(STAR.get(el), (int) (flash * 8.0F / 6.0F), own ? 0.55F : 1.3F, 0, W, 1.0F, false);
-            halo(v, el, own ? 0.6F : 1.4F, 1.0F - flash / 6.0F);
+            v.billboard(STAR.get(el), (int) (flash * 8.0F / 6.0F), own ? 0.36F : 1.3F, 0, W, 1.0F, false);
+            halo(v, el, own ? 0.4F : 1.4F, 1.0F - flash / 6.0F);
         }
         v.pop();
     }
@@ -206,8 +210,9 @@ public final class MageVfx {
     // ------------------------------------------------------------------ proyectiles
 
     private static void bolt(Vfx v, ArcaneEntity e, float age) {
-        v.billboard(ORB.get(Element.ARCANE), (int) age, 0.55F, age * 9.0F, W, 1.0F, false);
-        halo(v, Element.ARCANE, 1.1F, 0.95F);
+        float near = 0.4F + 0.6F * clamp01(age / 4.0F);
+        v.billboard(ORB.get(Element.ARCANE), (int) age, 0.55F * near, age * 9.0F, W, 1.0F, false);
+        halo(v, Element.ARCANE, 1.1F * near, 0.95F);
         v.aim(e.getYRot(), e.getXRot());
         float len = Math.min(2.6F, age * 0.9F);
         v.tail(TAIL_ARCANE, (int) age, len, 0.34F, W, 1.0F, false);
@@ -226,8 +231,9 @@ public final class MageVfx {
     }
 
     private static void fire(Vfx v, ArcaneEntity e, float age) {
-        v.billboard(ORB.get(Element.FIRE), (int) age, 0.7F, -age * 14.0F, W, 1.0F, false);
-        halo(v, Element.FIRE, 1.5F, 1.0F);
+        float near = 0.35F + 0.65F * clamp01(age / 4.0F);
+        v.billboard(ORB.get(Element.FIRE), (int) age, 0.7F * near, -age * 14.0F, W, 1.0F, false);
+        halo(v, Element.FIRE, 1.5F * near, 1.0F);
         v.aim(e.getYRot(), e.getXRot());
         float len = Math.min(3.2F, age);
         v.tail(TAIL_FIRE, (int) age, len, 0.55F, W, 1.0F, false);
@@ -235,7 +241,7 @@ public final class MageVfx {
             float k = (age * 0.13F + i / 8.0F) % 1.0F;
             v.push();
             v.move((rand(i, 1) - 0.5F) * k, (rand(i, 2) - 0.3F) * k, -k * len);
-            v.billboard(SPARK.get(Element.FIRE), (int) (k * 3.99F), 0.18F, 0, W, 1.0F, false);
+            v.billboard(SPARK.get(Element.FIRE), (int) (k * 3.99F), 0.18F * near * near, 0, W, 1.0F, false);
             v.pop();
         }
     }
@@ -413,8 +419,8 @@ public final class MageVfx {
         v.floor(CIRCLE.get(Element.FIRE), 0, 2.0F + 4.0F * wave, age * 2.0F, W, fade, false);
         v.floor(HALO.get(Element.FIRE), 0, 9.0F * wave, 0, W, fade, true);
         v.pop();
-        v.band(RIBBON, 0, 1.0F + 6.5F * wave, 0.8F + 6.0F * wave, 0.0F, 0.9F * fade, 8.0F, age * 0.2F, 0xFFA040, fade, false);
-        v.band(RIBBON, 0, 0.6F + 4.0F * wave, 0.4F + 3.2F * wave, 0.0F, 2.0F * fade, 5.0F, -age * 0.3F, 0xFF6020, 0.8F * fade, false);
+        v.band(RIBBON, 0, 1.0F + 6.5F * wave, 0.8F + 6.0F * wave, 0.0F, 0.4F * fade, 8.0F, age * 0.2F, 0xFFA040, fade, false);
+        v.band(RIBBON, 0, 0.6F + 4.0F * wave, 0.4F + 3.2F * wave, 0.0F, 0.9F * fade, 5.0F, -age * 0.3F, 0xFF6020, 0.8F * fade, false);
         v.push();
         v.move(0, 1.4D, 0);
         halo(v, Element.FIRE, 4.2F * out(age / 3.0F), clamp01(1.0F - age / 12.0F));
@@ -535,7 +541,7 @@ public final class MageVfx {
         v.floor(CIRCLE.get(el), 0, 0.6F + 3.9F * t, age * 7.0F, W, fade, false);
         v.floor(HALO.get(el), 0, 0.8F + 5.0F * t, 0, W, fade, true);
         v.pop();
-        v.band(RIBBON, 0, 0.5F + 4.2F * t, 0.3F + 3.8F * t, 0.0F, 0.8F * fade, 7.0F, age * 0.2F, 0xC890FF, fade, false);
+        v.band(RIBBON, 0, 0.5F + 4.2F * t, 0.3F + 3.8F * t, 0.0F, 0.45F * fade, 7.0F, age * 0.2F, 0xC890FF, fade, false);
         for (int i = 0; i < 10; i++) {      // puntas de maná que brotan en el borde
             float up = spring((age - 2 - (i % 3)) / 5.0F) * fade;
             v.push();
@@ -610,7 +616,7 @@ public final class MageVfx {
         v.floor(CIRCLE.get(Element.FIRE), 0, 5.0F * out(age / 7.0F), age * 3.0F, W, fade, false);
         v.floor(CIRCLE.get(Element.FIRE), 0, 5.0F * (1.0F - 0.7F * t), -age * 8.0F, 0xFFD080, 0.85F * fade, false);
         v.floor(HALO.get(Element.FIRE), 0, 7.0F * out(age / 7.0F), 0, W, fade * (0.6F + 0.4F * t), true);
-        v.band(RIBBON, 0, 5.0F, 5.0F, 0.0F, 0.6F + 1.2F * t, 8.0F, age * 0.25F, 0xFF8030, 0.8F * fade, false);
+        v.band(RIBBON, 0, 5.0F, 5.0F, 0.0F, 0.25F + 0.3F * t, 8.0F, age * 0.25F, 0xFF8030, 0.7F * fade, false);
         for (int i = 0; i < 14; i++) {
             float rise = (age * 0.09F + rand(i, 22)) % 1.0F;
             float a = i * 2.4F;
@@ -625,7 +631,7 @@ public final class MageVfx {
         Vec3 dir = e.getDeltaMovement();
         dir = dir.lengthSqr() < 1.0E-4D ? new Vec3(0.31D, -0.93D, 0.19D) : dir.normalize();
         float grow = out(age / 6.0F);
-        halo(v, Element.FIRE, 3.6F * grow, 1.0F);
+        halo(v, Element.FIRE, 2.4F * grow, 0.7F);
         // cola hacia atrás
         v.push();
         v.aim((float) (Mth.atan2(dir.z, dir.x) * Mth.RAD_TO_DEG) - 90.0F, (float) (-Math.asin(dir.y) * Mth.RAD_TO_DEG));
