@@ -756,11 +756,19 @@ public final class BotTest {
                     ModCapabilities.get(p).setEquipped(0, skill.getId());
                     AwakeningManager.sync(p);
                     p.connection.teleport(p.getX(), p.getY(), p.getZ(), 0.0F, 12.0F);
-                    spawnDummy(p, 5.0D, 1024.0D);
+                    spawnDummy(p, skill.getId().contains("bite") ? 2.6D : 5.0D, 1024.0D);
+                    for (int g = 0; g < 3; g++) {
+                        ModCapabilities.get(p).setSouls(g, 4);
+                    }
+                    if (cls == SystemClass.SHADOW_MONARCH && !skill.getId().contains("grasp")) {
+                        // una sombra propia delante, para las órdenes e intercambios
+                        com.heavenhell.entity.mob.ShadowSoldierEntity.spawn(p, 0, p.position().add(1.0D, 0.0D, 3.5D), 40, 1200);
+                    }
                 });
                 pause(25);
                 TASKS.add((p, t) -> {
                     if (t == 0) {
+                        SkillManager.fillPenance(p);
                         SkillManager.cast(p, 0);
                     }
                     int hold = skill.isCharged() ? Math.max(10, skill.getMaxCharge() / 2) : 0;

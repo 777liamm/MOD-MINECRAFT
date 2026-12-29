@@ -237,20 +237,7 @@ final class KnightSkills {
             return false;
         }
         ServerLevel level = player.serverLevel();
-        Vec3 dir = player.getLookAngle();
-        Vec3 eye = player.getEyePosition();
-        BlockHitResult hit = level.clip(new ClipContext(eye, eye.add(dir.scale(8.0D)), ClipContext.Block.COLLIDER,
-                ClipContext.Fluid.NONE, player));
-        double distance = hit.getType() == HitResult.Type.MISS ? 8.0D : Math.max(0.0D, eye.distanceTo(hit.getLocation()) - 0.6D);
-
-        Vec3 destination = null;
-        for (double d = distance; d >= 1.0D; d -= 0.5D) {
-            Vec3 feet = eye.add(dir.scale(d)).subtract(0.0D, player.getEyeHeight(), 0.0D);
-            if (level.noCollision(player, player.getBoundingBox().move(feet.subtract(player.position())))) {
-                destination = feet;
-                break;
-            }
-        }
+        Vec3 destination = SpellUtil.blinkDestination(player, 8.0D, 1.0D);
         if (destination == null) {
             return false;
         }

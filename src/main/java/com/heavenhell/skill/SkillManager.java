@@ -45,6 +45,13 @@ public final class SkillManager {
 
     // ------------------------------------------------------------------ estado
 
+    /** Solo para las pruebas automáticas: deja juntada la penitencia que pide la absolución. */
+    public static void fillPenance(ServerPlayer player) {
+        PlayerSkillState state = state(player);
+        state.penance = 30.0F;
+        state.penanceTime = player.level().getGameTime();
+    }
+
     public static PlayerSkillState state(ServerPlayer player) {
         return STATES.computeIfAbsent(player.getUUID(), id -> new PlayerSkillState());
     }
