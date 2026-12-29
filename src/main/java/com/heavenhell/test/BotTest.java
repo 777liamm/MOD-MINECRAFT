@@ -776,7 +776,7 @@ public final class BotTest {
                         SkillManager.release(p, 0);
                     }
                     // el mago se fotografía en sus cuatro tiempos; el resto, dos veces
-                    int[] at = cls == SystemClass.MAGE ? mageShots(skill.getId()) : new int[]{4, 14};
+                    int[] at = cls == SystemClass.MAGE ? mageShots(skill.getId()) : new int[]{4, 14, 26};
                     for (int i = 0; i < at.length; i++) {
                         if (t == hold + at[i]) {
                             shot((first ? "v_" : "s_") + cls.name().toLowerCase(Locale.ROOT) + "_" + skill.getId() + "_" + (char) ('a' + i));

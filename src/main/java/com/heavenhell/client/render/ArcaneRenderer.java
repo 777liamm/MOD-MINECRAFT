@@ -128,6 +128,20 @@ public class ArcaneRenderer extends EntityRenderer<ArcaneEntity> {
         aim(pose, ownerYaw(e, pt), 0.0F);
         pose.translate(0.0F, 1.05F, 0.0F);
         pose.mulPose(Axis.ZP.rotationDegrees(-18.0F));
+        // el arco que deja la hoja
+        float now = Mth.clamp(age / 6.0F, 0.0F, 1.0F);
+        float head = -115.0F + 230.0F * (1.0F - (1.0F - now) * (1.0F - now) * (1.0F - now));
+        float late = Mth.clamp((age - 3.0F) / 6.0F, 0.0F, 1.0F);
+        float tail = -115.0F + 230.0F * late * late;
+        if (head - tail > 8.0F) {
+            float[][] dirs = new float[17][];
+            for (int i = 0; i <= 16; i++) {
+                float a = Mth.lerp(i / 16.0F, tail, head) * Mth.DEG_TO_RAD;
+                dirs[i] = new float[]{Mth.sin(a), 0.0F, Mth.cos(a)};
+            }
+            com.heavenhell.client.render.magic.SchoolVfx.swordTrail(pose, buffers, this.entityRenderDispatcher.camera, 2,
+                    dirs, 1.85F, 0.8F, (int) age);
+        }
         // tajo horizontal de un lado al otro, con dos imágenes rezagadas
         for (int ghost = 2; ghost >= 0; ghost--) {
             float t = Mth.clamp((age - ghost * 0.7F) / 6.0F, 0.0F, 1.0F);

@@ -146,7 +146,7 @@ public final class SchoolVfx {
     private static void burst(Vfx v, Element el, float age, float life, float radius, int salt) {
         float frames = Math.min(life, 16.0F);
         if (age < 6) {
-            v.billboard(STAR.get(el), (int) (age * 8.0F / 6.0F), radius * 1.15F, 0, W, 1.0F, false);
+            v.billboard(STAR.get(el), (int) (age * 8.0F / 6.0F), Math.min(1.5F, radius * 1.15F), 0, W, 1.0F, false);
         }
         v.billboard(HALO.get(el), 0, radius * 1.3F * out(age / 3.0F), 0, W, clamp01(1.0F - age / frames), true);
         if (radius <= 2.2F) {
