@@ -692,6 +692,18 @@ public final class BotTest {
         pause(40);
     }
 
+    /** Ticks de las fotos de cada conjuro: preparación, salida, desarrollo e impacto. */
+    private static int[] mageShots(String id) {
+        return switch (id) {
+            case "arcane_bolt", "fire_bolt", "frost_spike", "wind_burst" -> new int[]{5, 9, 11, 17};
+            case "meteor" -> new int[]{8, 22, 33, 40};
+            case "updraft", "arcane_step" -> new int[]{2, 6, 10, 18};
+            case "flame_ring", "tornado" -> new int[]{9, 19, 30, 55};
+            case "whirlpool", "blizzard", "healing_bubble" -> new int[]{9, 24, 40, 60};
+            default -> new int[]{9, 16, 21, 29};
+        };
+    }
+
     /** Dos fotos de cada habilidad activa, con la cámara atrás. */
     private static void photos() {
         Entity[] camera = new Entity[1];
@@ -724,7 +736,7 @@ public final class BotTest {
         pause(10);
         for (SystemClass cls : SystemClass.values()) {
             for (Skill skill : Skills.forClass(cls)) {
-                if (cls == SystemClass.NONE || skill.isPassive()) {
+                if (cls == SystemClass.NONE || skill.isPassive() || (PARTS.contains("mago") && cls != SystemClass.MAGE)) {
                     continue;
                 }
                 run(p -> {
@@ -747,13 +759,14 @@ public final class BotTest {
                     if (skill.isCharged() && t == hold) {
                         SkillManager.release(p, 0);
                     }
-                    if (t == hold + 4) {
-                        shot("s_" + cls.name().toLowerCase(Locale.ROOT) + "_" + skill.getId() + "_a");
+                    // el mago se fotografía en sus cuatro tiempos; el resto, dos veces
+                    int[] at = cls == SystemClass.MAGE ? mageShots(skill.getId()) : new int[]{4, 14};
+                    for (int i = 0; i < at.length; i++) {
+                        if (t == hold + at[i]) {
+                            shot("s_" + cls.name().toLowerCase(Locale.ROOT) + "_" + skill.getId() + "_" + (char) ('a' + i));
+                        }
                     }
-                    if (t == hold + 14) {
-                        shot("s_" + cls.name().toLowerCase(Locale.ROOT) + "_" + skill.getId() + "_b");
-                    }
-                    return t >= hold + 18;
+                    return t >= hold + at[at.length - 1] + 4;
                 });
             }
         }

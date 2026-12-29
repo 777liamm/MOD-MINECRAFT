@@ -32,7 +32,9 @@ public class ArcaneEntity extends Entity {
         FIRE(40), ICE(40), WIND(10), WAVE(18), PANEL(14), SWING(9), THRUST(11), SLAM(16), RAIN_SWORD(34), RAIN_SPEAR(34),
         RAIN_HAMMER(34),
         BOLT(30), NOVA(16), FLAME_RING(100), MARK(34), METEOR(50), ICE_SPIKES(50), ICE_FALL(24), GUST(14), TORNADO(100),
-        BUBBLE(84), WHIRLPOOL(100), BLADE_RING(34);
+        BUBBLE(84), WHIRLPOOL(100), BLADE_RING(34),
+        /** Preparación de un conjuro (sigue al lanzador), impacto de un proyectil y estallido del meteoro. */
+        CHARGE(20), IMPACT(16), BLAST(34);
 
         public final int life;
 
@@ -47,15 +49,22 @@ public class ArcaneEntity extends Entity {
         /** Efecto de área: no choca con nada, vive su tiempo y se mueve con su velocidad. */
         public boolean zone() {
             return this == NOVA || this == FLAME_RING || this == MARK || this == ICE_SPIKES || this == GUST
-                    || this == TORNADO || this == WHIRLPOOL || this == BLADE_RING;
+                    || this == TORNADO || this == WHIRLPOOL || this == BLADE_RING || this == IMPACT || this == BLAST;
         }
 
         /** Sigue a su dueño (armas en la mano). */
         public boolean held() {
-            return this == SWING || this == THRUST || this == SLAM || this == BUBBLE;
+            return this == SWING || this == THRUST || this == SLAM || this == BUBBLE || this == CHARGE;
         }
     }
 
+    /** Elemento de un conjuro del Mago (define paleta y forma del efecto). */
+    public enum Element {
+        ARCANE, FIRE, ICE, WIND, WATER
+    }
+
+    private static final EntityDataAccessor<Integer> DATA_ELEMENT = SynchedEntityData.defineId(ArcaneEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_SPAN = SynchedEntityData.defineId(ArcaneEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_KIND = SynchedEntityData.defineId(ArcaneEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_OWNER = SynchedEntityData.defineId(ArcaneEntity.class, EntityDataSerializers.INT);
 
@@ -88,6 +97,36 @@ public class ArcaneEntity extends Entity {
         return e;
     }
 
+    /** Preparación de `windup` ticks alrededor del lanzador; se ve 6 ticks más con el destello de salida. */
+    public static void charge(LivingEntity owner, Element element, int windup) {
+        ArcaneEntity e = new ArcaneEntity(ModEntities.ARCANE.get(), owner.level());
+        e.entityData.set(DATA_KIND, Kind.CHARGE.ordinal());
+        e.entityData.set(DATA_OWNER, owner.getId());
+        e.entityData.set(DATA_ELEMENT, element.ordinal());
+        e.entityData.set(DATA_SPAN, windup);
+        e.owner = owner;
+        e.setPos(owner.getX(), owner.getY(), owner.getZ());
+        owner.level().addFreshEntity(e);
+    }
+
+    public static void impact(LivingEntity owner, Element element, Vec3 at) {
+        ArcaneEntity e = new ArcaneEntity(ModEntities.ARCANE.get(), owner.level());
+        e.entityData.set(DATA_KIND, Kind.IMPACT.ordinal());
+        e.entityData.set(DATA_OWNER, owner.getId());
+        e.entityData.set(DATA_ELEMENT, element.ordinal());   // antes de agregarla: viaja con la aparición
+        e.owner = owner;
+        e.setPos(at.x, at.y, at.z);
+        owner.level().addFreshEntity(e);
+    }
+
+    public Element getElement() {
+        return Element.values()[Mth.clamp(this.entityData.get(DATA_ELEMENT), 0, Element.values().length - 1)];
+    }
+
+    public int getSpan() {
+        return Math.max(1, this.entityData.get(DATA_SPAN));
+    }
+
     public Kind getKind() {
         return Kind.values()[Mth.clamp(this.entityData.get(DATA_KIND), 0, Kind.values().length - 1)];
     }
@@ -100,6 +139,8 @@ public class ArcaneEntity extends Entity {
     protected void defineSynchedData() {
         this.entityData.define(DATA_KIND, 0);
         this.entityData.define(DATA_OWNER, -1);
+        this.entityData.define(DATA_ELEMENT, 0);
+        this.entityData.define(DATA_SPAN, 0);
     }
 
     @Override
@@ -111,7 +152,8 @@ public class ArcaneEntity extends Entity {
             if (holder != null) {
                 this.setPos(holder.getX(), holder.getY(), holder.getZ());
             }
-            if (!this.level().isClientSide && this.tickCount > kind.life) {
+            int life = kind == Kind.CHARGE ? getSpan() + 6 : kind.life;
+            if (!this.level().isClientSide && this.tickCount > life) {
                 discard();
             }
             return;

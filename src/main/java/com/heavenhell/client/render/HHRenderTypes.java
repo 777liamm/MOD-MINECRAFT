@@ -2,7 +2,11 @@ package com.heavenhell.client.render;
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.Util;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.resources.ResourceLocation;
+
+import java.util.function.Function;
 
 /**
  * Tipos de render propios para los efectos de energía: geometría con color por vértice, sin textura.
@@ -39,6 +43,21 @@ public final class HHRenderTypes extends RenderType {
                     .setWriteMaskState(COLOR_DEPTH_WRITE)
                     .setCullState(NO_CULL)
                     .createCompositeState(false));
+
+    private static final Function<ResourceLocation, RenderType> SPRITE_GLOW = Util.memoize(texture ->
+            create("heavenhell_sprite_glow", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, false, false,
+                    RenderType.CompositeState.builder()
+                            .setShaderState(RENDERTYPE_EYES_SHADER)
+                            .setTextureState(new TextureStateShard(texture, false, false))
+                            .setTransparencyState(ADDITIVE_TRANSPARENCY)
+                            .setWriteMaskState(COLOR_WRITE)
+                            .setCullState(NO_CULL)
+                            .createCompositeState(false)));
+
+    /** Sprite que suma luz (halos y destellos), visible por las dos caras. */
+    public static RenderType spriteGlow(ResourceLocation texture) {
+        return SPRITE_GLOW.apply(texture);
+    }
 
     private HHRenderTypes(String name, VertexFormat format, VertexFormat.Mode mode, int bufferSize,
                           boolean affectsCrumbling, boolean sortOnUpload, Runnable setup, Runnable clear) {
