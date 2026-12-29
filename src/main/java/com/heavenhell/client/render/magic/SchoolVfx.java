@@ -163,7 +163,7 @@ public final class SchoolVfx {
                 float d = i == 0 ? 0.0F : radius * (0.35F + 0.4F * rand(i, salt + 3));
                 v.push();
                 v.move(Mth.cos(a) * d, (rand(i, salt + 4) - 0.35F) * radius * 0.6F, Mth.sin(a) * d);
-                v.billboard(BURST.get(el), (int) (t * 10.0F / frames), radius * 0.38F, i * 57.0F, W, 1.0F, false);
+                v.billboard(BURST.get(el), (int) (t * 10.0F / frames), Math.min(1.05F, radius * 0.3F), i * 57.0F, W, 1.0F, false);
                 v.pop();
             }
         }
