@@ -38,6 +38,7 @@ public final class MageVfx {
     private static final Vfx.Sheet CRYSTAL = Vfx.Sheet.of("crystal", 1);
     private static final Vfx.Sheet CRESCENT = Vfx.Sheet.of("crescent", 6);
     private static final Vfx.Sheet STREAK = Vfx.Sheet.of("streak", 1);
+    private static final Vfx.Sheet RIBBON = Vfx.Sheet.of("streak_white", 1);
     private static final Vfx.Sheet WATER = Vfx.Sheet.of("water", 8);
     private static final Vfx.Sheet SPLASH = Vfx.Sheet.of("splash", 8);
     private static final Vfx.Sheet ROCK = Vfx.Sheet.of("rock", 1);
@@ -79,6 +80,8 @@ public final class MageVfx {
             case TORNADO -> tornado(v, age);
             case BUBBLE -> bubble(v, age);
             case WHIRLPOOL -> whirlpool(v, age);
+            case WARP -> warp(v, age);
+            case STORM -> storm(v, age);
             default -> {
                 return false;
             }
@@ -275,32 +278,56 @@ public final class MageVfx {
         v.band(STREAK, 0, 0.7F * grow, 0.35F, -0.8F, -0.1F, 3.0F, age * 0.35F, W, 0.7F * fade, false);
     }
 
+    /** Perfil de la ola visto de costado: {z, y}, de la base de atrás al labio que se vuelca. */
+    private static final float[][] CURL = {{-1.9F, 0.0F}, {-1.0F, 0.55F}, {-0.4F, 1.35F}, {0.15F, 1.95F}, {0.75F, 2.05F},
+            {1.15F, 1.7F}, {1.05F, 1.2F}};
+
     private static void wave(Vfx v, ArcaneEntity e, float age) {
         float grow = out(age / 5.0F) * clamp01((ArcaneEntity.Kind.WAVE.life - age) / 5.0F);
         v.aim(e.getYRot(), 0.0F);
         int parts = 10;
-        for (int layer = 0; layer < 3; layer++) {
-            // frente, cuerpo y cresta que se vuelca
-            float back = layer * 0.42F;
-            float scale = layer == 0 ? 0.62F : layer == 1 ? 1.0F : 0.78F;
-            for (int i = 0; i < parts; i++) {
-                float k0 = i / (float) parts * 2 - 1;
-                float k1 = (i + 1) / (float) parts * 2 - 1;
-                float x0 = k0 * 2.3F;
-                float x1 = k1 * 2.3F;
-                float h0 = (2.0F - 1.1F * k0 * k0) * grow * scale;
-                float h1 = (2.0F - 1.1F * k1 * k1) * grow * scale;
-                float z0 = -k0 * k0 * 0.9F - back;
-                float z1 = -k1 * k1 * 0.9F - back;
-                float lean = 0.55F * grow * scale;
-                v.quad(WATER, (int) age + layer * 3, new float[]{x0, h0, z0 + lean}, new float[]{x1, h1, z1 + lean},
-                        new float[]{x1, 0, z1}, new float[]{x0, 0, z0}, i * 0.5F, 0, (i + 1) * 0.5F, 1, W, 0.92F - layer * 0.12F, false);
+        for (int i = 0; i < parts; i++) {
+            float k0 = i / (float) parts * 2 - 1;
+            float k1 = (i + 1) / (float) parts * 2 - 1;
+            float h0 = (1.0F - 0.42F * k0 * k0 + 0.07F * Mth.sin(age * 0.9F + i)) * grow;
+            float h1 = (1.0F - 0.42F * k1 * k1 + 0.07F * Mth.sin(age * 0.9F + i + 1)) * grow;
+            float x0 = k0 * 2.4F;
+            float x1 = k1 * 2.4F;
+            float b0 = -k0 * k0 * 0.9F;
+            float b1 = -k1 * k1 * 0.9F;
+            for (int j = 0; j < CURL.length - 1; j++) {
+                float[] p = CURL[j];
+                float[] q = CURL[j + 1];
+                v.quad(WATER, (int) age + j, new float[]{x0, q[1] * h0, b0 + q[0] * h0}, new float[]{x1, q[1] * h1, b1 + q[0] * h1},
+                        new float[]{x1, p[1] * h1, b1 + p[0] * h1}, new float[]{x0, p[1] * h0, b0 + p[0] * h0},
+                        i * 0.5F, 0, (i + 1) * 0.5F, j >= CURL.length - 3 ? 0.45F : 1.0F, W, 0.93F, false);
+            }
+            // frente de la ola, hundido bajo el labio
+            v.quad(WATER, (int) age + i, new float[]{x0, 1.2F * h0, b0 + 0.45F * h0}, new float[]{x1, 1.2F * h1, b1 + 0.45F * h1},
+                    new float[]{x1, 0, b1 + 0.75F * h1}, new float[]{x0, 0, b0 + 0.75F * h0}, i * 0.5F, 0.3F, (i + 1) * 0.5F, 1,
+                    0xC8E8FF, 0.85F, false);
+        }
+        for (int side = -1; side <= 1; side += 2) {      // tapas: de costado se ve el rulo entero
+            float h = 0.58F * grow;
+            float x = side * 2.4F;
+            for (int j = 0; j < CURL.length - 1; j++) {
+                float[] p = CURL[j];
+                float[] q = CURL[j + 1];
+                v.quad(WATER, (int) age + j, new float[]{x, p[1] * h, -0.9F + p[0] * h}, new float[]{x, q[1] * h, -0.9F + q[0] * h},
+                        new float[]{x, 0, -0.9F + q[0] * h}, new float[]{x, 0, -0.9F + p[0] * h},
+                        j * 0.35F, 0, (j + 1) * 0.35F, 1, 0xE0F4FF, 0.9F, false);
             }
         }
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < 7; i++) {
+            float x = -2.1F + i * 0.7F;
+            float k = x / 2.4F;
             v.push();
-            v.move(-2.1F + i * 0.84F, 0.2F, 0.5F - (i - 2.5F) * (i - 2.5F) * 0.1F);
-            v.billboard(SPLASH, (int) (age + i * 3) % 8, 0.75F * grow, 0, W, grow, false);
+            v.move(x, 0.15F, -k * k * 0.9F + 1.1F * grow);
+            v.billboard(SPLASH, (int) (age + i * 3) % 8, 0.7F * grow, 0, W, grow, false);
+            v.pop();
+            v.push();
+            v.move(x, 2.0F * (1.0F - 0.42F * k * k) * grow, -k * k * 0.9F + 1.0F * grow);
+            v.billboard(SPARK.get(Element.WATER), (int) (age + i) % 4, 0.22F, 0, W, grow, false);
             v.pop();
         }
     }
@@ -386,16 +413,28 @@ public final class MageVfx {
         v.floor(CIRCLE.get(Element.FIRE), 0, 2.0F + 4.0F * wave, age * 2.0F, W, fade, false);
         v.floor(HALO.get(Element.FIRE), 0, 9.0F * wave, 0, W, fade, true);
         v.pop();
-        v.band(STREAK, 0, 1.0F + 6.5F * wave, 0.8F + 6.0F * wave, 0.0F, 0.9F * fade, 8.0F, age * 0.2F, 0xFFA040, fade, false);
-        v.band(STREAK, 0, 0.6F + 4.0F * wave, 0.4F + 3.2F * wave, 0.0F, 2.0F * fade, 5.0F, -age * 0.3F, 0xFF6020, 0.8F * fade, false);
+        v.band(RIBBON, 0, 1.0F + 6.5F * wave, 0.8F + 6.0F * wave, 0.0F, 0.9F * fade, 8.0F, age * 0.2F, 0xFFA040, fade, false);
+        v.band(RIBBON, 0, 0.6F + 4.0F * wave, 0.4F + 3.2F * wave, 0.0F, 2.0F * fade, 5.0F, -age * 0.3F, 0xFF6020, 0.8F * fade, false);
         v.push();
         v.move(0, 1.4D, 0);
-        halo(v, Element.FIRE, 6.0F * out(age / 3.0F), clamp01(1.0F - age / 14.0F));
-        if (age < 18) {
-            v.billboard(BURST, (int) (age * 10.0F / 18.0F), 5.0F, 0, W, 1.0F, false);
+        halo(v, Element.FIRE, 4.2F * out(age / 3.0F), clamp01(1.0F - age / 12.0F));
+        if (age < 15) {
+            v.billboard(BURST, (int) (age * 10.0F / 15.0F), 3.2F, 0, W, 1.0F, false);
         }
         sparks(v, Element.FIRE, 30, age, 24, 6.5F, 3.5F, 61);
         v.pop();
+        for (int i = 0; i < 9; i++) {
+            float t = age - 2.0F - i * 0.9F;
+            if (t <= 0 || t >= 14) {
+                continue;
+            }
+            float a2 = i * 2.4F;
+            float d = 1.4F + 2.4F * rand(i, 40);
+            v.push();
+            v.move(Mth.cos(a2) * d, 0.5F + 2.2F * rand(i, 41), Mth.sin(a2) * d);
+            v.billboard(BURST, (int) (t * 10.0F / 14.0F), 1.4F + 0.7F * rand(i, 42), i * 40.0F, W, 1.0F, false);
+            v.pop();
+        }
         for (int i = 0; i < 16; i++) {      // llamas que quedan ardiendo
             float a = i * 0.39F;
             float d = 1.4F + 2.8F * rand(i, 9);
@@ -428,6 +467,59 @@ public final class MageVfx {
         }
     }
 
+    // ------------------------------------------------------------------ paso y tormenta
+
+    /** Columna de cintas que se cierra donde desaparece o aparece el mago. */
+    private static void warp(Vfx v, float age) {
+        float life = ArcaneEntity.Kind.WARP.life;
+        float fade = clamp01((life - age) / 5.0F);
+        float t = clamp01(age / life);
+        Element el = Element.ARCANE;
+        v.push();
+        v.move(0, 0.06D, 0);
+        v.floor(CIRCLE.get(el), 0, 1.5F * out(age / 3.0F), age * 14.0F, W, fade, false);
+        v.floor(HALO.get(el), 0, 2.2F, 0, W, fade, true);
+        v.pop();
+        for (int i = 0; i < 3; i++) {
+            float r = 0.95F * (1.0F - out(t)) + 0.15F + i * 0.08F;
+            float y = i * 0.55F + age * 0.11F;
+            v.band(RIBBON, 0, r, r * 0.8F, y, y + 0.55F * fade, 2.0F, age * 0.4F + i * 0.3F, 0xD0A0FF, fade, false);
+        }
+        v.push();
+        v.move(0, 1.0D, 0);
+        if (age < 8) {
+            v.billboard(STAR.get(el), (int) age, 1.3F, 0, W, 1.0F, false);
+        }
+        sparks(v, el, 12, age, life, 1.6F, -1.2F, 91);
+        v.pop();
+    }
+
+    /** La ventisca: un círculo abajo marca el área y otro arriba del que caen los cristales. */
+    private static void storm(Vfx v, float age) {
+        float grow = envelope(age, ArcaneEntity.Kind.STORM.life, 10.0F, 14.0F);
+        Element el = Element.ICE;
+        v.push();
+        v.move(0, 0.06D, 0);
+        v.floor(CIRCLE.get(el), 0, 6.3F * grow, age * 1.5F, W, 0.85F * grow, false);
+        v.floor(HALO.get(el), 0, 7.5F * grow, 0, W, 0.6F * grow, true);
+        v.pop();
+        v.push();
+        v.move(2.5D, 9.2D, 1.0D);
+        v.floor(CIRCLE.get(el), 0, 5.5F * grow, -age * 5.0F, W, grow, false);
+        v.floor(CIRCLE.get(el), 0, 2.8F * grow, age * 11.0F, W, grow, false);
+        v.floor(HALO.get(el), 0, 7.0F * grow, 0, W, 0.8F * grow, true);
+        v.pop();
+        for (int i = 0; i < 70; i++) {
+            float fall = (age * (0.035F + 0.02F * rand(i, 44)) + rand(i, 45)) % 1.0F;
+            float a = i * 2.4F + age * 0.02F;
+            float d = 6.0F * Mth.sqrt(rand(i, 46));
+            v.push();
+            v.move(Mth.cos(a) * d + 2.5F * (1 - fall), 9.0F * (1 - fall), Mth.sin(a) * d + 1.0F * (1 - fall));
+            v.billboard(FLAKE, i, 0.11F, age * 9.0F + i * 30.0F, W, grow, false);
+            v.pop();
+        }
+    }
+
     // ------------------------------------------------------------------ arcano de área
 
     private static void nova(Vfx v, float age) {
@@ -443,7 +535,7 @@ public final class MageVfx {
         v.floor(CIRCLE.get(el), 0, 0.6F + 3.9F * t, age * 7.0F, W, fade, false);
         v.floor(HALO.get(el), 0, 0.8F + 5.0F * t, 0, W, fade, true);
         v.pop();
-        v.band(STREAK, 0, 0.5F + 4.2F * t, 0.3F + 3.8F * t, 0.0F, 0.8F * fade, 7.0F, age * 0.2F, 0xC890FF, fade, false);
+        v.band(RIBBON, 0, 0.5F + 4.2F * t, 0.3F + 3.8F * t, 0.0F, 0.8F * fade, 7.0F, age * 0.2F, 0xC890FF, fade, false);
         for (int i = 0; i < 10; i++) {      // puntas de maná que brotan en el borde
             float up = spring((age - 2 - (i % 3)) / 5.0F) * fade;
             v.push();
@@ -491,7 +583,7 @@ public final class MageVfx {
                 v.pop();
             }
         }
-        v.band(STREAK, 0, 3.45F, 3.2F, 0.05F, 0.55F * grow, 6.0F, age * 0.18F, 0xFFB040, 0.9F * fade, false);
+        v.band(RIBBON, 0, 3.45F, 3.2F, 0.05F, 0.55F * grow, 6.0F, age * 0.18F, 0xFFB040, 0.9F * fade, false);
         for (int i = 0; i < 18; i++) {
             float rise = (age * 0.05F + rand(i, 19)) % 1.0F;
             float a = i * 2.4F;
@@ -506,11 +598,19 @@ public final class MageVfx {
     private static void mark(Vfx v, float age) {
         float fade = envelope(age, ArcaneEntity.Kind.MARK.life, 4.0F, 6.0F);
         float t = clamp01(age / 30.0F);
+        v.push();                                    // el portal en el cielo, de donde baja la roca
+        v.move(-3.6D, 9.0D, -2.16D);
+        v.aim(-59.0F, 0.0F);               // perpendicular a la caída
+        v.pitch(-25.0F);
+        float sky = out(age / 8.0F) * clamp01((24.0F - age) / 6.0F);
+        v.floor(CIRCLE.get(Element.FIRE), 0, 2.8F * sky, age * 9.0F, W, sky, false);
+        v.floor(HALO.get(Element.FIRE), 0, 4.0F * sky, 0, W, sky, true);
+        v.pop();
         v.move(0, 0.07D, 0);
         v.floor(CIRCLE.get(Element.FIRE), 0, 5.0F * out(age / 7.0F), age * 3.0F, W, fade, false);
         v.floor(CIRCLE.get(Element.FIRE), 0, 5.0F * (1.0F - 0.7F * t), -age * 8.0F, 0xFFD080, 0.85F * fade, false);
         v.floor(HALO.get(Element.FIRE), 0, 7.0F * out(age / 7.0F), 0, W, fade * (0.6F + 0.4F * t), true);
-        v.band(STREAK, 0, 5.0F, 5.0F, 0.0F, 0.6F + 1.2F * t, 8.0F, age * 0.25F, 0xFF8030, 0.8F * fade, false);
+        v.band(RIBBON, 0, 5.0F, 5.0F, 0.0F, 0.6F + 1.2F * t, 8.0F, age * 0.25F, 0xFF8030, 0.8F * fade, false);
         for (int i = 0; i < 14; i++) {
             float rise = (age * 0.09F + rand(i, 22)) % 1.0F;
             float a = i * 2.4F;
@@ -596,7 +696,7 @@ public final class MageVfx {
     }
 
     private static void iceFall(Vfx v, ArcaneEntity e, float age) {
-        halo(v, Element.ICE, 0.7F, 0.7F);
+        halo(v, Element.ICE, 0.45F, 0.55F);
         v.yaw(e.getId() * 53.0F);
         v.roll(-15.0F);
         v.push();
@@ -724,7 +824,7 @@ public final class MageVfx {
                         (i + 1) * 0.4F - age * 0.06F, 1, W, 0.9F, false);
             }
         }
-        v.band(STREAK, 0, 1.4F * grow, 1.9F * grow, 0.2F, 1.1F, 3.0F, age * 0.45F, 0x9FE0FF, 0.8F * grow, false);
+        v.band(RIBBON, 0, 1.4F * grow, 1.9F * grow, 0.2F, 1.1F, 3.0F, age * 0.45F, 0x9FE0FF, 0.8F * grow, false);
         for (int i = 0; i < 6; i++) {
             float a = i * 1.047F - age * 0.05F;
             v.push();

@@ -696,7 +696,7 @@ public final class BotTest {
     private static int[] mageShots(String id) {
         return switch (id) {
             case "arcane_bolt", "fire_bolt", "frost_spike", "wind_burst" -> new int[]{5, 9, 11, 17};
-            case "meteor" -> new int[]{8, 22, 33, 40};
+            case "meteor" -> new int[]{10, 22, 34, 42};
             case "updraft", "arcane_step" -> new int[]{2, 6, 10, 18};
             case "flame_ring", "tornado" -> new int[]{9, 19, 30, 55};
             case "whirlpool", "blizzard", "healing_bubble" -> new int[]{9, 24, 40, 60};
@@ -706,6 +706,14 @@ public final class BotTest {
 
     /** Dos fotos de cada habilidad activa, con la cámara atrás. */
     private static void photos() {
+        photos(false);
+        if (PARTS.contains("vista")) {
+            photos(true);
+        }
+    }
+
+    /** {@code first}: las mismas habilidades del mago como las ve el jugador, en primera persona. */
+    private static void photos(boolean first) {
         Entity[] camera = new Entity[1];
         run(p -> {
             goHome(p);
@@ -727,7 +735,7 @@ public final class BotTest {
             mc.execute(() -> {
                 mc.options.hideGui = true;
                 mc.options.setCameraType(CameraType.FIRST_PERSON);
-                Entity stand = mc.level.getEntity(id);
+                Entity stand = first ? mc.player : mc.level.getEntity(id);
                 if (stand != null) {
                     mc.setCameraEntity(stand);
                 }
@@ -736,7 +744,7 @@ public final class BotTest {
         pause(10);
         for (SystemClass cls : SystemClass.values()) {
             for (Skill skill : Skills.forClass(cls)) {
-                if (cls == SystemClass.NONE || skill.isPassive() || (PARTS.contains("mago") && cls != SystemClass.MAGE)) {
+                if (cls == SystemClass.NONE || skill.isPassive() || ((first || PARTS.contains("mago")) && cls != SystemClass.MAGE)) {
                     continue;
                 }
                 run(p -> {
@@ -763,7 +771,7 @@ public final class BotTest {
                     int[] at = cls == SystemClass.MAGE ? mageShots(skill.getId()) : new int[]{4, 14};
                     for (int i = 0; i < at.length; i++) {
                         if (t == hold + at[i]) {
-                            shot("s_" + cls.name().toLowerCase(Locale.ROOT) + "_" + skill.getId() + "_" + (char) ('a' + i));
+                            shot((first ? "v_" : "s_") + cls.name().toLowerCase(Locale.ROOT) + "_" + skill.getId() + "_" + (char) ('a' + i));
                         }
                     }
                     return t >= hold + at[at.length - 1] + 4;

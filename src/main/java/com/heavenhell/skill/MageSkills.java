@@ -100,12 +100,11 @@ final class MageSkills {
             return false;
         }
         Vec3 from = player.position();
-        zone(player, Kind.NOVA, from.add(0.0D, 0.1D, 0.0D));
-        ArcaneEntity.impact(player, Element.ARCANE, from.add(0.0D, 1.0D, 0.0D));
+        zone(player, Kind.WARP, from);
         SpellUtil.sound(player, SoundEvents.ILLUSIONER_MIRROR_MOVE, 0.9F, 1.4F);
         player.connection.teleport(to.x, to.y, to.z, player.getYRot(), player.getXRot());
         player.fallDistance = 0.0F;
-        zone(player, Kind.NOVA, to.add(0.0D, 0.1D, 0.0D));
+        zone(player, Kind.WARP, to);
         SpellUtil.sound(player, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0F, 1.6F);
         return true;
     }
@@ -182,8 +181,8 @@ final class MageSkills {
         SpellUtil.sound(player, SoundEvents.BEACON_ACTIVATE, 1.0F, 0.6F);
         zone(player, Kind.MARK, at);
         conjure(player, SwordAnim.CAST_HOLD, Element.FIRE, 14, () -> {
-            Vec3 from = at.add(-5.0D, 15.0D, -3.0D);
-            Vec3 velocity = at.subtract(from).normalize().scale(0.95D);
+            Vec3 from = at.add(-3.6D, 9.0D, -2.16D);        // el portal que dibuja la marca
+            Vec3 velocity = at.subtract(from).normalize().scale(0.62D);
             SpellUtil.soundAt(player.serverLevel(), at, SoundEvents.GHAST_SHOOT, 1.5F, 0.5F);
             ArcaneEntity.spawn(player, Kind.METEOR, from, velocity, (hit, where) -> {
                 ServerLevel level = player.serverLevel();
@@ -262,8 +261,7 @@ final class MageSkills {
     private static boolean blizzard(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
         Vec3 ground = SpellUtil.groundPoint(player, 24.0D);
         SpellUtil.soundAt(player.serverLevel(), ground, SoundEvents.ELYTRA_FLYING, 0.8F, 1.7F);
-        conjure(player, SwordAnim.CAST_HOLD, Element.ICE, 14, () -> {
-        });
+        conjure(player, SwordAnim.CAST_HOLD, Element.ICE, 14, () -> zone(player, Kind.STORM, ground));
         for (int i = 0; i < 36; i++) {
             double angle = i * 2.4D;
             double dist = 6.0D * Math.sqrt((i + 0.5D) / 36.0D);

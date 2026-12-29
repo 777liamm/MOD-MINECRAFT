@@ -75,6 +75,10 @@ final class SpellUtil {
     static Vec3 blinkDestination(ServerPlayer player, double distance, double minDistance) {
         ServerLevel level = player.serverLevel();
         Vec3 dir = player.getLookAngle();
+        // Parado y mirando apenas hacia abajo, el destino quedaba bajo tierra y el salto no salía.
+        if (player.onGround() && dir.y < 0.0D && dir.y > -0.7D) {
+            dir = new Vec3(dir.x, 0.0D, dir.z).normalize();
+        }
         Vec3 eye = player.getEyePosition();
         BlockHitResult hit = level.clip(new ClipContext(eye, eye.add(dir.scale(distance)), ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE, player));

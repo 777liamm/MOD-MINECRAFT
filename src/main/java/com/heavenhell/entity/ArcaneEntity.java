@@ -34,7 +34,9 @@ public class ArcaneEntity extends Entity {
         BOLT(30), NOVA(16), FLAME_RING(100), MARK(34), METEOR(50), ICE_SPIKES(50), ICE_FALL(24), GUST(14), TORNADO(100),
         BUBBLE(84), WHIRLPOOL(100), BLADE_RING(34),
         /** Preparación de un conjuro (sigue al lanzador), impacto de un proyectil y estallido del meteoro. */
-        CHARGE(20), IMPACT(16), BLAST(34);
+        CHARGE(20), IMPACT(16), BLAST(34),
+        /** Destello del paso arcano y círculos de la ventisca. */
+        WARP(14), STORM(92);
 
         public final int life;
 
@@ -49,7 +51,7 @@ public class ArcaneEntity extends Entity {
         /** Efecto de área: no choca con nada, vive su tiempo y se mueve con su velocidad. */
         public boolean zone() {
             return this == NOVA || this == FLAME_RING || this == MARK || this == ICE_SPIKES || this == GUST
-                    || this == TORNADO || this == WHIRLPOOL || this == BLADE_RING || this == IMPACT || this == BLAST;
+                    || this == TORNADO || this == WHIRLPOOL || this == BLADE_RING || this == IMPACT || this == BLAST || this == WARP || this == STORM;
         }
 
         /** Sigue a su dueño (armas en la mano). */

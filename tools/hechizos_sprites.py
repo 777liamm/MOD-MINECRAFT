@@ -250,14 +250,16 @@ def spark_frame(f, ramp):
 
 
 def halo_frame(ramp):
-    """Halo en bandas concéntricas (se dibuja sumando luz, así que va oscuro)."""
+    """Resplandor redondo en muchos escalones finos (se dibuja sumando luz, así que va oscuro)."""
     def fn(x, y):
-        r = math.hypot(x - 16, y - 16)
-        for lim, col, k in ((5, ramp[3], 0.55), (8, ramp[2], 0.42), (11, ramp[1], 0.34), (15, ramp[0], 0.28)):
-            if r < lim:
-                return (int(col[0] * k), int(col[1] * k), int(col[2] * k), 255)
-        return None
-    return field(32, 32, fn)
+        r = math.hypot(x - 32, y - 32) / 31
+        if r >= 1:
+            return None
+        step = int((1 - r) ** 1.7 * 14) / 14
+        col = ramp[1] if r > 0.55 else ramp[2] if r > 0.28 else ramp[3]
+        k = 0.62 * step
+        return (int(col[0] * k), int(col[1] * k), int(col[2] * k), 255)
+    return field(64, 64, fn)
 
 
 # ------------------------------------------------------------------ hielo / viento / agua
@@ -592,6 +594,14 @@ def build():
     out['crystal'] = crystal_texture()
     out['crescent'] = sheet([crescent_frame(f, 6) for f in range(6)])
     out['streak'] = streak_texture()
+    gray = streak_texture()
+    for y in range(gray.height):                 # la misma cinta en blanco y grises, para teñirla de cualquier color
+        for x in range(gray.width):
+            r, g, b, a = gray.getpixel((x, y))
+            if a:
+                v = min(255, int((r + g + b) / 3 * 1.12))
+                gray.putpixel((x, y), (v, v, v, a))
+    out['streak_white'] = gray
     out['water'] = sheet([water_frame(f, 8) for f in range(8)])
     out['splash'] = sheet([splash_frame(f, 8) for f in range(8)])
     out['rock'] = rock_texture()
