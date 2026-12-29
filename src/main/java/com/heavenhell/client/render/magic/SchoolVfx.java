@@ -1,0 +1,625 @@
+package com.heavenhell.client.render.magic;
+
+import com.heavenhell.entity.ArcaneEntity.Element;
+import com.heavenhell.entity.AuraSlashEntity;
+import com.heavenhell.entity.SpellBoltEntity;
+import com.heavenhell.entity.SpellFormEntity;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Camera;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
+
+import java.util.EnumMap;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Las piezas que comparten todas las escuelas (sagrada, abisal, almas, sangre y acero): cortes, proyectiles, formas
+ * sobre el terreno y destellos sueltos. Todo con sprites propios; cada escuela tiene su paleta y su figura.
+ */
+public final class SchoolVfx {
+
+    private static final Map<Element, Vfx.Sheet> CIRCLE = sheets("circle_", 1);
+    private static final Map<Element, Vfx.Sheet> HALO = sheets("halo_", 1);
+    private static final Map<Element, Vfx.Sheet> SPARK = sheets("spark_", 4);
+    private static final Map<Element, Vfx.Sheet> STAR = sheets("star_", 8);
+    private static final Map<Element, Vfx.Sheet> ORB = sheets("orb_", 8);
+    private static final Map<Element, Vfx.Sheet> FLAME = school("flame_", 8);
+    private static final Map<Element, Vfx.Sheet> BURST = school("burst_", 10);
+    private static final Map<Element, Vfx.Sheet> TAIL = school("tail_", 8);
+    private static final Map<Element, Vfx.Sheet> SLASH = school("slash_", 6);
+    private static final Map<Element, Vfx.Sheet> PILLAR = school("pillar_", 8);
+    private static final Map<Element, Vfx.Sheet> LINK = school("link_", 1);
+    private static final Vfx.Sheet RIBBON = Vfx.Sheet.of("streak_white", 1);
+    private static final Vfx.Sheet SHARD = Vfx.Sheet.of("crystal_white", 1);
+    private static final Vfx.Sheet TALISMAN = Vfx.Sheet.of("talisman", 1);
+
+    private static final int W = Vfx.WHITE;
+
+    private SchoolVfx() {
+    }
+
+    private static Map<Element, Vfx.Sheet> sheets(String prefix, int frames) {
+        Map<Element, Vfx.Sheet> map = new EnumMap<>(Element.class);
+        for (Element e : Element.values()) {
+            map.put(e, Vfx.Sheet.of(prefix + e.name().toLowerCase(Locale.ROOT), frames));
+        }
+        return map;
+    }
+
+    private static Map<Element, Vfx.Sheet> school(String prefix, int frames) {
+        Map<Element, Vfx.Sheet> map = new EnumMap<>(Element.class);
+        for (Element e : new Element[]{Element.HOLY, Element.UMBRA, Element.SOUL, Element.BLOOD, Element.STEEL}) {
+            map.put(e, Vfx.Sheet.of(prefix + e.name().toLowerCase(Locale.ROOT), frames));
+        }
+        return map;
+    }
+
+    /** Color principal de la escuela, para cintas y filos teñidos. */
+    private static int tint(Element el) {
+        return switch (el) {
+            case HOLY -> 0xFFD85A;
+            case UMBRA -> 0xC02C7C;
+            case SOUL -> 0x35D09A;
+            case BLOOD -> 0xD01828;
+            default -> 0xA8D0F0;
+        };
+    }
+
+    /** Las formas y los efectos sueltos usan su propia numeración de escuelas. */
+    private static Element formSchool(int school) {
+        return school == SpellFormEntity.HOLY ? Element.HOLY : school == SpellFormEntity.SOUL ? Element.SOUL : Element.UMBRA;
+    }
+
+    // ------------------------------------------------------------------ utilidades
+
+    private static float clamp01(float x) {
+        return Mth.clamp(x, 0.0F, 1.0F);
+    }
+
+    private static float out(float x) {
+        float k = 1.0F - clamp01(x);
+        return 1.0F - k * k * k;
+    }
+
+    private static float rand(int i, int salt) {
+        float s = Mth.sin(i * 12.9898F + salt * 78.233F) * 43758.547F;
+        return s - Mth.floor(s);
+    }
+
+    private static void sparks(Vfx v, Element el, int count, float age, float life, float reach, float gravity, int salt) {
+        float t = clamp01(age / life);
+        if (t >= 1.0F) {
+            return;
+        }
+        for (int i = 0; i < count; i++) {
+            float a = rand(i, salt) * Mth.TWO_PI;
+            float h = rand(i, salt + 1) * 2.0F - 0.6F;
+            float d = reach * (0.45F + 0.55F * rand(i, salt + 2)) * out(t);
+            v.push();
+            v.move(Mth.cos(a) * d, h * d * 0.7F - gravity * t * t, Mth.sin(a) * d);
+            v.billboard(SPARK.get(el), (int) (t * 3.99F), 0.2F, 0, W, 1.0F, false);
+            v.pop();
+        }
+    }
+
+    /** Chispas que llegan de todas partes al origen. */
+    private static void inward(Vfx v, Element el, int count, float age, float reach, float size, int salt) {
+        for (int i = 0; i < count; i++) {
+            float k = 1.0F - (age * 0.09F + rand(i, salt)) % 1.0F;
+            float a = rand(i, salt + 1) * Mth.TWO_PI + age * 0.12F;
+            float h = rand(i, salt + 2) * 2.0F - 1.0F;
+            v.push();
+            v.move(Mth.cos(a) * reach * k, h * reach * k * 0.6F, Mth.sin(a) * reach * k);
+            v.billboard(SPARK.get(el), (int) (k * 3.99F), size, 0, W, 1.0F, false);
+            v.pop();
+        }
+    }
+
+    /** Segmento de cinta entre dos puntos, en dos planos cruzados. */
+    private static void ribbon(Vfx v, Vfx.Sheet sheet, int frame, Vec3 a, Vec3 b, float half, float u0, float u1,
+                               int color, float alpha, boolean glow) {
+        Vec3 dir = b.subtract(a);
+        if (dir.lengthSqr() < 1.0E-6D) {
+            return;
+        }
+        dir = dir.normalize();
+        Vec3 side = dir.cross(Math.abs(dir.y) > 0.9D ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize();
+        Vec3 up = side.cross(dir).normalize();
+        for (Vec3 n : new Vec3[]{side, up}) {
+            Vec3 o = n.scale(half);
+            v.quad(sheet, frame, p(a.add(o)), p(b.add(o)), p(b.subtract(o)), p(a.subtract(o)), u0, 0, u1, 1, color, alpha, glow);
+        }
+    }
+
+    private static float[] p(Vec3 v) {
+        return new float[]{(float) v.x, (float) v.y, (float) v.z};
+    }
+
+    // ------------------------------------------------------------------ estallido
+
+    /** Estallido de escuela centrado en el origen. */
+    private static void burst(Vfx v, Element el, float age, float life, float radius, int salt) {
+        float frames = Math.min(life, 16.0F);
+        if (age < 6) {
+            v.billboard(STAR.get(el), (int) (age * 8.0F / 6.0F), radius * 1.15F, 0, W, 1.0F, false);
+        }
+        v.billboard(HALO.get(el), 0, radius * 1.3F * out(age / 3.0F), 0, W, clamp01(1.0F - age / frames), true);
+        if (radius <= 2.2F) {
+            if (age < frames) {
+                v.billboard(BURST.get(el), (int) (age * 10.0F / frames), radius * 0.9F, rand(salt, 2) * 360.0F, W, 1.0F, false);
+            }
+        } else {    // los grandes son varios estallidos medianos escalonados: el píxel no se agranda
+            for (int i = 0; i < 9; i++) {
+                float t = age - rand(i, salt) * 5.0F;
+                if (t < 0 || t >= frames) {
+                    continue;
+                }
+                float a = i * 0.7F + rand(i, salt + 1);
+                float d = i == 0 ? 0.0F : radius * (0.35F + 0.4F * rand(i, salt + 3));
+                v.push();
+                v.move(Mth.cos(a) * d, (rand(i, salt + 4) - 0.35F) * radius * 0.6F, Mth.sin(a) * d);
+                v.billboard(BURST.get(el), (int) (t * 10.0F / frames), radius * 0.38F, i * 57.0F, W, 1.0F, false);
+                v.pop();
+            }
+        }
+        sparks(v, el, Math.min(26, 8 + (int) (radius * 5.0F)), age, frames, radius * 1.3F, 0.5F, salt + 5);
+    }
+
+    // ------------------------------------------------------------------ formas (SpellFormEntity)
+
+    public static void form(SpellFormEntity e, float pt, PoseStack pose, MultiBufferSource buffers, Quaternionf facing,
+                            Camera camera) {
+        Vfx v = new Vfx(pose, buffers, facing, camera);
+        Element el = formSchool(e.getSchool());
+        float age = e.tickCount + pt;
+        float life = e.getLife();
+        float size = e.getSize();
+        float fade = clamp01((life - age) / 6.0F);
+        switch (e.getKind()) {
+            case SpellFormEntity.FLAME -> column(v, el, age, size, e.getHeight2(), fade, e.getId());
+            case SpellFormEntity.CIRCLE -> {
+                float grow = out(age / 6.0F);
+                v.push();
+                v.move(0, 0.06D, 0);
+                v.floor(CIRCLE.get(el), 0, size * grow, age * 2.2F, W, fade, false);
+                v.move(0, 0.01D, 0);
+                v.floor(CIRCLE.get(el), 0, size * 0.55F * grow, -age * 4.0F, W, 0.8F * fade, false);
+                v.floor(HALO.get(el), 0, size * 1.25F * grow, 0, W, (0.55F + 0.2F * Mth.sin(age * 0.4F)) * fade, true);
+                v.pop();
+                int motes = Math.min(18, (int) (size * 4.0F));
+                for (int i = 0; i < motes; i++) {
+                    float rise = (age * 0.05F + rand(i, 7)) % 1.0F;
+                    float a = i * Mth.TWO_PI / motes + age * 0.02F;
+                    v.push();
+                    v.move(Mth.cos(a) * size * 0.9F * grow, rise * 1.5F, Mth.sin(a) * size * 0.9F * grow);
+                    v.billboard(SPARK.get(el), (int) (rise * 3.99F), 0.15F, 0, W, fade, false);
+                    v.pop();
+                }
+            }
+            case SpellFormEntity.RINGS -> {
+                float height = Math.max(1.0F, e.getHeight2());
+                for (int i = 0; i < 3; i++) {
+                    float k = (age * 0.06F + i / 3.0F) % 1.0F;
+                    float r = size * (1.15F - 0.3F * k);
+                    float a = fade * Mth.sin(k * Mth.PI);
+                    v.band(RIBBON, 0, r, r, k * height, k * height + 0.16F, 3.0F, age * 0.09F + i, tint(el), a, false);
+                    v.push();
+                    float ang = age * 0.3F + i * 2.1F;
+                    v.move(Mth.cos(ang) * r, k * height + 0.08F, Mth.sin(ang) * r);
+                    v.billboard(SPARK.get(el), (int) age + i, 0.22F, 0, W, fade, false);
+                    v.pop();
+                }
+                v.push();
+                v.move(0, 0.05D, 0);
+                v.floor(CIRCLE.get(el), 0, size * 1.1F * out(age / 5.0F), age * 6.0F, W, 0.9F * fade, false);
+                v.pop();
+            }
+            case SpellFormEntity.BLAST -> {
+                burst(v, el, age, life, size, e.getId());
+                if (size >= 1.4F) {
+                    float wave = out(age / 8.0F);
+                    v.push();
+                    v.move(0, -Math.min(0.9D, size * 0.4D), 0);
+                    v.floor(CIRCLE.get(el), 0, size * 1.5F * wave, age * 3.0F, W, fade * (1.0F - 0.4F * wave), false);
+                    v.pop();
+                }
+            }
+            case SpellFormEntity.TETHER -> tether(v, el, e, age, pt, fade);
+            case SpellFormEntity.CHAIN -> chain(v, el, e, age, life, pt);
+            default -> {
+            }
+        }
+    }
+
+    /** Columna que brota del suelo: dos capas de hilos que suben, lenguas de fuego al pie y el disco que la enmarca. */
+    private static void column(Vfx v, Element el, float age, float radius, float height, float fade, int salt) {
+        float grow = out(age / 4.0F);
+        boolean holy = el == Element.HOLY;
+        float h = height * grow;
+        float bottom = 0.0F;
+        if (holy && height >= 5.0F) {   // la luz alta no brota: cae del cielo
+            h = height;
+            bottom = height * (1.0F - grow);
+        }
+        float scroll = age * 0.02F;
+        v.band(PILLAR.get(el), (int) age, radius * 0.95F, radius * 0.75F, bottom, h, 3.0F, scroll, W, fade, false);
+        v.band(PILLAR.get(el), (int) age + 3, radius * 0.55F, radius * 0.35F, bottom, h * 1.15F, 2.0F, -scroll * 1.7F, W, fade, true);
+        if (holy) {
+            v.band(RIBBON, 0, radius * 0.2F, radius * 0.2F, bottom, h * 1.2F, 1.0F, age * 0.2F, 0xFFF4C8, fade * 0.9F, true);
+        }
+        v.push();
+        v.move(0, 0.06D, 0);
+        v.floor(CIRCLE.get(el), 0, radius * 1.3F * grow, age * 5.0F, W, fade, false);
+        v.move(0, 0.01D, 0);
+        v.floor(HALO.get(el), 0, radius * 2.0F * grow, 0, W, 0.7F * fade, true);
+        v.pop();
+        int tongues = Mth.clamp((int) (radius * 6.0F), 5, 12);
+        for (int i = 0; i < tongues; i++) {
+            float a = i * Mth.TWO_PI / tongues + rand(i, salt);
+            float tall = Math.min(1.7F, 0.6F + radius * 0.5F) * (0.6F + 0.7F * rand(i, salt + 1)) * grow * fade;
+            v.push();
+            v.move(Mth.cos(a) * radius * 0.85F, 0, Mth.sin(a) * radius * 0.85F);
+            v.standing(FLAME.get(el), (int) age + i * 3, tall * 0.3F, tall, W, 1.0F, false);
+            v.pop();
+        }
+        for (int i = 0; i < 8; i++) {
+            float rise = (age * 0.08F + rand(i, salt + 2)) % 1.0F;
+            float a = i * 0.8F + age * 0.15F;
+            v.push();
+            v.move(Mth.cos(a) * radius * 1.05F, rise * height * 0.8F, Mth.sin(a) * radius * 1.05F);
+            v.billboard(SPARK.get(el), (int) (rise * 3.99F), 0.16F, 0, W, fade, false);
+            v.pop();
+        }
+    }
+
+    /** Lazo entre quien lanza y su objetivo: dos hebras trenzadas y cuentas que viajan hacia la mano. */
+    private static void tether(Vfx v, Element el, SpellFormEntity e, float age, float pt, float fade) {
+        Entity owner = e.level().getEntity(e.getOwnerEntityId());
+        Entity target = e.level().getEntity(e.getTargetEntityId());
+        if (owner == null || target == null) {
+            return;
+        }
+        Vec3 base = e.getPosition(pt);
+        Vec3 from = hand(owner, pt).subtract(base);
+        Vec3 to = target.getPosition(pt).add(0.0D, target.getBbHeight() * 0.55D, 0.0D).subtract(base);
+        float reach = out(age / 4.0F);
+        strands(v, el, from, from.lerp(to, reach), age, fade);
+        for (int i = 0; i < 4; i++) {
+            float k = 1.0F - (age * 0.11F + i / 4.0F) % 1.0F;
+            Vec3 at = from.lerp(to, k * reach);
+            v.push();
+            v.move(at.x, at.y, at.z);
+            v.billboard(ORB.get(el), (int) age + i, 0.16F, age * 14.0F, W, fade, false);
+            v.pop();
+        }
+        v.push();
+        v.move(to.x, to.y, to.z);
+        v.billboard(HALO.get(el), 0, 0.9F, 0, W, fade * reach, true);
+        v.billboard(CIRCLE.get(el), 0, 0.55F * reach, age * 11.0F, W, fade, false);
+        v.pop();
+    }
+
+    private static void strands(Vfx v, Element el, Vec3 from, Vec3 to, float age, float fade) {
+        Vec3 span = to.subtract(from);
+        double len = span.length();
+        if (len < 0.2D) {
+            return;
+        }
+        Vec3 dir = span.scale(1.0D / len);
+        Vec3 side = dir.cross(Math.abs(dir.y) > 0.9D ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize();
+        Vec3 up = side.cross(dir).normalize();
+        int steps = Mth.clamp((int) (len * 3.0D), 6, 40);
+        for (int s = 0; s < 2; s++) {
+            Vec3 last = from;
+            for (int i = 1; i <= steps; i++) {
+                double f = i / (double) steps;
+                double swing = Math.sin(Math.PI * f) * 0.22D;
+                double a = f * len * 2.2D - age * 0.5D + s * Math.PI;
+                Vec3 at = from.add(span.scale(f)).add(side.scale(Math.cos(a) * swing)).add(up.scale(Math.sin(a) * swing));
+                ribbon(v, RIBBON, 0, last, at, s == 0 ? 0.075F : 0.05F, (float) i / steps - age * 0.08F,
+                        (float) (i + 1) / steps - age * 0.08F, s == 0 ? tint(el) : 0xFFFFFF, fade * 0.95F, s == 1);
+                last = at;
+            }
+        }
+    }
+
+    private static void chain(Vfx v, Element el, SpellFormEntity e, float age, float life, float pt) {
+        Entity owner = e.level().getEntity(e.getOwnerEntityId());
+        Entity target = e.level().getEntity(e.getTargetEntityId());
+        if (owner == null || target == null) {
+            return;
+        }
+        float fade = clamp01((life - age) / 6.0F);
+        float reach = out(age / 5.0F);
+        Vec3 base = e.getPosition(pt);
+        Vec3 from = hand(owner, pt).subtract(base);
+        Vec3 chest = target.getPosition(pt).add(0.0D, target.getBbHeight() * 0.5D, 0.0D).subtract(base);
+        Vec3 end = from.lerp(chest, reach);
+        double sag = (1.0F - reach * 0.72F) * Math.min(0.5D, end.distanceTo(from) * 0.12D);
+        int n = Mth.clamp((int) Math.ceil(end.distanceTo(from) / 0.24D), 2, 60);
+        Vec3 last = from;
+        for (int i = 1; i <= n; i++) {
+            double f = i / (double) n;
+            Vec3 at = from.lerp(end, f).add(0.0D, -Math.sin(Math.PI * f) * sag, 0.0D);
+            link(v, el, last, at, i, fade);
+            last = at;
+        }
+        // grilletes: dos vueltas de eslabones que se cierran sobre el objetivo
+        float tight = 1.0F - out((age - 4.0F) / 6.0F);
+        float rad = target.getBbWidth() * 0.75F + 0.12F;
+        for (int ring = 0; ring < 2; ring++) {
+            float rr = rad * (ring == 0 ? 1.0F : 0.85F) * (1.0F + 0.5F * tight);
+            double y = chest.y + target.getBbHeight() * (ring == 0 ? 0.05D : -0.28D);
+            int m = Mth.clamp((int) (rr * 24.0F), 10, 30);
+            Vec3 prev = null;
+            for (int j = 0; j <= m; j++) {
+                float a = j / (float) m * Mth.TWO_PI + age * 0.04F * (ring == 0 ? 1.0F : -1.0F);
+                Vec3 at = new Vec3(chest.x + Mth.cos(a) * rr, y, chest.z + Mth.sin(a) * rr);
+                if (prev != null) {
+                    link(v, el, prev, at, j, fade * reach);
+                }
+                prev = at;
+            }
+        }
+        v.push();
+        v.move(chest.x, chest.y - target.getBbHeight() * 0.5D + 0.06D, chest.z);
+        v.floor(CIRCLE.get(el), 0, (rad + 0.7F) * reach, age * 3.0F, W, fade, false);
+        v.pop();
+    }
+
+    /** Un eslabón: el plano se alterna de canto y de frente, como en una cadena de verdad. */
+    private static void link(Vfx v, Element el, Vec3 a, Vec3 b, int index, float alpha) {
+        Vec3 dir = b.subtract(a);
+        if (dir.lengthSqr() < 1.0E-6D) {
+            return;
+        }
+        Vec3 mid = a.add(b).scale(0.5D);
+        dir = dir.normalize();
+        Vec3 side = dir.cross(Math.abs(dir.y) > 0.9D ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize();
+        if ((index & 1) == 1) {
+            side = side.cross(dir).normalize();
+        }
+        Vec3 h = dir.scale(0.17D);
+        Vec3 w = side.scale(0.1D);
+        v.quad(LINK.get(el), 0, p(mid.subtract(h).subtract(w)), p(mid.subtract(h).add(w)), p(mid.add(h).add(w)),
+                p(mid.add(h).subtract(w)), 0, 0, 1, 1, W, alpha, false);
+    }
+
+    private static Vec3 hand(Entity owner, float pt) {
+        Vec3 look = owner.getViewVector(pt);
+        Vec3 right = Vec3.directionFromRotation(0.0F, owner.getViewYRot(pt) + 90.0F);
+        return owner.getEyePosition(pt).add(look.scale(0.6D)).add(right.scale(0.28D)).add(0.0D, -0.36D, 0.0D);
+    }
+
+    // ------------------------------------------------------------------ cortes
+
+    public static void slash(AuraSlashEntity e, float pt, PoseStack pose, MultiBufferSource buffers, Quaternionf facing,
+                             Camera camera) {
+        Vfx v = new Vfx(pose, buffers, facing, camera);
+        Element el = switch (e.getVariant()) {
+            case AuraSlashEntity.DARK -> Element.UMBRA;
+            case AuraSlashEntity.LIGHT -> Element.HOLY;
+            default -> Element.STEEL;
+        };
+        float age = e.tickCount + pt;
+        float life = Math.max(1.0F, e.getLifeTicks());
+        float progress = clamp01(age / life);
+        float fade = clamp01((1.0F - progress) / 0.2F);
+        float scale = e.getBaseScale() * (0.75F + 0.85F * progress);
+        float open = 0.35F + 0.65F * out(age / 3.0F);
+
+        v.push();
+        v.aim(Mth.rotLerp(pt, e.yRotO, e.getYRot()), Mth.lerp(pt, e.xRotO, e.getXRot()));
+        v.roll(e.getRoll());
+        int frame = (int) (progress * progress * 5.99F);
+        for (int ghost = 2; ghost >= 0; ghost--) {      // dos imágenes que quedan atrás
+            float k = 1.0F - ghost * 0.14F;
+            v.push();
+            v.move(0, -ghost * 0.12F * scale, -ghost * 0.75F * scale);
+            curve(v, SLASH.get(el), Math.min(5, frame + ghost), 2.5F * scale * open * k, scale * k,
+                    fade * (1.0F - ghost * 0.3F), false);
+            v.pop();
+        }
+        curve(v, SLASH.get(el), frame, 2.6F * scale * open, scale * 1.04F, fade * 0.5F, true);
+        v.pop();
+
+        // chispas que se desprenden del filo y quedan en el camino
+        for (int i = 0; i < 10; i++) {
+            float k = (age * 0.1F + rand(i, e.getId())) % 1.0F;
+            v.push();
+            v.aim(e.getYRot(), e.getXRot());
+            v.roll(e.getRoll());
+            float s = rand(i, e.getId() + 1) * 2.0F - 1.0F;
+            v.move(s * 2.2F * scale, (rand(i, e.getId() + 2) - 0.4F) * scale - k * 0.3F, -k * 3.0F * scale - s * s * scale);
+            v.billboard(SPARK.get(el), (int) (k * 3.99F), 0.13F * scale + 0.05F, 0, W, fade * (1.0F - k), false);
+            v.pop();
+        }
+    }
+
+    /** El sprite del tajo doblado: las puntas quedan atrás y el filo se adelanta un poco. */
+    private static void curve(Vfx v, Vfx.Sheet sheet, int frame, float half, float scale, float alpha, boolean glow) {
+        final int cols = 10;
+        float tall = half * 0.5F;
+        for (int i = 0; i < cols; i++) {
+            float u0 = i / (float) cols;
+            float u1 = (i + 1) / (float) cols;
+            float s0 = u0 * 2.0F - 1.0F;
+            float s1 = u1 * 2.0F - 1.0F;
+            float z0 = -1.3F * scale * s0 * s0;
+            float z1 = -1.3F * scale * s1 * s1;
+            float lift = 0.35F * scale;
+            v.quad(sheet, frame,
+                    new float[]{s0 * half, tall * 0.62F, z0 + lift}, new float[]{s1 * half, tall * 0.62F, z1 + lift},
+                    new float[]{s1 * half, -tall * 0.38F, z1 - lift}, new float[]{s0 * half, -tall * 0.38F, z0 - lift},
+                    u0, 0, u1, 1, W, alpha, glow);
+        }
+    }
+
+    // ------------------------------------------------------------------ proyectiles
+
+    public static void bolt(SpellBoltEntity e, float pt, PoseStack pose, MultiBufferSource buffers, Quaternionf facing,
+                            Camera camera) {
+        Vfx v = new Vfx(pose, buffers, facing, camera);
+        float age = e.tickCount + pt;
+        float form = e.isFlying() || e.getFormTicks() <= 0 ? 1.0F : clamp01(age / e.getFormTicks());
+        float k = form * form * (3.0F - 2.0F * form);
+        int variant = e.getVariant();
+        Element el = variant == SpellBoltEntity.SHADOW_ORB ? Element.UMBRA : Element.HOLY;
+        float yRot = Mth.rotLerp(pt, e.yRotO, e.getYRot());
+        float xRot = Mth.lerp(pt, e.xRotO, e.getXRot());
+
+        if (!e.isFlying()) {
+            inward(v, el, 9, age, 1.4F * (1.0F - 0.5F * form), 0.13F, e.getId());
+        }
+        switch (variant) {
+            case SpellBoltEntity.SHADOW_ORB -> {
+                v.billboard(HALO.get(el), 0, 1.3F * k, 0, W, 0.9F, true);
+                v.billboard(ORB.get(el), (int) age, 0.75F * (0.3F + 0.7F * k), age * 6.0F, W, 1.0F, false);
+                v.push();
+                v.billboard(CIRCLE.get(el), 0, 0.85F * k, -age * 9.0F, W, 0.55F, false);
+                v.pop();
+                if (e.isFlying()) {
+                    v.push();
+                    v.aim(yRot, xRot);
+                    v.tail(TAIL.get(el), (int) age, Math.min(2.6F, 0.3F + age * 0.2F), 0.5F, W, 1.0F, false);
+                    v.pop();
+                }
+            }
+            case SpellBoltEntity.TALISMAN -> {
+                v.billboard(HALO.get(el), 0, 0.7F * k, 0, W, 0.8F, true);
+                v.push();
+                v.aim(yRot, xRot);
+                if (e.isFlying()) {
+                    v.tail(TAIL.get(el), (int) age, 1.5F, 0.22F, W, 0.9F, false);
+                }
+                v.push();
+                v.roll(age * 4.0F);
+                v.panel(CIRCLE.get(el), 0, 0.55F * k, W, 0.9F, false);
+                v.pop();
+                // el papel vuela de punta, rolando sobre sí mismo
+                v.roll(age * 24.0F);
+                float s = 0.35F + 0.65F * k;
+                v.quad(TALISMAN, 0, new float[]{-0.14F * s, 0, 0.36F * s}, new float[]{0.14F * s, 0, 0.36F * s},
+                        new float[]{0.14F * s, 0, -0.36F * s}, new float[]{-0.14F * s, 0, -0.36F * s}, 0, 0, 1, 1, W, 1.0F, false);
+                v.pop();
+            }
+            default -> {
+                boolean spear = variant == SpellBoltEntity.CELESTIAL_SPEAR;
+                float length = (spear ? 3.0F : 2.1F) * (0.3F + 0.7F * k);
+                float radius = (spear ? 0.17F : 0.11F) * (0.4F + 0.6F * k);
+                v.push();
+                v.aim(yRot, xRot);
+                if (e.isFlying()) {
+                    v.tail(TAIL.get(el), (int) age, Math.min(spear ? 4.0F : 2.8F, 0.4F + age * 0.4F), spear ? 0.5F : 0.32F, W, 1.0F, false);
+                }
+                v.push();
+                v.move(0, 0, -length * 0.45F);
+                v.pitch(90.0F);          // el cristal nace en +Y: se acuesta hacia +Z
+                v.yaw(age * 14.0F);
+                v.crystal(SHARD, radius, length, 0xFFE08A, 1.0F);
+                v.pop();
+                if (spear) {             // dos hojas menores que la escoltan girando
+                    for (int i = 0; i < 2; i++) {
+                        float a = age * 0.25F + i * Mth.PI;
+                        v.push();
+                        v.move(Mth.cos(a) * 0.5F * k, Mth.sin(a) * 0.5F * k, -length * 0.3F);
+                        v.pitch(90.0F);
+                        v.crystal(SHARD, radius * 0.45F, length * 0.45F, 0xFFF2C4, 1.0F);
+                        v.pop();
+                    }
+                }
+                v.push();                // corona de sellos que la lanza atraviesa
+                v.move(0, 0, length * 0.15F);
+                v.roll(-age * 9.0F);
+                v.panel(CIRCLE.get(el), 0, (spear ? 0.8F : 0.55F) * k, W, 0.95F, false);
+                v.pop();
+                v.pop();
+                Vec3 tip = Vec3.directionFromRotation(xRot, yRot).scale(length * 0.55F);
+                v.push();
+                v.move(tip.x, tip.y, tip.z);
+                v.billboard(STAR.get(el), 1, (spear ? 0.6F : 0.4F) * k, age * 5.0F, W, 1.0F, false);
+                v.billboard(HALO.get(el), 0, (spear ? 1.1F : 0.75F) * k, 0, W, 0.8F, true);
+                v.pop();
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ efectos sueltos (MagicFx)
+
+    /**
+     * Efecto sin entidad. El origen ya está puesto en el punto del efecto.
+     *
+     * @param kind uno de los tipos de {@code MagicFx}
+     * @param dir  desplazamiento o medidas, según el tipo
+     */
+    public static void loose(int school, int kind, float age, float life, float power, Vec3 dir, int salt, PoseStack pose,
+                             MultiBufferSource buffers, Quaternionf facing, Camera camera) {
+        Vfx v = new Vfx(pose, buffers, facing, camera);
+        Element el = school == com.heavenhell.skill.MagicFx.HOLY ? Element.HOLY
+                : school == com.heavenhell.skill.MagicFx.SOUL ? Element.SOUL : Element.UMBRA;
+        float fade = clamp01((life - age) / 5.0F);
+        switch (kind) {
+            case com.heavenhell.skill.MagicFx.BURST -> burst(v, el, age, life, 0.5F + 1.5F * power, salt);
+            case com.heavenhell.skill.MagicFx.ASCEND -> {
+                float radius = dir.x > 0.1D ? (float) dir.x : 1.2F;
+                v.push();
+                v.move(0, 0.06D, 0);
+                v.floor(CIRCLE.get(el), 0, radius * 1.3F * out(age / 5.0F), age * 5.0F, W, fade, false);
+                v.floor(HALO.get(el), 0, radius * 1.8F * out(age / 5.0F), 0, W, 0.6F * fade, true);
+                v.pop();
+                v.band(PILLAR.get(el), (int) age, radius, radius * 0.8F, 0.0F, 2.3F * out(age / 6.0F), 3.0F, age * 0.02F, W, 0.85F * fade, false);
+                for (int i = 0; i < 14; i++) {
+                    float rise = (age * 0.06F + i / 14.0F) % 1.0F;
+                    float a = i * 1.3F + age * 0.18F;
+                    v.push();
+                    v.move(Mth.cos(a) * radius * 0.9F, rise * 2.5F, Mth.sin(a) * radius * 0.9F);
+                    v.billboard(SPARK.get(el), (int) (rise * 3.99F), 0.18F, 0, W, fade, false);
+                    v.pop();
+                }
+            }
+            case com.heavenhell.skill.MagicFx.GATHER -> {
+                float t = out(age / life);
+                Vec3 at = dir.scale(t);
+                if (dir.lengthSqr() > 0.3D) {   // algo que viaja: orbe con su estela hacia el destino
+                    Vec3 back = dir.scale(out((age - 3.0F) / life));
+                    ribbon(v, RIBBON, 0, back, at, 0.08F, 0, 1, tint(el), fade, false);
+                    v.push();
+                    v.move(at.x, at.y, at.z);
+                    v.billboard(ORB.get(el), (int) age, 0.24F + 0.2F * power, age * 15.0F, W, 1.0F, false);
+                    v.billboard(HALO.get(el), 0, 0.6F, 0, W, 0.8F, true);
+                    v.pop();
+                } else {
+                    inward(v, el, 8 + (int) (10 * power), age, 2.0F, 0.15F, salt);
+                    v.billboard(ORB.get(el), (int) age, (0.1F + 0.35F * power) * t, age * 12.0F, W, fade, false);
+                    v.billboard(HALO.get(el), 0, 1.2F * t * (0.4F + power), 0, W, fade, true);
+                }
+            }
+            case com.heavenhell.skill.MagicFx.MARK -> {
+                float height = dir.y > 0.1D ? (float) dir.y : 1.8F;
+                float y = height * (1.0F - out(age / 10.0F));
+                v.push();
+                v.move(0, 0.06D + y, 0);
+                v.floor(CIRCLE.get(el), 0, 1.1F, age * 8.0F, W, fade, false);
+                v.pop();
+                v.push();
+                v.move(0, height + 0.5D, 0);
+                if (age < 8) {
+                    v.billboard(STAR.get(el), (int) age, 0.8F, 0, W, 1.0F, false);
+                }
+                v.pop();
+            }
+            case com.heavenhell.skill.MagicFx.BEAM -> strands(v, el, Vec3.ZERO, dir.scale(out(age / 3.0F)), age, fade);
+            case com.heavenhell.skill.MagicFx.TRAIL -> {
+                Vec3 back = dir.lengthSqr() < 1.0E-6D ? new Vec3(0, 1, 0) : dir.normalize().scale(-1.0D);
+                ribbon(v, RIBBON, 0, back.scale(1.8D * fade), Vec3.ZERO, 0.18F, 0, 1, tint(el), fade, true);
+                v.billboard(SPARK.get(el), (int) age, 0.3F, 0, W, fade, false);
+            }
+            default -> {
+            }
+        }
+    }
+}

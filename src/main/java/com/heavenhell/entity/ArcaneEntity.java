@@ -62,7 +62,9 @@ public class ArcaneEntity extends Entity {
 
     /** Elemento de un conjuro del Mago (define paleta y forma del efecto). */
     public enum Element {
-        ARCANE, FIRE, ICE, WIND, WATER
+        ARCANE, FIRE, ICE, WIND, WATER,
+        /** Las demás escuelas: comparten la preparación, el proyectil, el corte y las formas. */
+        HOLY, UMBRA, SOUL, BLOOD, STEEL
     }
 
     private static final EntityDataAccessor<Integer> DATA_ELEMENT = SynchedEntityData.defineId(ArcaneEntity.class, EntityDataSerializers.INT);

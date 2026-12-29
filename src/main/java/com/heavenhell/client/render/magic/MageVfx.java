@@ -174,6 +174,11 @@ public final class MageVfx {
             v.pop();
         }
 
+        if (el == Element.STEEL) {      // el acero no dibuja sello: solo el círculo del guerrero
+            v.pop();
+            return;
+        }
+
         // sello delante de la mano
         Vec3 look = owner.getViewVector(pt);
         Vec3 focus = look.scale(1.25D).add(0.0D, owner.getEyeHeight() - (own ? 0.62D : 0.3D), 0.0D);

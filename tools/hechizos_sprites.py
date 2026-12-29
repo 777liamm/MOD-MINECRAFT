@@ -23,6 +23,15 @@ RAMP = {
     'wind': [rgb(x) for x in ('2e7a5e', '57b98c', '98e6bd', 'd4fbe4', 'ffffff')],
     'water': [rgb(x) for x in ('0c3478', '1666c0', '2ea6ea', '93e2ff', 'f4fdff')],
 }
+RAMP.update({
+    'holy': [rgb(x) for x in ('9a6410', 'e0a422', 'ffd552', 'fff0ac', 'ffffff')],
+    'umbra': [rgb(x) for x in ('300a44', '671578', 'ab2670', 'f2506c', 'ffd8de')],
+    'soul': [rgb(x) for x in ('0a3e3a', '12745f', '25bc8c', '8cf4c6', 'f2fff8')],
+    'blood': [rgb(x) for x in ('3c0309', '780510', 'ba1020', 'f23a40', 'ffc4bc')],
+    'steel': [rgb(x) for x in ('2e405a', '5c7ca4', '98c0de', 'daf2ff', 'ffffff')],
+})
+# llamas demoníacas: filo encendido y corazón negro
+VOID = [rgb(x) for x in ('d8306a', '8c1a74', '50105c', '26083a', '0a0210')]
 SMOKE = [rgb(x) for x in ('1c1418', '33262a', '4d3c3e', '6b5656', '8a7370')]
 
 
@@ -552,6 +561,87 @@ def circle(element, size=128):
                 put(im, x, y, ramp[1])
         ring(36, 1.0, ramp[2], 26, 14)
         ring(18, 1.0, ramp[4], 20, 10)
+    elif element == 'holy':
+        for k in range(16):                      # rayos de sol, largos y cortos
+            a = k * math.tau / 16 - math.pi / 2
+            long = k % 2 == 0
+            for s in range(19, 45 if long else 34):
+                w = (1 - (s - 19) / (27 if long else 16)) * (2.6 if long else 1.6)
+                for o in range(-int(w), int(w) + 1):
+                    x = c + math.cos(a) * s - math.sin(a) * o
+                    y = c + math.sin(a) * s + math.cos(a) * o
+                    put(im, x, y, ramp[4 if o == 0 else 2])
+        ring(19, 2.0, ramp[3])
+        ring(36, 1.0, ramp[1])
+        for y in range(-13, 14):                 # cruz de brazos que se ensanchan
+            w = 1 + abs(y) // 5
+            for x in range(-w, w + 1):
+                put(im, c + x, c + y, ramp[4])
+                put(im, c + y, c + x, ramp[4])
+    elif element == 'umbra':
+        poly(5, 45, 2, math.pi / 2, ramp[2], 2)
+        ring(45.5, 1.2, ramp[1])
+        ring(20, 1.6, ramp[3])
+        for k in range(10):                      # espinas curvas hacia adentro
+            a = k * math.tau / 10
+            for s in range(0, 14):
+                w = (1 - s / 14) * 2.8
+                bend = (s / 14) ** 2 * 7
+                for o in range(-int(w), int(w) + 1):
+                    r = 46 - s
+                    put(im, c + math.cos(a) * r - math.sin(a) * (o + bend), c + math.sin(a) * r + math.cos(a) * (o + bend), ramp[2 if o else 3])
+        for y in range(-7, 8):                   # ojo central, pupila vertical
+            half = int(13 * (1 - (y / 7.5) ** 2))
+            for x in range(-half, half + 1):
+                put(im, c + x, c + y, ramp[1 if abs(x) < half - 1 else 3])
+            put(im, c, c + y, ramp[4])
+            if abs(y) < 5:
+                put(im, c - 1, c + y, ramp[3])
+                put(im, c + 1, c + y, ramp[3])
+    elif element == 'soul':
+        for k in range(5):                       # almas que giran en ronda
+            for s in range(0, 40):
+                t = s / 40
+                a = k * math.tau / 5 - t * 1.25
+                x, y = pt(33 + 4 * math.sin(t * 6), a)
+                disc(x, y, 4.2 * (1 - t) ** 1.4 + 0.3, ramp[3 if t < 0.15 else 2 if t < 0.6 else 1])
+            x, y = pt(33, k * math.tau / 5)
+            put(im, x - 2, y, ramp[0])
+            put(im, x + 1, y, ramp[0])
+        ring(45, 1.0, ramp[1], 14, 6)
+        ring(20, 1.2, ramp[3], 24, 12)
+        poly(3, 17, 1, -math.pi / 2, ramp[2])
+        disc(c, c, 4, ramp[4])
+    elif element == 'blood':
+        poly(3, 45, 1, -math.pi / 2, ramp[2], 2)
+        poly(3, 45, 1, math.pi / 2, ramp[1])
+        ring(23, 2.2, ramp[2])
+        for k in range(6):                       # gotas apuntando hacia afuera
+            a = k * math.tau / 6
+            x, y = pt(33, a)
+            disc(x, y, 4.2, ramp[2])
+            for s in range(0, 10):
+                w = (1 - s / 10) * 3.6
+                for o in range(-int(w), int(w) + 1):
+                    put(im, c + math.cos(a) * (35 + s) - math.sin(a) * o, c + math.sin(a) * (35 + s) + math.cos(a) * o, ramp[2])
+            disc(x - 1, y - 1, 1.2, ramp[4])
+        for k in range(12):
+            a = k * math.tau / 12 + 0.26
+            x0, y0 = pt(23, a)
+            x1, y1 = pt(10 + 5 * (k % 3), a + 0.3)
+            line(x0, y0, x1, y1, ramp[3])
+    elif element == 'steel':
+        for k in range(8):                       # hojas de espada en rueda
+            a = k * math.tau / 8 - math.pi / 2
+            for s in range(14, 45):
+                w = 2.6 if s < 36 else 2.6 * (44 - s) / 8
+                for o in range(-int(w), int(w) + 1):
+                    put(im, c + math.cos(a) * s - math.sin(a) * o, c + math.sin(a) * s + math.cos(a) * o,
+                        ramp[4 if o == 0 else 3 if o < 0 else 1])
+            bx, by = pt(17, a)
+            line(bx - math.sin(a) * 6, by + math.cos(a) * 6, bx + math.sin(a) * 6, by - math.cos(a) * 6, ramp[2], 2)
+        ring(12, 1.6, ramp[3])
+        poly(8, 30, 1, -math.pi / 8, ramp[1])
     else:
         for k, r in enumerate((16, 27, 38)):     # ondas
             for s in range(0, 720):
@@ -571,13 +661,125 @@ def circle(element, size=128):
     return im
 
 
+def slash_frame(f, n, ramp):
+    """Arco de un tajo: media luna gruesa con filo blanco, que nace entera y se deshilacha."""
+    t = f / (n - 1)
+
+    def fn(x, y):
+        outer = math.hypot(x - 48, y - 58) - 46
+        inner = math.hypot(x - 48, y - 78) - 54
+        if outer > 0 or inner < 0 or y > 46:
+            return None
+        side = abs(x - 48) / 46
+        if side > 1:
+            return None
+        edge = -outer
+        streak = (math.atan2(y - 78, x - 48) * 9 + (x * 0.02)) % 1.0
+        if edge < 2.2 * (1 - side * 0.6):
+            lv = 4
+        elif edge < 5:
+            lv = 3
+        elif inner < 2.5:
+            lv = 1
+        else:
+            lv = 2 if streak < 0.7 else 1
+        # se rompe desde atrás hacia el filo
+        if t > 0.3 and edge > (1 - t) * 24 and streak < t:
+            return None
+        if side > 1 - t * 0.55 and streak < 0.55:
+            return None
+        return ramp[lv]
+
+    return field(96, 48, fn)
+
+
+def pillar_frame(f, n, ramp):
+    """Columna de energía: hilos verticales que suben, para envolver en cilindro (se repite de costado)."""
+    im = blank(32, 64)
+    ph = f / n
+    for k, (x, w, ln, off) in enumerate(((2, 2, 30, 0.0), (7, 1, 18, 0.55), (10, 3, 46, 0.3), (16, 1, 22, 0.8), (19, 2, 38, 0.15),
+                                          (24, 1, 26, 0.65), (27, 3, 34, 0.45), (13, 1, 14, 0.05), (30, 1, 20, 0.9))):
+        top = int((1 - ((ph + off) % 1.0)) * 64)
+        for i in range(ln):
+            y = (top + i) % 64
+            lv = 4 if i < ln * 0.2 else 3 if i < ln * 0.45 else 2 if i < ln * 0.75 else 1
+            for dx in range(w):
+                put(im, (x + dx) % 32, y, ramp[lv if dx == 0 or w < 3 else max(0, lv - (dx != 1))])
+    return im
+
+
+def link_texture(ramp):
+    """Un eslabón visto de frente."""
+    im = blank(8, 12)
+    for y in range(12):
+        for x in range(8):
+            d = ((x + 0.5 - 4) / 4) ** 2 + ((y + 0.5 - 6) / 6) ** 2
+            h = ((x + 0.5 - 4) / 1.6) ** 2 + ((y + 0.5 - 6) / 3.4) ** 2
+            if d <= 1 < h:
+                im.putpixel((x, y), ramp[4 if x < 3 and y < 6 else 1 if x > 4 and y > 6 else 2])
+    return im
+
+
+def talisman_texture():
+    paper, shade_, ink, edge = rgb('f4e7b8'), rgb('d9c688'), rgb('a81e18'), rgb('7a5a20')
+    im = blank(12, 28)
+    for y in range(28):
+        for x in range(12):
+            im.putpixel((x, y), edge if x in (0, 11) or y in (0, 27) else shade_ if x > 8 else paper)
+    for x0, y0, x1, y1 in ((3, 3, 8, 3), (5, 3, 5, 13), (6, 3, 6, 13), (3, 6, 8, 6), (4, 9, 7, 9), (2, 13, 9, 13), (3, 16, 3, 20),
+                           (8, 16, 8, 20), (3, 16, 8, 16), (3, 20, 8, 20), (5, 18, 6, 18), (5, 22, 5, 25), (6, 22, 6, 25), (3, 23, 8, 23)):
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                im.putpixel((x, y), ink)
+    return im
+
+
+def void_orb_frame(f, n):
+    """Orbe abisal: esfera negra con borde violeta y lenguas carmesí que la rodean."""
+    ramp = RAMP['umbra']
+    ph = f / n
+
+    def fn(x, y):
+        dx, dy = x - 16, y - 16
+        r = math.hypot(dx, dy)
+        a = math.atan2(dy, dx)
+        arm = max(0.0, math.cos((a + r * 0.28 - ph * math.tau / 5) * 5)) ** 3
+        if r >= 9 + 6 * arm:
+            return None
+        if r < 6.2:
+            if math.hypot(dx + 2.5, dy + 2.5) < 1.6:
+                return ramp[3]
+            return VOID[4]
+        if r < 7.6:
+            return ramp[4] if dy < -dx else ramp[3]
+        return ramp[2 if r < 10 else 1]
+
+    return field(32, 32, fn)
+
+
 def build():
     out = {}
     for el, ramp in RAMP.items():
+        out['slash_' + el] = sheet([slash_frame(f, 6, ramp) for f in range(6)])
+        out['pillar_' + el] = sheet([pillar_frame(f, 8, ramp) for f in range(8)])
+        out['link_' + el] = link_texture(ramp)
         out['circle_' + el] = circle(el)
         out['halo_' + el] = halo_frame(ramp)
         out['spark_' + el] = sheet([spark_frame(f, ramp) for f in range(4)])
         out['star_' + el] = sheet([star_frame(f, 8, ramp) for f in range(8)])
+    for el, ramp in (('holy', RAMP['holy']), ('umbra', VOID), ('soul', RAMP['soul']), ('blood', RAMP['blood']), ('steel', RAMP['steel'])):
+        out['flame_' + el] = sheet([flame_frame(f, 8, ramp) for f in range(8)])
+        out['burst_' + el] = sheet([burst_frame(f, 10, RAMP[el], smoke=el in ('umbra', 'blood')) for f in range(10)])
+        out['tail_' + el] = sheet([tail_frame(f, 8, RAMP[el]) for f in range(8)])
+    out['orb_holy'] = sheet([orb_frame(f, 8, RAMP['holy'], 4, 0.0) for f in range(8)])
+    out['orb_umbra'] = sheet([void_orb_frame(f, 8) for f in range(8)])
+    out['orb_soul'] = sheet([orb_frame(f, 8, RAMP['soul'], 3, 0.36) for f in range(8)])
+    out['orb_blood'] = sheet([orb_frame(f, 8, RAMP['blood'], 6, 0.2) for f in range(8)])
+    out['orb_steel'] = sheet([orb_frame(f, 8, RAMP['steel'], 4, 0.0) for f in range(8)])
+    out['talisman'] = talisman_texture()
+    base = crystal_texture()
+    gray = base.convert('L').point(lambda c: min(255, int(c * 1.25)))
+    out['crystal_white'] = Image.merge('RGBA', (gray, gray, gray, base.getchannel('A')))
     out['flame'] = sheet([flame_frame(f, 8, RAMP['fire']) for f in range(8)])
     out['orb_fire'] = sheet([orb_frame(f, 8, RAMP['fire'], 5, 0.24) for f in range(8)])
     out['orb_arcane'] = sheet([orb_frame(f, 8, RAMP['arcane'], 4, -0.16) for f in range(8)])
@@ -608,35 +810,42 @@ def build():
     return out
 
 
-def preview(out, folder):
-    """Hoja de contactos: cada textura con sus cuadros uno al lado del otro, sobre fondo gris."""
-    rows = []
+def preview(out, folder, only=''):
+    """Hoja de contactos sobre gris: cada textura completa, las tiras acostadas."""
+    tiles = []
     for name, im in out.items():
-        frames = {'flame': 8, 'smoke': 8, 'frost': 8, 'flake': 4, 'crescent': 6, 'water': 8, 'splash': 8}.get(name)
-        if frames is None:
-            frames = 8 if name.startswith(('orb_', 'tail_', 'star_')) else 10 if name.startswith('burst') else 4 if name.startswith('spark') else 1
-        if name.endswith(('_water', '_ice', '_wind')) and name.startswith(('halo', 'spark', 'star')):
+        if only and not name.endswith(only) and not name.startswith(only):
             continue
-        h = im.height // frames
-        row = blank(im.width * frames + frames * 2, h)
-        for i in range(frames):
-            row.paste(im.crop((0, i * h, im.width, (i + 1) * h)), (i * (im.width + 2), 0))
-        scale = 2 if h >= 64 else 3
-        rows.append(row.resize((row.width * scale, row.height * scale), Image.NEAREST))
-    w = max(r.width for r in rows)
-    total = sum(r.height + 6 for r in rows)
-    canvas = Image.new('RGBA', (w, total), (112, 120, 128, 255))
+        fw = im.width
+        n = 1
+        for h in (fw * 1, 40, 48, 20, 24, 12, 9, 11, 64):
+            if h and im.height > h and im.height % h == 0:
+                n = im.height // h
+                break
+        if name.startswith(('slash_',)):
+            n = 6
+        if name.startswith(('pillar_',)):
+            n = 8
+        h = im.height // n
+        row = blank((fw + 2) * n, h)
+        for i in range(n):
+            row.paste(im.crop((0, i * h, fw, (i + 1) * h)), (i * (fw + 2), 0))
+        scale = 1 if h >= 128 else 2
+        tiles.append(row.resize((row.width * scale, row.height * scale), Image.NEAREST))
+    w = max(r.width for r in tiles)
+    canvas = Image.new('RGBA', (w, sum(r.height + 6 for r in tiles)), (112, 120, 128, 255))
     y = 0
-    for r in rows:
+    for r in tiles:
         canvas.alpha_composite(r, (0, y))
         y += r.height + 6
-    canvas.convert('RGB').save(folder + '/sprites.png')
+    canvas.convert('RGB').save(folder + '/sprites%s.png' % only)
 
 
 if __name__ == '__main__':
     out = build()
     folder = sys.argv[1]
-    preview(out, folder)
+    for only in ('_holy', '_umbra', '_blood', 'talisman'):
+        preview(out, folder, only)
     if '--write' in sys.argv:
         import os
         os.makedirs(OUT, exist_ok=True)

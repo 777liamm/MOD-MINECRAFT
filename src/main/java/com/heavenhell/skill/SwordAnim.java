@@ -1,5 +1,7 @@
 package com.heavenhell.skill;
 
+import com.heavenhell.entity.ArcaneEntity;
+import com.heavenhell.entity.ArcaneEntity.Element;
 import com.heavenhell.network.ModNetwork;
 import com.heavenhell.network.packet.S2CSkillAnimPacket;
 import net.minecraft.server.level.ServerPlayer;
@@ -53,7 +55,18 @@ public enum SwordAnim {
 
     /** Círculo de runas bajo el lanzador mientras dura la preparación del hechizo. */
     public static void glyph(ServerPlayer player, SpellSchool school, int ticks) {
-        ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
-                new com.heavenhell.network.packet.S2CSpellFxPacket(player.getId(), school.ordinal(), ticks));
+        com.heavenhell.classes.SystemClass type = com.heavenhell.data.ModCapabilities.get(player).getSystemClass();
+        if (type == com.heavenhell.classes.SystemClass.BARRIER_MASTER) {      // el maestro de barreras conserva el suyo
+            ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
+                    new com.heavenhell.network.packet.S2CSpellFxPacket(player.getId(), school.ordinal(), ticks));
+            return;
+        }
+        Element element = switch (school) {
+            case BLOOD -> Element.BLOOD;
+            case SHADOW -> type == com.heavenhell.classes.SystemClass.SOUL_DEVOURER ? Element.SOUL : Element.UMBRA;
+            case HOLY -> Element.HOLY;
+            default -> Element.STEEL;
+        };
+        ArcaneEntity.charge(player, element, Math.max(4, ticks - 8));
     }
 }

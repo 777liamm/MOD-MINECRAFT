@@ -193,46 +193,12 @@ public class SpellBoltEntity extends Entity {
     // ------------------------------------------------------------------ cliente
 
     private void clientTick() {
-        int school = getVariant() == SHADOW_ORB ? com.heavenhell.skill.MagicFx.UMBRA : com.heavenhell.skill.MagicFx.HOLY;
+        // todo lo visible lo dibuja SpellBoltRenderer; acá solo se guarda el recorrido
         if (isFlying()) {
             this.trail.addFirst(this.position());
             while (this.trail.size() > 14) {
                 this.trail.removeLast();
             }
-        }
-        if (getVariant() == SHADOW_ORB) {
-            // El orbe demoniaco se dibuja con malla propia (DemonFx): aca solo se guarda la estela y alguna brasa suelta.
-            if (isFlying()) {
-                if (this.tickCount % 4 == 0) {
-                    Vec3 m = this.getDeltaMovement();
-                    final double x = this.getX(), y = this.getY(), z = this.getZ();
-                    final float dx = (float) m.x, dy = (float) m.y, dz = (float) m.z;
-                    net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
-                            () -> () -> com.heavenhell.client.particle.MagicFxClient.handle(school, com.heavenhell.skill.MagicFx.TRAIL, x, y, z, dx, dy, dz, 0.25F));
-                }
-            }
-            return;
-        }
-        if (!isFlying()) {
-            // Formación: el poder se junta en espiral hacia el punto donde nace el hechizo.
-            if (this.tickCount % 2 == 0) {
-                float p = Mth.clamp(this.tickCount / (float) Math.max(1, getFormTicks()), 0.0F, 1.0F);
-                final double x = this.getX();
-                final double y = this.getY();
-                final double z = this.getZ();
-                net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
-                        () -> () -> com.heavenhell.client.particle.MagicFxClient.handle(school, com.heavenhell.skill.MagicFx.HAND, x, y, z, 0.0F, 0.0F, 0.0F, p));
-            }
-        } else if (this.tickCount % 3 == 0) {
-            Vec3 m = this.getDeltaMovement();
-            final double x = this.getX();
-            final double y = this.getY();
-            final double z = this.getZ();
-            final float dx = (float) m.x;
-            final float dy = (float) m.y;
-            final float dz = (float) m.z;
-            net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
-                    () -> () -> com.heavenhell.client.particle.MagicFxClient.handle(school, com.heavenhell.skill.MagicFx.TRAIL, x, y, z, dx, dy, dz, 0.35F));
         }
     }
 
