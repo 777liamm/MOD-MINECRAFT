@@ -195,8 +195,7 @@ final class KnightSkills {
             state.edgeUntil = now(player) + 160L;
             sound(player, SoundEvents.WITHER_SPAWN, 0.25F, 1.8F);
             sound(player, SoundEvents.SOUL_ESCAPE, 1.0F, 0.7F);
-            player.serverLevel().sendParticles(ParticleTypes.SOUL_FIRE_FLAME, player.getX(), player.getY() + 1.0D,
-                    player.getZ(), 25, 0.4D, 0.8D, 0.4D, 0.05D);
+            MagicFx.ascend(player.serverLevel(), MagicFx.UMBRA, player.position(), 0.9D);
         });
         return true;
     }
@@ -213,8 +212,7 @@ final class KnightSkills {
         for (int i = 0; i < 4; i++) {
             SkillManager.schedule(4 + i * 4, () -> {
                 if (valid(player)) {
-                    player.serverLevel().sendParticles(ParticleTypes.SOUL_FIRE_FLAME, player.getX(), player.getY() + 1.8D,
-                            player.getZ(), 8, 0.35D, 0.5D, 0.35D, 0.06D);
+                    MagicFx.send(player.serverLevel(), MagicFx.UMBRA, MagicFx.GATHER, player.position().add(0.0D, 1.3D, 0.0D), 0.5F);
                 }
             });
         }
@@ -269,11 +267,11 @@ final class KnightSkills {
             strikeSwing(player);
             damagePath(player, from, target, damage);
             trail(level, from.add(0.0D, 1.0D, 0.0D), target.add(0.0D, 1.0D, 0.0D));
-            level.sendParticles(ParticleTypes.FLASH, from.x, from.y + 1.0D, from.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+            MagicFx.burst(level, MagicFx.HOLY, from.add(0.0D, 1.0D, 0.0D), 0.3F);
             sound(player, SoundEvents.ENDERMAN_TELEPORT, 0.8F, 1.7F);
             player.connection.teleport(target.x, target.y, target.z, player.getYRot(), player.getXRot());
             player.fallDistance = 0.0F;
-            level.sendParticles(ParticleTypes.FLASH, target.x, target.y + 1.0D, target.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+            MagicFx.burst(level, MagicFx.HOLY, target.add(0.0D, 1.0D, 0.0D), 0.4F);
             sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.9F, 1.7F);
             sound(player, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8F, 1.8F);
         });
@@ -299,12 +297,7 @@ final class KnightSkills {
     }
 
     private static void trail(ServerLevel level, Vec3 from, Vec3 to) {
-        double length = from.distanceTo(to);
-        int steps = Math.max(2, Mth.ceil(length * 2.0D));
-        for (int i = 0; i <= steps; i++) {
-            Vec3 p = from.lerp(to, i / (double) steps);
-            level.sendParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 1, 0.1D, 0.2D, 0.1D, 0.01D);
-        }
+        MagicFx.send(level, MagicFx.HOLY, MagicFx.BEAM, from, to.subtract(from), 0.6F);
     }
 
     private static boolean lightWave(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
@@ -341,8 +334,7 @@ final class KnightSkills {
         SwordAnim.RADIANT_COUNTER.play(player);
         sound(player, SoundEvents.ARMOR_EQUIP_NETHERITE, 1.0F, 1.4F);
         sound(player, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0F, 1.2F);
-        player.serverLevel().sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.0D, player.getZ(),
-                18, 0.5D, 0.9D, 0.5D, 0.02D);
+        MagicFx.ascend(player.serverLevel(), MagicFx.HOLY, player.position(), 0.9D);
         return true;
     }
 
@@ -372,7 +364,7 @@ final class KnightSkills {
             attacker.invulnerableTime = 0;
             attacker.hurt(player.damageSources().playerAttack(player), (float) (6.0D + 0.6D * weapon(player)));
             attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20, 2));
-            level.sendParticles(ParticleTypes.FLASH, attacker.getX(), attacker.getY() + 1.0D, attacker.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
+            MagicFx.burst(level, MagicFx.HOLY, attacker.position().add(0.0D, 1.0D, 0.0D), 0.45F);
             sound(player, SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 1.3F);
             sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.9F, 1.6F);
         });
@@ -408,7 +400,7 @@ final class KnightSkills {
                     strikeSwing(player);
                     target.invulnerableTime = 0;
                     target.hurt(player.damageSources().playerAttack(player), damage);
-                    level.sendParticles(ParticleTypes.FLASH, target.getX(), target.getY() + 1.0D, target.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
+                    MagicFx.burst(level, MagicFx.HOLY, target.position().add(0.0D, 1.0D, 0.0D), 0.35F);
                     sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.5F + 0.15F * index);
                     sound(player, SoundEvents.PLAYER_ATTACK_CRIT, 0.7F, 1.4F);
                 });
@@ -449,8 +441,7 @@ final class KnightSkills {
         for (int i = 0; i < 4; i++) {
             SkillManager.schedule(3 + i * 4, () -> {
                 if (valid(player)) {
-                    player.serverLevel().sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.9D,
-                            player.getZ(), 10, 0.3D, 0.6D, 0.3D, 0.08D);
+                    MagicFx.send(player.serverLevel(), MagicFx.HOLY, MagicFx.GATHER, player.position().add(0.0D, 1.9D, 0.0D), 0.6F);
                 }
             });
         }
@@ -474,9 +465,8 @@ final class KnightSkills {
     static void tick(ServerPlayer player, PlayerSystemData data, PlayerSkillState state, long now) {
         boolean edge = data.getSystemClass() == SystemClass.DARK_KNIGHT && state.edgeUntil >= now;
         setReach(player, edge);
-        if (edge && player.tickCount % 3 == 0) {
-            player.serverLevel().sendParticles(ParticleTypes.SOUL_FIRE_FLAME, player.getX(), player.getY() + 0.9D, player.getZ(),
-                    2, 0.35D, 0.6D, 0.35D, 0.01D);
+        if (edge && player.tickCount % 12 == 0) {
+            MagicFx.send(player.serverLevel(), MagicFx.UMBRA, MagicFx.GATHER, player.position().add(0.0D, 0.9D, 0.0D), 0.05F);
         }
     }
 

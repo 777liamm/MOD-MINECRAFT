@@ -33,6 +33,7 @@ public final class SchoolVfx {
     private static final Map<Element, Vfx.Sheet> SLASH = school("slash_", 6);
     private static final Map<Element, Vfx.Sheet> PILLAR = school("pillar_", 8);
     private static final Map<Element, Vfx.Sheet> LINK = school("link_", 1);
+    private static final Map<Element, Vfx.Sheet> TRAIL = school("trail_", 4);
     private static final Vfx.Sheet RIBBON = Vfx.Sheet.of("streak_white", 1);
     private static final Vfx.Sheet SHARD = Vfx.Sheet.of("crystal_white", 1);
     private static final Vfx.Sheet TALISMAN = Vfx.Sheet.of("talisman", 1);
@@ -235,7 +236,7 @@ public final class SchoolVfx {
         }
     }
 
-    /** Columna que brota del suelo: dos capas de hilos que suben, lenguas de fuego al pie y el disco que la enmarca. */
+    /** Columna que brota del suelo: hilos de luz que suben, lenguas al pie y el disco que la enmarca. */
     private static void column(Vfx v, Element el, float age, float radius, float height, float fade, int salt) {
         float grow = out(age / 4.0F);
         boolean holy = el == Element.HOLY;
@@ -246,21 +247,35 @@ public final class SchoolVfx {
             bottom = height * (1.0F - grow);
         }
         float scroll = age * 0.02F;
-        v.band(PILLAR.get(el), (int) age, radius * 0.95F, radius * 0.75F, bottom, h, 3.0F, scroll, W, fade, false);
-        v.band(PILLAR.get(el), (int) age + 3, radius * 0.55F, radius * 0.35F, bottom, h * 1.15F, 2.0F, -scroll * 1.7F, W, fade, true);
-        if (holy) {
-            v.band(RIBBON, 0, radius * 0.2F, radius * 0.2F, bottom, h * 1.2F, 1.0F, age * 0.2F, 0xFFF4C8, fade * 0.9F, true);
+        float around = Math.max(1.0F, Math.round(Mth.TWO_PI * radius / 1.5F));   // el píxel mide lo mismo en toda columna
+        if (radius <= 1.3F) {
+            v.band(PILLAR.get(el), (int) age, radius * 0.9F, radius * 0.7F, bottom, h, around, scroll, W, fade * 0.9F, false);
+            if (holy) {
+                v.band(RIBBON, 0, radius * 0.16F, radius * 0.16F, bottom, h * 1.1F, 1.0F, age * 0.2F, 0xFFF4C8, fade * 0.8F, true);
+            }
+        }
+        // hebras sueltas repartidas dentro del disco, cada una a su ritmo
+        int rays = Mth.clamp((int) (radius * radius * 3.0F) + 4, 5, 22);
+        for (int i = 0; i < rays; i++) {
+            float k = (age * 0.045F + rand(i, salt + 3)) % 1.0F;
+            float a = i * 2.39996F;
+            float d = radius * Mth.sqrt((i + 0.5F) / rays) * 0.92F;
+            float tall = height * (0.3F + 0.45F * rand(i, salt + 4));
+            v.push();
+            v.move(Mth.cos(a) * d, bottom + k * height * 0.6F * grow, Mth.sin(a) * d);
+            v.standing(PILLAR.get(el), (int) age + i, 0.24F, tall * grow, W, fade * Mth.sin(k * Mth.PI), false);
+            v.pop();
         }
         v.push();
         v.move(0, 0.06D, 0);
         v.floor(CIRCLE.get(el), 0, radius * 1.3F * grow, age * 5.0F, W, fade, false);
         v.move(0, 0.01D, 0);
-        v.floor(HALO.get(el), 0, radius * 2.0F * grow, 0, W, 0.7F * fade, true);
+        v.floor(HALO.get(el), 0, radius * 1.8F * grow, 0, W, 0.5F * fade, true);
         v.pop();
-        int tongues = Mth.clamp((int) (radius * 6.0F), 5, 12);
+        int tongues = Mth.clamp((int) (radius * 5.0F), 4, 11);
         for (int i = 0; i < tongues; i++) {
             float a = i * Mth.TWO_PI / tongues + rand(i, salt);
-            float tall = Math.min(1.7F, 0.6F + radius * 0.5F) * (0.6F + 0.7F * rand(i, salt + 1)) * grow * fade;
+            float tall = Math.min(1.5F, 0.55F + radius * 0.4F) * (0.6F + 0.7F * rand(i, salt + 1)) * grow * fade;
             v.push();
             v.move(Mth.cos(a) * radius * 0.85F, 0, Mth.sin(a) * radius * 0.85F);
             v.standing(FLAME.get(el), (int) age + i * 3, tall * 0.3F, tall, W, 1.0F, false);
@@ -393,6 +408,37 @@ public final class SchoolVfx {
         Vec3 look = owner.getViewVector(pt);
         Vec3 right = Vec3.directionFromRotation(0.0F, owner.getViewYRot(pt) + 90.0F);
         return owner.getEyePosition(pt).add(look.scale(0.6D)).add(right.scale(0.28D)).add(0.0D, -0.36D, 0.0D);
+    }
+
+    // ------------------------------------------------------------------ estela del arma
+
+    /**
+     * @param tint 0 abisal, 1 sagrada, 2 acero
+     * @param dirs direcciones desde el centro del arco, de la cola a la punta
+     */
+    public static void swordTrail(PoseStack pose, MultiBufferSource buffers, Camera camera, int tint, float[][] dirs,
+                                  float radius, float width, int frame) {
+        Vfx v = new Vfx(pose, buffers, camera.rotation(), camera);
+        Element el = tint == 1 ? Element.HOLY : tint == 2 ? Element.STEEL : Element.UMBRA;
+        arc(v, TRAIL.get(el), frame, dirs, radius + width * 0.45F, width * 1.25F, 1.0F, false);
+        arc(v, TRAIL.get(el), frame, dirs, radius + width * 0.5F, width * 0.9F, 0.55F, true);
+        arc(v, TRAIL.get(el), frame + 2, dirs, radius - width * 0.75F, width * 0.5F, 0.6F, false);
+    }
+
+    private static void arc(Vfx v, Vfx.Sheet sheet, int frame, float[][] dirs, float outer, float width, float alpha, boolean glow) {
+        int n = dirs.length - 1;
+        for (int i = 0; i < n; i++) {
+            float u0 = i / (float) n;
+            float u1 = (i + 1) / (float) n;
+            float in0 = outer - width * Mth.sin(Mth.HALF_PI * (0.15F + 0.85F * u0));
+            float in1 = outer - width * Mth.sin(Mth.HALF_PI * (0.15F + 0.85F * u1));
+            v.quad(sheet, frame, scaled(dirs[i], outer), scaled(dirs[i + 1], outer), scaled(dirs[i + 1], in1),
+                    scaled(dirs[i], in0), u0, 0, u1, 1, W, alpha, glow);
+        }
+    }
+
+    private static float[] scaled(float[] d, float k) {
+        return new float[]{d[0] * k, d[1] * k, d[2] * k};
     }
 
     // ------------------------------------------------------------------ cortes
@@ -559,8 +605,13 @@ public final class SchoolVfx {
     public static void loose(int school, int kind, float age, float life, float power, Vec3 dir, int salt, PoseStack pose,
                              MultiBufferSource buffers, Quaternionf facing, Camera camera) {
         Vfx v = new Vfx(pose, buffers, facing, camera);
-        Element el = school == com.heavenhell.skill.MagicFx.HOLY ? Element.HOLY
-                : school == com.heavenhell.skill.MagicFx.SOUL ? Element.SOUL : Element.UMBRA;
+        Element el = switch (school) {
+            case com.heavenhell.skill.MagicFx.HOLY -> Element.HOLY;
+            case com.heavenhell.skill.MagicFx.SOUL -> Element.SOUL;
+            case com.heavenhell.skill.MagicFx.STEEL -> Element.STEEL;
+            case com.heavenhell.skill.MagicFx.BLOOD -> Element.BLOOD;
+            default -> Element.UMBRA;
+        };
         float fade = clamp01((life - age) / 5.0F);
         switch (kind) {
             case com.heavenhell.skill.MagicFx.BURST -> burst(v, el, age, life, 0.5F + 1.5F * power, salt);
@@ -571,13 +622,31 @@ public final class SchoolVfx {
                 v.floor(CIRCLE.get(el), 0, radius * 1.3F * out(age / 5.0F), age * 5.0F, W, fade, false);
                 v.floor(HALO.get(el), 0, radius * 1.8F * out(age / 5.0F), 0, W, 0.6F * fade, true);
                 v.pop();
-                v.band(PILLAR.get(el), (int) age, radius, radius * 0.8F, 0.0F, 2.3F * out(age / 6.0F), 3.0F, age * 0.02F, W, 0.85F * fade, false);
+                v.band(PILLAR.get(el), (int) age, radius, radius * 0.8F, 0.0F, 2.0F * out(age / 6.0F),
+                        Math.max(1.0F, Math.round(Mth.TWO_PI * radius / 1.5F)), age * 0.02F, W, 0.8F * fade, false);
                 for (int i = 0; i < 14; i++) {
                     float rise = (age * 0.06F + i / 14.0F) % 1.0F;
                     float a = i * 1.3F + age * 0.18F;
                     v.push();
                     v.move(Mth.cos(a) * radius * 0.9F, rise * 2.5F, Mth.sin(a) * radius * 0.9F);
                     v.billboard(SPARK.get(el), (int) (rise * 3.99F), 0.18F, 0, W, fade, false);
+                    v.pop();
+                }
+            }
+            case com.heavenhell.skill.MagicFx.WAVE -> {
+                float radius = dir.x > 0.1D ? (float) dir.x : 4.0F;
+                float r = radius * out(age / (life * 0.7F));
+                v.push();
+                v.move(0, 0.08D, 0);
+                v.floor(CIRCLE.get(el), 0, r, age * 4.0F, W, fade, false);
+                v.pop();
+                v.band(RIBBON, 0, r, r * 1.04F, 0.0F, 0.35F * fade, Math.max(2.0F, Math.round(radius)), age * 0.1F, tint(el), fade, false);
+                int count = Mth.clamp((int) (radius * 5.0F), 10, 36);
+                for (int i = 0; i < count; i++) {
+                    float a = i * Mth.TWO_PI / count;
+                    v.push();
+                    v.move(Mth.cos(a) * r, 0.2F + rand(i, salt) * 0.7F * age / life, Mth.sin(a) * r);
+                    v.billboard(SPARK.get(el), (int) age + i, 0.2F, 0, W, fade, false);
                     v.pop();
                 }
             }

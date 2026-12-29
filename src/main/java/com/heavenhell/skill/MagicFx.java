@@ -16,6 +16,8 @@ public final class MagicFx {
     public static final int UMBRA = 1;
     public static final int SOUL = 2;
     public static final int HOLY = 3;
+    public static final int STEEL = 4;
+    public static final int BLOOD = 5;
 
     // tipos
     /** Poder que se junta en un punto (la mano) antes de lanzar. */
@@ -44,6 +46,29 @@ public final class MagicFx {
         ModNetwork.CHANNEL.send(PacketDistributor.NEAR.with(() ->
                         new PacketDistributor.TargetPoint(pos.x, pos.y, pos.z, 64.0D, level.dimension())),
                 new S2CMagicFxPacket(school, kind, pos.x, pos.y, pos.z, (float) dir.x, (float) dir.y, (float) dir.z, power));
+    }
+
+    /** La escuela que corresponde al bando del jugador (los despertados pelean con acero). */
+    public static int school(com.heavenhell.data.PlayerSystemData data) {
+        return switch (data.getFaction()) {
+            case LIGHT -> HOLY;
+            case DARKNESS -> UMBRA;
+            default -> STEEL;
+        };
+    }
+
+    /** Onda que se abre por el suelo hasta `radius`. */
+    public static void wave(ServerLevel level, int school, Vec3 pos, double radius) {
+        send(level, school, WAVE, pos, new Vec3(radius, 0.0D, 0.0D), 0.6F);
+    }
+
+    public static void burst(ServerLevel level, int school, Vec3 pos, float power) {
+        send(level, school, BURST, pos, Vec3.ZERO, power);
+    }
+
+    /** Energía que sube en espiral alrededor de alguien. */
+    public static void ascend(ServerLevel level, int school, Vec3 pos, double radius) {
+        send(level, school, ASCEND, pos, new Vec3(radius, 0.0D, 0.0D), 0.6F);
     }
 
     public static void send(ServerLevel level, int school, int kind, Vec3 pos, float power) {

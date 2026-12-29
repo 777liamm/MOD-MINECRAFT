@@ -56,6 +56,7 @@ public final class MagicFxClient {
     public static void handle(int school, int kind, double x, double y, double z, float dx, float dy, float dz, float power) {
         int life = switch (kind) {
             case MagicFx.ASCEND -> 26;
+            case MagicFx.WAVE -> 16;
             case MagicFx.MARK -> 22;
             case MagicFx.BURST -> 16;
             case MagicFx.GATHER -> 14;

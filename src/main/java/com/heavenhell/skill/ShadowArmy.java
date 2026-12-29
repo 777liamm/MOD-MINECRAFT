@@ -160,10 +160,8 @@ final class ShadowArmy {
                 it.remove();
                 continue;
             }
-            if (r.dimension == level.dimension() && player.tickCount % 4 == 0) {
-                double rise = ((now + r.expire) % 40) / 40.0D;
-                level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, r.pos.x, r.pos.y + 0.3D + rise * 1.4D, r.pos.z, 1, 0.25D, 0.1D, 0.25D, 0.01D);
-                level.sendParticles(SpellUtil.SHADOW, r.pos.x, r.pos.y + 0.5D, r.pos.z, 2, 0.35D, 0.5D, 0.35D, 0.01D);
+            if (r.dimension == level.dimension() && player.tickCount % 24 == 0) {
+                MagicFx.ascend(level, MagicFx.UMBRA, r.pos, 0.6D);
             }
         }
     }
@@ -222,7 +220,9 @@ final class ShadowArmy {
                 }
                 Vec3 from = player.position().add(0.0D, 1.1D, 0.0D);
                 Vec3 to = pos.add(0.0D, 0.6D, 0.0D);
-                SpellUtil.line(level, from, from.lerp(to, (step + 1) / 6.0D), SpellUtil.SHADOW_FINE, 14 + step * 3);
+                if (step == 0 || step == 3) {
+                    MagicFx.send(level, MagicFx.UMBRA, MagicFx.BEAM, from, to.subtract(from), 0.6F);
+                }
             });
         }
         SkillManager.schedule(30, () -> {
@@ -232,10 +232,10 @@ final class ShadowArmy {
             if (player.getRandom().nextDouble() < chance) {
                 ShadowSoldierEntity.spawn(player, form, pos, ownerLevel, life);
                 Mastery.add(player, 3);
-                level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, pos.x, pos.y + 0.5D, pos.z, 30, 0.4D, 0.7D, 0.4D, 0.08D);
+                MagicFx.burst(level, MagicFx.UMBRA, pos.add(0.0D, 0.9D, 0.0D), 0.9F);
                 SpellUtil.soundAt(level, pos, SoundEvents.WITHER_SPAWN, 0.4F, 1.6F);
             } else {
-                level.sendParticles(SpellUtil.SHADOW, pos.x, pos.y + 0.8D, pos.z, 30, 0.4D, 0.7D, 0.4D, 0.05D);
+                MagicFx.burst(level, MagicFx.UMBRA, pos.add(0.0D, 0.8D, 0.0D), 0.25F);
                 SpellUtil.soundAt(level, pos, SoundEvents.SOUL_ESCAPE, 1.0F, 0.5F);
             }
         });
@@ -259,7 +259,7 @@ final class ShadowArmy {
             }
             target.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, 100, 0, false, false));
             SpellUtil.sound(player, SoundEvents.WITHER_AMBIENT, 0.5F, 1.5F);
-            level.sendParticles(SpellUtil.SHADOW, target.getX(), target.getY() + target.getBbHeight() + 0.4D, target.getZ(), 16, 0.3D, 0.2D, 0.3D, 0.03D);
+            MagicFx.send(level, MagicFx.UMBRA, MagicFx.MARK, target.position(), new Vec3(0.0D, target.getBbHeight(), 0.0D), 0.7F);
             return true;
         }
         net.minecraft.world.phys.BlockHitResult hit = level.clip(new net.minecraft.world.level.ClipContext(player.getEyePosition(),
@@ -277,10 +277,7 @@ final class ShadowArmy {
             s.setPost(post);
             s.getNavigation().moveTo(post.x, post.y, post.z, 1.2D);
         }
-        for (int k = 0; k < 20; k++) {
-            double a = k * (Math.PI * 2.0D / 20.0D);
-            level.sendParticles(SpellUtil.SHADOW, spot.x + Math.cos(a) * 1.8D, spot.y + 0.1D, spot.z + Math.sin(a) * 1.8D, 1, 0.02D, 0.02D, 0.02D, 0.0D);
-        }
+        MagicFx.wave(level, MagicFx.UMBRA, spot, 2.0D);
         SpellUtil.soundAt(level, spot, SoundEvents.WITHER_AMBIENT, 0.4F, 1.2F);
         return true;
     }
@@ -338,6 +335,8 @@ final class ShadowArmy {
             SpellUtil.hurt(player, e, dmg);
             e.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 40, 2));
         }
+        MagicFx.burst(level, MagicFx.UMBRA, a.add(0.0D, 1.0D, 0.0D), 0.8F);
+        MagicFx.burst(level, MagicFx.UMBRA, b.add(0.0D, 1.0D, 0.0D), 0.5F);
         SwordAnim.CAST_LEAP.play(player);
         com.heavenhell.entity.ShadowRiteEntity.spawn(level, a, com.heavenhell.entity.ShadowRiteEntity.STEP, 16, 1.8F, 1.0F, b.subtract(a));
         SpellUtil.sound(player, SoundEvents.ENDERMAN_TELEPORT, 0.9F, 0.5F);

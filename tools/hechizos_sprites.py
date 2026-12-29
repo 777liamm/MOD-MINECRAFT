@@ -694,18 +694,48 @@ def slash_frame(f, n, ramp):
 
 
 def pillar_frame(f, n, ramp):
-    """Columna de energía: hilos verticales que suben, para envolver en cilindro (se repite de costado)."""
-    im = blank(32, 64)
+    """Columna de energía: hebras finas que suben, afinadas en las puntas (se repite de costado)."""
+    im = blank(16, 64)
     ph = f / n
-    for k, (x, w, ln, off) in enumerate(((2, 2, 30, 0.0), (7, 1, 18, 0.55), (10, 3, 46, 0.3), (16, 1, 22, 0.8), (19, 2, 38, 0.15),
-                                          (24, 1, 26, 0.65), (27, 3, 34, 0.45), (13, 1, 14, 0.05), (30, 1, 20, 0.9))):
+    for x, ln, off in ((1, 22, 0.0), (4, 12, 0.55), (7, 34, 0.3), (10, 16, 0.8), (13, 26, 0.15)):
         top = int((1 - ((ph + off) % 1.0)) * 64)
         for i in range(ln):
             y = (top + i) % 64
-            lv = 4 if i < ln * 0.2 else 3 if i < ln * 0.45 else 2 if i < ln * 0.75 else 1
-            for dx in range(w):
-                put(im, (x + dx) % 32, y, ramp[lv if dx == 0 or w < 3 else max(0, lv - (dx != 1))])
+            k = i / ln
+            lv = 4 if k < 0.16 else 3 if k < 0.36 else 2 if k < 0.7 else 1
+            if k > 0.82 and i % 2:
+                continue
+            put(im, x, y, ramp[lv])
+            if 0.1 < k < 0.45 and ln > 20:
+                put(im, x + 1, y, ramp[max(1, lv - 1)])
     return im
+
+
+def trail_frame(f, n, ramp):
+    """Estela del arma: filo blanco arriba, cuerpo, y vetas que se deshacen hacia adentro y hacia la cola (izquierda)."""
+    ph = f / n
+
+    def fn(x, y):
+        u = (x + 0.5) / 64
+        v = (y + 0.5) / 24
+        streak = (math.sin(y * 2.7 + math.sin((x / 64 - ph) * math.tau) * 2.4) + 1) / 2
+        hole = (math.sin((x / 64 - ph * 2) * math.tau * 3 + y * 1.3) + 1) / 2
+        reach = u ** 0.6                              # la cola es fina
+        if v > reach:
+            return None
+        deep = v / max(reach, 0.01)
+        if deep > 0.55 and streak < (deep - 0.55) * 2.0:
+            return None
+        if u < 0.35 and hole < (0.35 - u) * 2.6 and v > 0.08:
+            return None
+        if v < 0.09 and u > 0.25:
+            return ramp[4]
+        lv = 3 if deep < 0.3 else 2 if deep < 0.62 else 1
+        if streak > 0.86 and deep < 0.8:
+            lv = min(4, lv + 1)
+        return ramp[lv]
+
+    return field(64, 24, fn)
 
 
 def link_texture(ramp):
@@ -763,6 +793,7 @@ def build():
         out['slash_' + el] = sheet([slash_frame(f, 6, ramp) for f in range(6)])
         out['pillar_' + el] = sheet([pillar_frame(f, 8, ramp) for f in range(8)])
         out['link_' + el] = link_texture(ramp)
+        out['trail_' + el] = sheet([trail_frame(f, 4, ramp) for f in range(4)])
         out['circle_' + el] = circle(el)
         out['halo_' + el] = halo_frame(ramp)
         out['spark_' + el] = sheet([spark_frame(f, ramp) for f in range(4)])

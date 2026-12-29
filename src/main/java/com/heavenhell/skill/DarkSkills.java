@@ -67,8 +67,7 @@ final class DarkSkills {
         mark.stacks = Math.min(5, mark.stacks + stacks);
         mark.expire = now + 200L;
         ServerLevel level = owner.serverLevel();
-        level.sendParticles(SpellUtil.SHADOW_FINE, target.getX(), target.getY() + target.getBbHeight() * 0.5D, target.getZ(),
-                6 + mark.stacks * 2, 0.3D, 0.4D, 0.3D, 0.02D);
+        MagicFx.burst(level, MagicFx.UMBRA, target.position().add(0.0D, target.getBbHeight() * 0.5D, 0.0D), 0.1F);
     }
 
     private static boolean abyssalOrb(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {

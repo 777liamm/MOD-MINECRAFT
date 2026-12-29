@@ -186,6 +186,7 @@ public final class VampireSkills {
             player.heal(1.0F);
 
             // La sangre fluye de la presa hacia el vampiro en tres hilos que laten.
+            MagicFx.burst(level, MagicFx.BLOOD, chest, 0.35F);
             BloodFx.send(level, BloodFx.BITE, chest, player.position().add(0.0D, 1.3D, 0.0D).subtract(chest), 1.0F);
         });
         Mastery.add(player, 1);
@@ -220,6 +221,8 @@ public final class VampireSkills {
         SwordAnim.BLOOD_STEP.play(player);
         sound(player, SoundEvents.SLIME_SQUISH, 1.0F, 0.5F);
         // El cuerpo se deshace en sangre: una estela marca el camino y queda un estallido en la salida y en la llegada.
+        MagicFx.burst(level, MagicFx.BLOOD, player.position().add(0.0D, 1.0D, 0.0D), 0.5F);
+        MagicFx.burst(level, MagicFx.BLOOD, target.add(0.0D, 1.0D, 0.0D), 0.5F);
         BloodFx.send(level, BloodFx.STEP, player.position(), target.subtract(player.position()), 1.0F);
         // ...y se vuelve a formar en el destino.
         SkillManager.schedule(5, () -> {

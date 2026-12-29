@@ -150,6 +150,7 @@ final class SwordsmanSkills {
         state.parryUntil = player.level().getGameTime() + 16L;
         SwordAnim.RADIANT_COUNTER.play(player);
         SpellUtil.sound(player, SoundEvents.ARMOR_EQUIP_IRON, 1.0F, 1.5F);
+        MagicFx.burst(player.serverLevel(), MagicFx.STEEL, player.getEyePosition().add(player.getLookAngle().scale(1.0D)).add(0.0D, -0.4D, 0.0D), 0.15F);
         // Guardia de maná delante: dura lo que dura el desvío.
         ArcaneEntity.spawn(player, ArcaneEntity.Kind.PANEL, player.getEyePosition().add(player.getLookAngle().scale(1.0D))
                 .add(0.0D, -0.45D, 0.0D), Vec3.ZERO, null);
@@ -162,8 +163,7 @@ final class SwordsmanSkills {
         player.swing(InteractionHand.MAIN_HAND, true);
         SpellUtil.sound(player, SoundEvents.ANVIL_LAND, 0.4F, 1.8F);
         SpellUtil.sound(player, SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 1.0F);
-        player.serverLevel().sendParticles(ParticleTypes.CRIT, attacker.getX(), attacker.getY() + 1.2D, attacker.getZ(),
-                14, 0.3D, 0.3D, 0.3D, 0.2D);
+        MagicFx.burst(player.serverLevel(), MagicFx.STEEL, attacker.position().add(0.0D, 1.2D, 0.0D), 0.4F);
         SpellUtil.hurt(player, attacker, (float) (4.0D + weapon(player)));
         Vec3 away = attacker.position().subtract(player.position()).normalize();
         attacker.setDeltaMovement(away.x * 0.9D, 0.3D, away.z * 0.9D);
@@ -185,8 +185,7 @@ final class SwordsmanSkills {
                 }
                 player.swing(InteractionHand.MAIN_HAND, true);
                 strike(player, 3.8D, -1.0D, damage, 0.5D);
-                player.serverLevel().sendParticles(ParticleTypes.SWEEP_ATTACK, player.getX(), player.getY() + 1.0D,
-                        player.getZ(), 6, 1.4D, 0.1D, 1.4D, 0.0D);
+                MagicFx.wave(player.serverLevel(), MagicFx.STEEL, player.position().add(0.0D, 1.0D, 0.0D), 3.4D);
                 SpellUtil.sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.9F);
             });
         }
@@ -282,11 +281,11 @@ final class SwordsmanSkills {
         player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 240, 0));
         SpellUtil.sound(player, SoundEvents.WARDEN_SONIC_CHARGE, 0.6F, 1.6F);
         ServerLevel level = player.serverLevel();
-        for (int t = 0; t <= 240; t += 8) {
+        MagicFx.ascend(level, MagicFx.STEEL, player.position(), 1.1D);
+        for (int t = 0; t <= 240; t += 40) {
             SkillManager.schedule(t + 1, () -> {
                 if (SpellUtil.valid(player)) {
-                    level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 0.4D, player.getZ(),
-                            2, 0.3D, 0.5D, 0.3D, 0.02D);
+                    MagicFx.ascend(level, MagicFx.STEEL, player.position(), 0.7D);
                 }
             });
         }

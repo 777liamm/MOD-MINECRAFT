@@ -125,7 +125,7 @@ final class AwakenedSkills {
             if (!floor.isAir()) {
                 burst(level, at, new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, floor), 60, 0.2D);
             }
-            SpellUtil.ring(level, at.add(0.0D, 0.1D, 0.0D), radius, 36, ParticleTypes.END_ROD);
+            MagicFx.wave(level, MagicFx.STEEL, at, radius);
             for (LivingEntity e : SpellUtil.around(player, at, radius)) {
                 if (!SpellUtil.isAlly(player, e)) {
                     SpellUtil.hurt(player, e, (8.0F + 8.0F * charge) * bonus);
@@ -156,7 +156,7 @@ final class AwakenedSkills {
                 ArcaneEntity.spawn(player, kind, from, new Vec3(0.0D, -1.4D, 0.0D), (hit, at) -> {
                     ServerLevel level = player.serverLevel();
                     SpellUtil.soundAt(level, at, SoundEvents.TRIDENT_HIT_GROUND, 0.8F, 0.8F);
-                    burst(level, at, ParticleTypes.END_ROD, 8, 0.1D);
+                    MagicFx.burst(level, MagicFx.STEEL, at, 0.3F);
                     for (LivingEntity e : SpellUtil.around(player, at, 2.0D)) {
                         if (!SpellUtil.isAlly(player, e)) {
                             SpellUtil.hurt(player, e, kind == Kind.RAIN_HAMMER ? 7.0F : 5.0F);

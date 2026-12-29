@@ -76,14 +76,15 @@ final class GeneralSkills {
         player.fallDistance = 0.0F;
         // Un instante de invulnerabilidad: el cuerpo ya no está donde el golpe lo busca.
         player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 8, 4, false, false, false));
-        ParticleOptions p = aura(data);
         for (int k = 0; k < 9; k++) {
             SkillManager.schedule(k, () -> {
                 if (!SpellUtil.valid(player)) {
                     return;
                 }
                 ServerLevel level = player.serverLevel();
-                level.sendParticles(p, player.getX(), player.getY() + 1.0D, player.getZ(), 12, 0.22D, 0.6D, 0.22D, 0.01D);
+                if (player.tickCount % 2 == 0) {
+                    MagicFx.send(level, MagicFx.school(data), MagicFx.TRAIL, player.position().add(0.0D, 1.0D, 0.0D), player.getDeltaMovement(), 0.6F);
+                }
                 level.sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 0.1D, player.getZ(), 2, 0.2D, 0.0D, 0.2D, 0.01D);
             });
         }
@@ -99,13 +100,14 @@ final class GeneralSkills {
         SwordAnim.glyph(player, school(data), 18);
         SpellUtil.sound(player, SoundEvents.BEACON_POWER_SELECT, 0.8F, 1.5F);
         SpellUtil.sound(player, SoundEvents.SHIELD_BLOCK, 0.7F, 0.7F);
-        ParticleOptions p = aura(data);
         ServerLevel level = player.serverLevel();
         for (int i = 0; i < 4; i++) {
             final int step = i;
             SkillManager.schedule(i * 3, () -> {
                 if (SpellUtil.valid(player)) {
-                    SpellUtil.ring(level, player.position().add(0.0D, 0.15D + step * 0.55D, 0.0D), 1.1D - step * 0.06D, 18, p);
+                    if (step == 0) {
+                        MagicFx.ascend(level, MagicFx.school(data), player.position(), 1.1D);
+                    }
                 }
             });
         }
@@ -123,12 +125,14 @@ final class GeneralSkills {
         }
         SwordAnim.CAST_HOLD.play(player);
         SpellUtil.sound(player, SoundEvents.WARDEN_HEARTBEAT, 1.0F, 1.0F);
-        SpellUtil.ring(level, player.position().add(0.0D, 0.2D, 0.0D), 1.0D, 14, aura(data));
+        MagicFx.wave(level, MagicFx.school(data), player.position(), 3.0D);
         for (int r = 1; r <= 6; r++) {
             final int radius = r;
             SkillManager.schedule(r * 2, () -> {
                 if (SpellUtil.valid(player)) {
-                    SpellUtil.ring(level, player.position().add(0.0D, 0.2D, 0.0D), radius * 4.5D, 14 + radius * 8, aura(data));
+                    if (radius % 2 == 0) {
+                        MagicFx.wave(level, MagicFx.school(data), player.position(), radius * 4.5D);
+                    }
                 }
             });
         }
@@ -147,8 +151,9 @@ final class GeneralSkills {
             final int radius = r;
             SkillManager.schedule(r, () -> {
                 if (SpellUtil.valid(player)) {
-                    SpellUtil.ring(level, c.add(0.0D, 0.3D, 0.0D), radius * 2.0D, 12 + radius * 6, auraBig(data));
-                    SpellUtil.ring(level, c.add(0.0D, 1.2D, 0.0D), radius * 2.0D, 12 + radius * 6, ParticleTypes.SMOKE);
+                    if (radius % 3 == 0) {
+                        MagicFx.wave(level, MagicFx.school(data), c, radius * 2.0D);
+                    }
                 }
             });
         }
@@ -184,9 +189,8 @@ final class GeneralSkills {
             Vec3 c = player.position();
             SpellUtil.sound(player, SoundEvents.DRAGON_FIREBALL_EXPLODE, 0.9F, 1.3F);
             level.sendParticles(ParticleTypes.EXPLOSION, c.x, c.y + 0.3D, c.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
-            for (int r = 1; r <= 6; r++) {
-                SpellUtil.ring(level, c.add(0.0D, 0.15D + r * 0.03D, 0.0D), r * 1.0D, 12 + r * 6, auraBig(data));
-            }
+            MagicFx.wave(level, MagicFx.school(data), c, 6.0D);
+            MagicFx.burst(level, MagicFx.school(data), c.add(0.0D, 0.4D, 0.0D), 0.8F);
             for (LivingEntity e : SpellUtil.around(player, c.add(0.0D, 1.0D, 0.0D), 6.0D)) {
                 if (!enemyOf(player, e)) {
                     continue;
@@ -214,12 +218,13 @@ final class GeneralSkills {
         player.fallDistance = 0.0F;
         player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 70, 0, false, false, false));
         ServerLevel level = player.serverLevel();
-        SpellUtil.ring(level, player.position().add(0.0D, 0.15D, 0.0D), 1.2D, 16, auraBig(data));
-        ParticleOptions p = aura(data);
+        MagicFx.wave(level, MagicFx.school(data), player.position(), 2.0D);
         for (int k = 1; k <= 12; k++) {
             SkillManager.schedule(k, () -> {
                 if (SpellUtil.valid(player)) {
-                    level.sendParticles(p, player.getX(), player.getY() + 0.4D, player.getZ(), 6, 0.25D, 0.2D, 0.25D, 0.01D);
+                    if (player.tickCount % 2 == 0) {
+                        MagicFx.send(level, MagicFx.school(data), MagicFx.TRAIL, player.position().add(0.0D, 0.6D, 0.0D), player.getDeltaMovement(), 0.6F);
+                    }
                 }
             });
         }
@@ -233,7 +238,6 @@ final class GeneralSkills {
         boolean[] broken = {false};
         SwordAnim.CAST_HOLD.play(player);
         SpellUtil.sound(player, SoundEvents.AMETHYST_BLOCK_CHIME, 0.8F, 0.7F);
-        ParticleOptions p = aura(data);
         ServerLevel level = player.serverLevel();
         for (int k = 1; k <= 10; k++) {
             final int step = k;
@@ -245,9 +249,9 @@ final class GeneralSkills {
                     broken[0] = true;
                     return;
                 }
-                double a = step * 0.9D;
-                level.sendParticles(p, player.getX() + Math.cos(a) * 0.9D, player.getY() + step * 0.18D, player.getZ() + Math.sin(a) * 0.9D, 2, 0.0D, 0.0D, 0.0D, 0.0D);
-                level.sendParticles(p, player.getX() - Math.cos(a) * 0.9D, player.getY() + step * 0.18D, player.getZ() - Math.sin(a) * 0.9D, 2, 0.0D, 0.0D, 0.0D, 0.0D);
+                if (step % 3 == 1) {
+                    MagicFx.ascend(level, MagicFx.school(data), player.position(), 0.9D);
+                }
             });
         }
         SkillManager.schedule(42, () -> {
@@ -256,7 +260,7 @@ final class GeneralSkills {
             }
             double max = SkillManager.maxMana(data);
             state.mana = Math.min(max, state.mana + max * 0.35D);
-            level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.0D, player.getZ(), 14, 0.3D, 0.6D, 0.3D, 0.04D);
+            MagicFx.burst(level, MagicFx.school(data), player.position().add(0.0D, 1.0D, 0.0D), 0.35F);
             SpellUtil.sound(player, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.9F, 1.1F);
         });
         return true;

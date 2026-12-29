@@ -8,8 +8,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -139,9 +137,7 @@ public class AuraSlashEntity extends Entity {
                 if (this.level() instanceof ServerLevel server) {
                     Vec3 p = hit.getLocation();
                     boolean light = getVariant() == LIGHT;
-                    server.sendParticles(light ? ParticleTypes.END_ROD : ParticleTypes.SOUL_FIRE_FLAME,
-                            p.x, p.y, p.z, 26, 0.5D * getSlashScale(), 0.5D * getSlashScale(), 0.5D * getSlashScale(), 0.12D);
-                    server.sendParticles(ParticleTypes.EXPLOSION, p.x, p.y, p.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+                    com.heavenhell.skill.MagicFx.burst(server, getVariant() == LIGHT ? com.heavenhell.skill.MagicFx.HOLY : getVariant() == DARK ? com.heavenhell.skill.MagicFx.UMBRA : com.heavenhell.skill.MagicFx.STEEL, p, 0.8F);
                     server.playSound(null, p.x, p.y, p.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.5F, light ? 1.5F : 0.8F);
                 }
                 this.discard();
@@ -157,8 +153,6 @@ public class AuraSlashEntity extends Entity {
                 this.discard();
                 return;
             }
-        } else {
-            spawnTrail();
         }
         this.setPos(to.x, to.y, to.z);
     }
@@ -200,46 +194,10 @@ public class AuraSlashEntity extends Entity {
                 target.setDeltaMovement(target.getDeltaMovement().add(0.0D, 0.28D, 0.0D));
                 target.hurtMarked = true;
                 double cy = target.getY() + target.getBbHeight() * 0.5D;
-                server.sendParticles(light ? ParticleTypes.END_ROD : ParticleTypes.SOUL_FIRE_FLAME,
-                        target.getX(), cy, target.getZ(), 22, 0.35D, 0.45D, 0.35D, 0.16D);
-                server.sendParticles(ParticleTypes.CRIT, target.getX(), cy, target.getZ(), 14, 0.3D, 0.4D, 0.3D, 0.4D);
-                server.sendParticles(ParticleTypes.EXPLOSION, target.getX(), cy, target.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
+                com.heavenhell.skill.MagicFx.burst(server, getVariant() == LIGHT ? com.heavenhell.skill.MagicFx.HOLY : getVariant() == DARK ? com.heavenhell.skill.MagicFx.UMBRA : com.heavenhell.skill.MagicFx.STEEL,
+                        new Vec3(target.getX(), cy, target.getZ()), 0.45F);
                 server.playSound(null, target.getX(), cy, target.getZ(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1.0F, light ? 1.3F : 0.7F);
             }
-        }
-    }
-
-    /** Partículas del tajo: chispas del borde delantero y una estela que se arrastra hacia atrás. */
-    private void spawnTrail() {
-        float scale = getSlashScale();
-        boolean light = getVariant() == LIGHT;
-        Quaternionf q = new Quaternionf()
-                .rotateY((float) Math.toRadians(-this.getYRot()))
-                .rotateX((float) Math.toRadians(this.getXRot()))
-                .rotateZ((float) Math.toRadians(getRoll()));
-        Vector3f fwd = q.transform(new Vector3f(0.0F, 0.0F, 1.0F));
-        float radius = 2.3F * scale;
-        for (int i = 0; i < 9; i++) {
-            float si = (this.random.nextFloat() * 2.0F - 1.0F);
-            float theta = si * 1.15F;
-            Vector3f local = new Vector3f(radius * Mth.sin(theta),
-                    radius * (Mth.cos(theta) - 1.0F) + radius * 0.30F,
-                    -1.25F * scale * si * si);
-            q.transform(local);
-            double px = this.getX() + local.x;
-            double py = this.getY() + local.y;
-            double pz = this.getZ() + local.z;
-            double back = 0.04D + this.random.nextDouble() * 0.08D;
-            this.level().addParticle(light ? ParticleTypes.END_ROD : ParticleTypes.SOUL_FIRE_FLAME, px, py, pz,
-                    -fwd.x * back, -fwd.y * back + 0.01D, -fwd.z * back);
-        }
-        if (this.random.nextInt(2) == 0) {
-            float si = (this.random.nextFloat() * 2.0F - 1.0F) * 0.9F;
-            Vector3f local = new Vector3f(radius * Mth.sin(si * 1.15F), radius * (Mth.cos(si * 1.15F) - 1.0F) + radius * 0.30F, 0.0F);
-            q.transform(local);
-            this.level().addParticle(light ? ParticleTypes.ELECTRIC_SPARK : ParticleTypes.LARGE_SMOKE,
-                    this.getX() + local.x, this.getY() + local.y, this.getZ() + local.z,
-                    (this.random.nextDouble() - 0.5D) * 0.1D, 0.04D, (this.random.nextDouble() - 0.5D) * 0.1D);
         }
     }
 

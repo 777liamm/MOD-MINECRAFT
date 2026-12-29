@@ -279,6 +279,8 @@ final class LightSkills {
             Vec3 c = player.position().add(0.0D, 0.9D, 0.0D);
             com.heavenhell.entity.SpellFormEntity.circle(level, com.heavenhell.entity.SpellFormEntity.HOLY, player.position(), 5.0F, 24);
             MagicFx.send(level, MagicFx.HOLY, MagicFx.ASCEND, player.position(), new Vec3(1.3D, 0.0D, 0.0D), 1.0F);
+            com.heavenhell.entity.SpellFormEntity.blast(level, com.heavenhell.entity.SpellFormEntity.HOLY, c, 3.6F, 18);
+            MagicFx.wave(level, MagicFx.HOLY, player.position(), 4.5D);
             SpellUtil.soundAt(level, c, SoundEvents.GENERIC_EXPLODE, 0.3F, 1.8F);
             SpellUtil.soundAt(level, c, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0F, 0.7F);
             for (LivingEntity e : SpellUtil.around(player, c, 4.5D)) {
