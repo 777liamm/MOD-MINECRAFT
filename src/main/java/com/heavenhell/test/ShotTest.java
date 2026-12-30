@@ -255,8 +255,10 @@ public final class ShotTest {
             clear(p);
             spawn(p, ModEntities.ABADDON.get(), 0.0D, 2.0D);
         });
-        look(40, 0, 1, -9, 0.0F, -5.0F);
+        look(130, 0, 1, -10, 0.0F, -12.0F);
         shot("21_abadon");
+        look(20, 7, 1, -5, 45.0F, -12.0F);
+        shot("21_abadon_lado");
 
         // Puerta.
         server(10, p -> {

@@ -2,7 +2,6 @@ package com.heavenhell.client;
 
 import com.heavenhell.HeavenHellMod;
 import com.heavenhell.client.gui.SystemOverlay;
-import com.heavenhell.client.model.AbaddonModel;
 import com.heavenhell.client.model.AbyssLocustModel;
 import com.heavenhell.client.model.ModModelLayers;
 import com.heavenhell.client.model.RiftLarvaModel;
@@ -10,7 +9,6 @@ import com.heavenhell.client.model.RiftWatcherModel;
 import com.heavenhell.client.model.StoneCreeperModel;
 import com.heavenhell.client.render.AuraSlashRenderer;
 import com.heavenhell.client.render.RiftMobRenderer;
-import com.heavenhell.entity.mob.AbaddonEntity;
 import com.heavenhell.entity.mob.AbyssLocustEntity;
 import com.heavenhell.entity.mob.RiftLarvaEntity;
 import com.heavenhell.entity.mob.RiftWatcherEntity;
@@ -90,8 +88,7 @@ public final class ClientModEvents {
                 new com.heavenhell.client.model.ShadowWaspModel(ctx.bakeLayer(ModModelLayers.SHADOW_WASP)), "shadow_wasp", 0.3F, 1.0F, true));
         event.registerEntityRenderer(ModEntities.HERALD.get(), ctx -> new com.heavenhell.client.render.HeraldRenderer(
                 ctx, new com.heavenhell.client.model.HeraldModel(ctx.bakeLayer(ModModelLayers.HERALD))));
-        event.registerEntityRenderer(ModEntities.ABADDON.get(), ctx -> new RiftMobRenderer<AbaddonEntity, AbaddonModel>(
-                ctx, new AbaddonModel(ctx.bakeLayer(ModModelLayers.ABADDON)), 1.4F, tex("abaddon"), tex("abaddon_glow"), 1.75F));
+        event.registerEntityRenderer(ModEntities.ABADDON.get(), com.heavenhell.client.render.AbaddonRenderer::new);
         event.registerEntityRenderer(ModEntities.VISITOR.get(), com.heavenhell.client.render.VisitorRenderer::new);
         event.registerEntityRenderer(ModEntities.ABYSS_LOCUST.get(), ctx -> new RiftMobRenderer<AbyssLocustEntity, AbyssLocustModel>(
                 ctx, new AbyssLocustModel(ctx.bakeLayer(ModModelLayers.ABYSS_LOCUST)), 0.2F, tex("abyss_locust"), tex("abyss_locust_glow"), 1.3F));
@@ -106,7 +103,6 @@ public final class ClientModEvents {
         event.registerLayerDefinition(ModModelLayers.RIFT_LARVA, RiftLarvaModel::createBodyLayer);
         event.registerLayerDefinition(ModModelLayers.RIFT_WATCHER, RiftWatcherModel::createBodyLayer);
         event.registerLayerDefinition(ModModelLayers.STONE_CREEPER, StoneCreeperModel::createBodyLayer);
-        event.registerLayerDefinition(ModModelLayers.ABADDON, AbaddonModel::createBodyLayer);
         event.registerLayerDefinition(com.heavenhell.client.model.VisitorModel.layer(com.heavenhell.visit.VisitorKind.VESPERA),
                 com.heavenhell.client.model.VisitorParts::vespera);
         event.registerLayerDefinition(com.heavenhell.client.model.VisitorModel.layer(com.heavenhell.visit.VisitorKind.MALAKAR),

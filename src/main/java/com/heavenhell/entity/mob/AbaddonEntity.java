@@ -31,6 +31,14 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.AnimationState;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.core.object.PlayState;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -44,7 +52,7 @@ import java.util.List;
  * Fase 2 (suelo): a la mitad de la vida se le rompen las alas, cae y queda aturdido (recibe más daño);
  * después pelea con golpes, un golpe de área y una embestida.
  */
-public class AbaddonEntity extends Monster {
+public class AbaddonEntity extends Monster implements GeoEntity {
 
     public static final int PH_INTRO = 0;
     public static final int PH_AIR = 1;
@@ -103,6 +111,11 @@ public class AbaddonEntity extends Monster {
     }
 
     private final List<Pit> pits = new ArrayList<>();
+
+    private final AnimatableInstanceCache animCache = GeckoLibUtil.createInstanceCache(this);
+    /** Solo cliente: para mostrar el golpe contra el suelo cuando termina la preparación. */
+    private int lastSeenAction;
+    private int slamShownUntil;
 
     public AbaddonEntity(EntityType<? extends AbaddonEntity> type, Level level) {
         super(type, level);
@@ -764,6 +777,67 @@ public class AbaddonEntity extends Monster {
                 l.discard();
             }
         }
+    }
+
+    // ------------------------------------------------------------------ animaciones
+
+    private static final String[] ACTION_ANIMS = {null, "dive_wind", "dive", "locust", "pits", "dark", "slam_wind",
+            "charge_wind", "charge", "stun", "perch", "sweep"};
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>(this, "body", 4, this::bodyAnimation));
+        controllers.add(new AnimationController<>(this, "attack", 2, state -> {
+            if (this.swinging && getAction() == A_NONE && getPhaseId() == PH_GROUND) {
+                return state.setAndContinue(RawAnimation.begin().thenPlayAndHold("attack"));
+            }
+            state.getController().forceAnimationReset();
+            return PlayState.STOP;
+        }));
+    }
+
+    private PlayState bodyAnimation(AnimationState<AbaddonEntity> state) {
+        int action = getAction();
+        if (this.lastSeenAction == A_SLAM_WIND && action != A_SLAM_WIND) {
+            this.slamShownUntil = this.tickCount + 12;
+        }
+        this.lastSeenAction = action;
+        if (isDeadOrDying()) {
+            return hold(state, "death");
+        }
+        int phase = getPhaseId();
+        if (phase == PH_INTRO) {
+            return hold(state, "intro");
+        }
+        if (phase == PH_FALL) {
+            return loop(state, "fall");
+        }
+        if (action == A_STUN) {
+            return loop(state, "stun");
+        }
+        if (action > A_NONE && action < ACTION_ANIMS.length) {
+            return hold(state, ACTION_ANIMS[action]);
+        }
+        if (this.tickCount < this.slamShownUntil) {
+            return hold(state, "slam");
+        }
+        if (phase == PH_AIR) {
+            return loop(state, "idle");
+        }
+        return loop(state, state.isMoving() ? "walk" : "ground_idle");
+    }
+
+    private static PlayState hold(AnimationState<AbaddonEntity> state, String name) {
+        return state.setAndContinue(RawAnimation.begin().thenPlayAndHold(name));
+    }
+
+    private static PlayState loop(AnimationState<AbaddonEntity> state, String name) {
+        return state.setAndContinue(RawAnimation.begin().thenLoop(name));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.animCache;
     }
 
     // ------------------------------------------------------------------ sonidos
