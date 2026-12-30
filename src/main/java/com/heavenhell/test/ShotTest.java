@@ -268,7 +268,7 @@ public final class ShotTest {
 
         // Los ataques de Abadón, sin él: cada efecto sobre el piso vacío.
         server(10, p -> clear(p));
-        look(10, 0, 6, -11, 0.0F, 24.0F);
+        look(10, 0, 4, -6, 0.0F, 24.0F);
         abyss(14, (l, o) -> {
             com.heavenhell.skill.MagicFx.sigil(l, 6, o.add(-3.5D, 0.0D, 1.0D), 2.1D, 20);
             com.heavenhell.skill.MagicFx.sigil(l, 6, o.add(3.5D, 0.0D, 1.0D), 2.1D, 40);

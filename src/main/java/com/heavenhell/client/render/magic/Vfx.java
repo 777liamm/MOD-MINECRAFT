@@ -129,6 +129,15 @@ final class Vfx {
         pop();
     }
 
+    /** Como {@link #billboard} pero con ancho y alto distintos. */
+    void card(Sheet sheet, int frame, float halfWidth, float halfHeight, float roll, int color, float alpha, boolean glow) {
+        push();
+        pose.mulPose(facing);
+        roll(roll);
+        rect(sheet, frame, -halfWidth, -halfHeight, halfWidth, halfHeight, color, alpha, glow);
+        pop();
+    }
+
     /** Sprite parado sobre el suelo que gira solo en vertical para mirar a la cámara (llamas). */
     void standing(Sheet sheet, int frame, float halfWidth, float height, int color, float alpha, boolean glow) {
         push();

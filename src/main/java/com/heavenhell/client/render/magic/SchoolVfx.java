@@ -738,7 +738,15 @@ public final class SchoolVfx {
         v.move(0, 0.05D, 0);
         v.floor(CRACK, 0, radius * 1.35F, salt * 47.0F, W, clamp01((life - age) / 5.0F), false);
         v.pop();
-        column(v, el, age, radius * 0.7F, height, fade, salt);
+        column(v, el, age, radius * 0.6F, height, fade, salt);
+        for (int i = 0; i < 3; i++) {
+            float a = i * 2.1F + salt;
+            float tall = height * (0.55F - 0.1F * i) * out(age / 3.0F) * fade;
+            v.push();
+            v.move(Mth.cos(a) * 0.25F * i, 0, Mth.sin(a) * 0.25F * i);
+            v.standing(FLAME.get(el), (int) age + i * 3, tall * 0.26F, tall, W, 1.0F, false);
+            v.pop();
+        }
         if (age < 10) {
             v.push();
             v.move(0, 0.5D, 0);
@@ -784,6 +792,8 @@ public final class SchoolVfx {
         float head = out(age / (life * 0.65F)) * 1.15F;
         float fade = clamp01((life - age) / 4.0F);
         final int cols = 36;
+        v.push();
+        v.roll(9.0F);
         for (int layer = 0; layer < 2; layer++) {
             float outer = radius * (1.0F - layer * 0.22F);
             float width = radius * (layer == 0 ? 0.42F : 0.2F);
@@ -806,12 +816,17 @@ public final class SchoolVfx {
                 v.quad(TRAIL.get(el), (int) age + layer * 2, new float[]{Mth.cos(a0) * outer, y, Mth.sin(a0) * outer},
                         new float[]{Mth.cos(a1) * outer, y, Mth.sin(a1) * outer}, new float[]{Mth.cos(a1) * in1, y, Mth.sin(a1) * in1},
                         new float[]{Mth.cos(a0) * in0, y, Mth.sin(a0) * in0}, u0, 0, u1, 1, W, fade, false);
+                v.quad(TRAIL.get(el), (int) age + layer * 2, new float[]{Mth.cos(a0) * outer, y + width * 0.55F * u0, Mth.sin(a0) * outer},
+                        new float[]{Mth.cos(a1) * outer, y + width * 0.55F * u1, Mth.sin(a1) * outer},
+                        new float[]{Mth.cos(a1) * outer, y - width * 0.1F, Mth.sin(a1) * outer},
+                        new float[]{Mth.cos(a0) * outer, y - width * 0.1F, Mth.sin(a0) * outer}, u0, 0, u1, 1, W, fade, false);
             }
         }
         float a = Math.min(1.0F, head) * Mth.TWO_PI;
         v.push();
         v.move(Mth.cos(a) * radius * 0.85F, 0, Mth.sin(a) * radius * 0.85F);
         v.billboard(STAR.get(el), (int) age, 0.7F, 0, W, fade, false);
+        v.pop();
         v.pop();
     }
 
@@ -827,8 +842,8 @@ public final class SchoolVfx {
         v.yaw((float) (Mth.atan2(span.x, span.z) * Mth.RAD_TO_DEG));
         float half = 1.1F;
         for (float side : new float[]{-half, half}) {
-            v.quad(RIBBON, 0, new float[]{side - 0.07F, 0, 0}, new float[]{side - 0.07F, 0, length},
-                    new float[]{side + 0.07F, 0, length}, new float[]{side + 0.07F, 0, 0}, 0, 0, length * 0.5F, 1, tint(el), fade, false);
+            v.quad(RIBBON, 0, new float[]{side - 0.13F, 0, 0}, new float[]{side - 0.13F, 0, length},
+                    new float[]{side + 0.13F, 0, length}, new float[]{side + 0.13F, 0, 0}, 0, 0, length * 0.5F, 1, tint(el), fade, false);
         }
         float scroll = (age * 0.22F) % 1.6F;
         for (float z = scroll; z < length - 0.6F; z += 1.6F) {
@@ -854,7 +869,8 @@ public final class SchoolVfx {
             float sway = Mth.sin(age * 0.2F + i) * 0.35F;
             v.push();
             v.move(Mth.cos(a) * d + sway, y, Mth.sin(a) * d);
-            v.billboard(FEATHER, 0, 0.28F + 0.18F * rand(i, salt + 4), sway * 90.0F + rand(i, salt + 5) * 360.0F, W, fade, false);
+            float big = 0.34F + 0.22F * rand(i, salt + 4);
+            v.card(FEATHER, 0, big * 0.43F, big, sway * 90.0F + rand(i, salt + 5) * 360.0F, W, fade, false);
             v.pop();
         }
     }
