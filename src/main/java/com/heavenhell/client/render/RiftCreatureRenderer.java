@@ -11,14 +11,13 @@ import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.model.data.EntityModelData;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /** Dibuja cualquier criatura GeckoLib del mod a partir de su nombre de archivos, con las partes brillantes. */
 public class RiftCreatureRenderer<T extends RiftCreature> extends GeoEntityRenderer<T> {
 
     public RiftCreatureRenderer(EntityRendererProvider.Context context, String name, float scale, float shadow) {
         super(context, new Model<>(name));
-        addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        addRenderLayer(new GlowLayer<>(this));
         withScale(scale);
         this.shadowRadius = shadow;
     }

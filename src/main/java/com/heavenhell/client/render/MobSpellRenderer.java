@@ -11,14 +11,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /** Dibuja el modelo que corresponde a cada hechizo de criatura, orientado hacia donde va. */
 public class MobSpellRenderer extends GeoEntityRenderer<MobSpellEntity> {
 
     public MobSpellRenderer(EntityRendererProvider.Context context) {
         super(context, new Model());
-        addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        addRenderLayer(new GlowLayer<>(this));
         this.shadowRadius = 0.0F;
     }
 

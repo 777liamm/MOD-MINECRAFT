@@ -10,14 +10,13 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /** La puerta de grieta, en su versión de Luz o de Oscuridad según lo que haya del otro lado. */
 public class RiftPortalRenderer extends GeoEntityRenderer<RiftPortalEntity> {
 
     public RiftPortalRenderer(EntityRendererProvider.Context context) {
         super(context, new Model());
-        addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        addRenderLayer(new GlowLayer<>(this));
         this.shadowRadius = 0.0F;
     }
 
