@@ -76,7 +76,7 @@ final class DarkSkills {
         SpellUtil.sound(player, SoundEvents.WARDEN_AMBIENT, 0.3F, 1.8F);
         SpellUtil.sound(player, SoundEvents.SOUL_ESCAPE, 0.8F, 0.5F);
         SpellBoltEntity.create(player.level(), player, SpellBoltEntity.SHADOW_ORB, player.getEyePosition(),
-                6.0F * affinity(player), 1.4D, 30.0D, 10, false);
+                6.0F * affinity(player), 1.4D, 46.0D, 10, false);
         return true;
     }
 

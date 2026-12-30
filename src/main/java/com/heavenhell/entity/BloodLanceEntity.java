@@ -190,7 +190,7 @@ public class BloodLanceEntity extends Entity {
         this.setYRot(yaw);
         this.setXRot(pitch);
         double speed = Mth.lerp(c, 1.7F, 3.0F);
-        double range = Mth.lerp(c, 11.0F, 38.0F);
+        double range = Mth.lerp(c, 22.0F, 54.0F);
         this.damage = Mth.lerp((float) Math.pow(c, 1.3D), 4.0F, 30.0F) * powerMul;
         this.radius = Mth.lerp(c, 0.65F, 1.0F);
         this.pierce = c < 0.35F ? 1 : c < 0.8F ? 3 : 99;

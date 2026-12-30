@@ -67,7 +67,7 @@ final class LightSkills {
         SwordAnim.CAST_BOLT.play(player);
         SwordAnim.glyph(player, SpellSchool.HOLY, 18);
         SpellBoltEntity.create(player.level(), player, SpellBoltEntity.TALISMAN, player.getEyePosition(),
-                3.0F, 1.8D, 24.0D, 6, false);
+                3.0F, 1.8D, 40.0D, 6, false);
         return true;
     }
 
@@ -131,7 +131,7 @@ final class LightSkills {
         SwordAnim.CAST_BOLT.play(player);
         SwordAnim.glyph(player, SpellSchool.HOLY, 20);
         SpellBoltEntity.create(player.level(), player, SpellBoltEntity.LIGHT_LANCE, player.getEyePosition(),
-                7.0F * power, 2.4D, 36.0D, 8, true);
+                7.0F * power, 2.4D, 54.0D, 8, true);
         return true;
     }
 

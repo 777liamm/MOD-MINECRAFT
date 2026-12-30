@@ -267,7 +267,7 @@ final class SwordsmanSkills {
                 return;
             }
             player.swing(InteractionHand.MAIN_HAND, true);
-            slash(player, AuraSlashEntity.AURA, 20.0F, 1.3F, damage, 28.0F, 1.6F);
+            slash(player, AuraSlashEntity.AURA, 0.0F, 1.2F, damage, 30.0F, 1.2F);
             SpellUtil.sound(player, SoundEvents.ENDER_DRAGON_FLAP, 1.1F, 0.8F);
             SpellUtil.sound(player, SoundEvents.PLAYER_ATTACK_STRONG, 1.0F, 0.7F);
         });
@@ -306,7 +306,7 @@ final class SwordsmanSkills {
             }
             player.swing(InteractionHand.MAIN_HAND, true);
             float damage = (float) (10.0D + 1.8D * weapon(player));
-            slash(player, AuraSlashEntity.AURA, 90.0F, 3.2F, damage, 30.0F, 1.5F);
+            slash(player, AuraSlashEntity.AURA, 0.0F, 2.8F, damage, 40.0F, 1.3F);
             SpellUtil.sound(player, SoundEvents.LIGHTNING_BOLT_THUNDER, 0.7F, 1.4F);
             SpellUtil.sound(player, SoundEvents.PLAYER_ATTACK_STRONG, 1.2F, 0.4F);
         });

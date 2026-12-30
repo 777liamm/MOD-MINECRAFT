@@ -57,7 +57,7 @@ public final class SchoolVfx {
 
     private static Map<Element, Vfx.Sheet> school(String prefix, int frames) {
         Map<Element, Vfx.Sheet> map = new EnumMap<>(Element.class);
-        for (Element e : new Element[]{Element.HOLY, Element.UMBRA, Element.SOUL, Element.BLOOD, Element.STEEL, Element.ABYSS}) {
+        for (Element e : Element.values()) {
             map.put(e, Vfx.Sheet.of(prefix + e.name().toLowerCase(Locale.ROOT), frames));
         }
         return map;
@@ -71,6 +71,13 @@ public final class SchoolVfx {
             case SOUL -> 0x35D09A;
             case BLOOD -> 0xD01828;
             case ABYSS -> 0x8A58F0;
+            case AURA -> 0xFFAA48;
+            case LIGHTNING -> 0x6AB8FF;
+            case FIRE -> 0xFF6A18;
+            case WIND -> 0x8AE8B8;
+            case ICE -> 0x9AE0FF;
+            case WATER -> 0x2EA0EA;
+            case ARCANE -> 0x58E0D8;
             default -> 0xA8D0F0;
         };
     }
@@ -451,43 +458,209 @@ public final class SchoolVfx {
     public static void slash(AuraSlashEntity e, float pt, PoseStack pose, MultiBufferSource buffers, Quaternionf facing,
                              Camera camera) {
         Vfx v = new Vfx(pose, buffers, facing, camera);
-        Element el = switch (e.getVariant()) {
+        int variant = e.getVariant();
+        Element el = switch (variant) {
             case AuraSlashEntity.DARK -> Element.UMBRA;
             case AuraSlashEntity.LIGHT -> Element.HOLY;
+            case AuraSlashEntity.AURA -> Element.AURA;
+            case AuraSlashEntity.WIND -> Element.WIND;
+            case AuraSlashEntity.STORM -> Element.LIGHTNING;
+            case AuraSlashEntity.FLAME -> Element.FIRE;
             default -> Element.STEEL;
         };
         float age = e.tickCount + pt;
-        float life = Math.max(1.0F, e.getLifeTicks());
-        float progress = clamp01(age / life);
-        float fade = clamp01((1.0F - progress) / 0.2F);
+        float travel = Math.max(1.0F, e.getLifeTicks());
+        float progress = clamp01(age / travel);
+        float gone = e.getDissolve(pt);                 // 0 mientras viaja; 0..1 mientras se deshace
         float scale = e.getBaseScale() * (0.75F + 0.85F * progress);
         float open = 0.35F + 0.65F * out(age / 3.0F);
+        float yRot = Mth.rotLerp(pt, e.yRotO, e.getYRot());
+        float xRot = Mth.lerp(pt, e.xRotO, e.getXRot());
+
+        if (variant == AuraSlashEntity.AURA) {
+            fissure(v, el, age, gone, scale, yRot, e.getId());
+            return;
+        }
 
         v.push();
-        v.aim(Mth.rotLerp(pt, e.yRotO, e.getYRot()), Mth.lerp(pt, e.xRotO, e.getXRot()));
+        v.aim(yRot, xRot);
         v.roll(e.getRoll());
-        int frame = (int) (progress * progress * 5.99F);
-        for (int ghost = 2; ghost >= 0; ghost--) {      // dos imágenes que quedan atrás
-            float k = 1.0F - ghost * 0.14F;
-            v.push();
-            v.move(0, -ghost * 0.12F * scale, -ghost * 0.75F * scale);
-            curve(v, SLASH.get(el), Math.min(5, frame + ghost), 2.5F * scale * open * k, scale * k,
-                    fade * (1.0F - ghost * 0.3F), false);
-            v.pop();
+        int frame = gone > 0.0F ? 2 + (int) (gone * 3.99F) : Math.min(2, (int) (progress * progress * 3.0F));
+        float half = 2.6F * scale * open;
+        if (gone <= 0.0F) {
+            for (int ghost = 3; ghost >= 1; ghost--) {      // imágenes que quedan atrás: dan la velocidad
+                float k = 1.0F - ghost * 0.12F;
+                v.push();
+                v.move(0, -ghost * 0.1F * scale, -ghost * 0.95F * scale);
+                curve(v, SLASH.get(el), Math.min(5, frame + ghost), half * k, scale * k, 0.75F - ghost * 0.18F, false);
+                v.pop();
+            }
+            curve(v, SLASH.get(el), frame, half, scale, 1.0F, false);
+            curve(v, SLASH.get(el), frame, half * 1.04F, scale * 1.08F, 0.6F, true);
+            if (variant == AuraSlashEntity.STORM) {
+                jagged(v, el, new Vec3(-half, 0, -1.2F * scale), new Vec3(half, 0, -1.2F * scale), 0.5F * scale,
+                        0.09F * scale, (int) age + e.getId(), 1.0F);
+            } else if (variant == AuraSlashEntity.WIND) {
+                curve(v, SLASH.get(el), 2, half * 0.7F, scale * 0.55F, 0.8F, true);
+            } else if (variant == AuraSlashEntity.FLAME) {
+                for (int i = 0; i < 7; i++) {
+                    float s = i / 3.0F - 1.0F;
+                    v.push();
+                    v.move(s * half * 0.8F, 0, -1.3F * scale * s * s);
+                    v.billboard(FLAME.get(el), (int) age + i * 3, 0.55F * scale, 0, W, 0.9F, false);
+                    v.pop();
+                }
+            }
+        } else {
+            shatter(v, SLASH.get(el), frame, half, scale, gone, e.getId());
         }
-        curve(v, SLASH.get(el), frame, 2.6F * scale * open, scale * 1.04F, fade * 0.5F, true);
         v.pop();
 
-        // chispas que se desprenden del filo y quedan en el camino
-        for (int i = 0; i < 10; i++) {
-            float k = (age * 0.1F + rand(i, e.getId())) % 1.0F;
-            v.push();
-            v.aim(e.getYRot(), e.getXRot());
-            v.roll(e.getRoll());
+        // chispas que se desprenden del filo y quedan en el camino; al deshacerse salen despedidas
+        int count = gone > 0.0F ? 30 : 14;
+        for (int i = 0; i < count; i++) {
+            float k = gone > 0.0F ? clamp01(gone + rand(i, e.getId() + 3) * 0.2F) : (age * 0.1F + rand(i, e.getId())) % 1.0F;
             float s = rand(i, e.getId() + 1) * 2.0F - 1.0F;
-            v.move(s * 2.2F * scale, (rand(i, e.getId() + 2) - 0.4F) * scale - k * 0.3F, -k * 3.0F * scale - s * s * scale);
-            v.billboard(SPARK.get(el), (int) (k * 3.99F), 0.13F * scale + 0.05F, 0, W, fade * (1.0F - k), false);
+            float spray = gone > 0.0F ? out(k) * 1.8F * scale : 0.0F;
+            v.push();
+            v.aim(yRot, xRot);
+            v.roll(e.getRoll());
+            v.move(s * 2.3F * scale + s * spray * 0.5F,
+                    (rand(i, e.getId() + 2) - 0.5F) * (scale + spray * 1.6F) - k * 0.3F,
+                    gone > 0.0F ? (rand(i, e.getId() + 4) - 0.2F) * spray - s * s * scale : -k * 3.5F * scale - s * s * scale);
+            v.billboard(SPARK.get(el), (int) (k * 3.99F), 0.17F * scale + 0.06F, 0, W, 1.0F - k * k, false);
             v.pop();
+        }
+    }
+
+    /** El tajo no se apaga: se parte en astillas que se separan, se achican y se van. */
+    private static void shatter(Vfx v, Vfx.Sheet sheet, int frame, float half, float scale, float gone, int salt) {
+        final int cols = 9;
+        float tall = half * 0.5F * (1.0F - 0.65F * gone);
+        float fade = clamp01((1.0F - gone) * 1.6F);
+        for (int i = 0; i < cols; i++) {
+            float u0 = i / (float) cols;
+            float u1 = (i + 1) / (float) cols;
+            float s0 = u0 * 2.0F - 1.0F;
+            float s1 = u1 * 2.0F - 1.0F;
+            float sm = (s0 + s1) * 0.5F;
+            float z0 = -1.3F * scale * s0 * s0;
+            float z1 = -1.3F * scale * s1 * s1;
+            float spread = out(gone) * scale;
+            v.push();
+            v.move(sm * spread * 1.1F, (rand(i, salt) - 0.5F) * spread * 1.6F, (rand(i, salt + 1) - 0.35F) * spread * 1.8F);
+            v.quad(sheet, frame,
+                    new float[]{s0 * half, tall * 0.62F, z0}, new float[]{s1 * half, tall * 0.62F, z1},
+                    new float[]{s1 * half, -tall * 0.38F, z1}, new float[]{s0 * half, -tall * 0.38F, z0},
+                    u0, 0, u1, 1, W, fade, false);
+            v.pop();
+        }
+    }
+
+    /** El corte del caballero de aura: la presión de la espada abre el suelo y levanta una hoja de piedra y aura. */
+    private static void fissure(Vfx v, Element el, float age, float gone, float scale, float yRot, int salt) {
+        float live = 1.0F - gone;
+        float height = 1.9F * scale * out(age / 3.0F) * (0.35F + 0.65F * live);
+        v.push();
+        v.yaw(-yRot);
+        // la aleta del frente: un creciente parado, de perfil al avance
+        v.push();
+        v.move(0, height * 0.55F, 0);
+        v.pitch(0.0F);
+        v.yaw(90.0F);
+        v.roll(90.0F);
+        curve(v, SLASH.get(el), gone > 0 ? 2 + (int) (gone * 3.99F) : (int) age % 2, height * 0.9F, height * 0.42F, live, false);
+        curve(v, SLASH.get(el), gone > 0 ? 2 + (int) (gone * 3.99F) : 1, height * 1.0F, height * 0.5F, 0.55F * live, true);
+        v.pop();
+        // la estela: astillas de roca y lenguas de aura que brotan detrás y se hunden
+        int trail = 9;
+        for (int i = 0; i < trail; i++) {
+            float back = 0.9F + i * 0.95F;
+            if (back > age * 1.7F) {
+                break;
+            }
+            float k = i / (float) trail;
+            float side = (i % 2 == 0 ? 1 : -1) * (0.25F + 0.35F * rand(i, salt));
+            v.push();
+            v.move(side * scale, 0, -back);
+            v.standing(FLAME.get(el), (int) age + i * 3, 0.3F * scale * (1.0F - k * 0.5F), height * (0.85F - 0.6F * k), W,
+                    (1.0F - k) * live, false);
+            v.yaw(side * 60.0F);
+            v.roll(-side * 50.0F);
+            v.crystal(SHARD, 0.11F * scale * (1.0F - k * 0.4F), 0.7F * scale * (1.0F - k) * live, 0x8A6A50, live);
+            v.pop();
+        }
+        v.push();
+        v.move(0, 0.08D, -0.5D);
+        v.floor(HALO.get(el), 0, 1.5F * scale, 0, W, 0.8F * live, true);
+        v.pop();
+        v.pop();
+        for (int i = 0; i < 12; i++) {
+            float k = (age * 0.09F + rand(i, salt + 5)) % 1.0F;
+            v.push();
+            v.yaw(-yRot);
+            v.move((rand(i, salt + 6) - 0.5F) * 1.6F * scale, k * height * 1.3F, -rand(i, salt + 7) * 4.0F);
+            v.billboard(SPARK.get(el), (int) (k * 3.99F), 0.12F * scale + 0.04F, 0, W, (1.0F - k) * live, false);
+            v.pop();
+        }
+    }
+
+    /** El golpe de un tajo sobre alguien: dos marcas cruzadas que se abren, fogonazo y esquirlas hacia donde iba. */
+    private static void cleave(Vfx v, Element el, float age, float life, float power, Vec3 dir, int salt) {
+        float t = age / life;
+        float size = 1.2F + 1.8F * power;
+        float open = out(age / 3.0F);
+        float fade = clamp01((1.0F - t) * 2.0F);
+        float tilt = rand(salt, 1) * 30.0F - 15.0F;
+        int frame = Math.min(5, (int) (t * 6.0F));
+        for (int i = 0; i < 2; i++) {
+            float roll = (i == 0 ? 38.0F : -38.0F) + tilt;
+            v.card(SLASH.get(el), frame, size * open, size * 0.34F * (1.0F - 0.5F * t), roll, W, fade, false);
+            v.card(SLASH.get(el), frame, size * 1.15F * open, size * 0.42F * (1.0F - 0.5F * t), roll, W, 0.6F * fade, true);
+        }
+        if (age < 7) {
+            v.billboard(STAR.get(el), (int) (age * 8.0F / 7.0F), size * 0.75F, tilt, W, 1.0F, false);
+        }
+        v.billboard(HALO.get(el), 0, size * 1.1F * open, 0, W, clamp01(1.0F - age / 7.0F), true);
+        Vec3 ahead = dir.lengthSqr() < 1.0E-6D ? Vec3.ZERO : dir.normalize();
+        for (int i = 0; i < 16; i++) {
+            float reach = out(t) * size * (0.6F + 1.3F * rand(i, salt + 2));
+            v.push();
+            v.move(ahead.x * reach + (rand(i, salt + 3) - 0.5F) * reach,
+                    ahead.y * reach + (rand(i, salt + 4) - 0.35F) * reach - t * t * 0.8F,
+                    ahead.z * reach + (rand(i, salt + 5) - 0.5F) * reach);
+            v.billboard(SPARK.get(el), (int) (t * 3.99F), 0.2F * (1.0F - 0.5F * t), 0, W, fade, false);
+            v.pop();
+        }
+    }
+
+    /** Un rayo quebrado entre el origen y dir; tiembla cada dos ticks. */
+    private static void arcBolt(Vfx v, Element el, float age, float life, Vec3 dir, int salt) {
+        float fade = clamp01((life - age) / 3.0F);
+        jagged(v, el, Vec3.ZERO, dir, 0.55F, 0.13F, salt + (int) (age / 2.0F) * 31, fade);
+        jagged(v, el, Vec3.ZERO, dir, 1.0F, 0.05F, salt + 7 + (int) (age / 2.0F) * 31, fade * 0.8F);
+        for (Vec3 at : new Vec3[]{Vec3.ZERO, dir}) {
+            v.push();
+            v.move(at.x, at.y, at.z);
+            v.billboard(STAR.get(el), (int) age, 0.55F, 0, W, fade, false);
+            v.billboard(HALO.get(el), 0, 0.9F, 0, W, 0.8F * fade, true);
+            v.pop();
+        }
+    }
+
+    private static void jagged(Vfx v, Element el, Vec3 from, Vec3 to, float wobble, float width, int seed, float alpha) {
+        Vec3 line = to.subtract(from);
+        int steps = Mth.clamp((int) (line.length() * 1.6D) + 2, 4, 24);
+        Vec3 last = from;
+        for (int i = 1; i <= steps; i++) {
+            Vec3 point = from.add(line.scale(i / (double) steps));
+            if (i < steps) {
+                point = point.add((rand(i, seed) - 0.5F) * wobble, (rand(i, seed + 1) - 0.5F) * wobble,
+                        (rand(i, seed + 2) - 0.5F) * wobble);
+            }
+            ribbon(v, RIBBON, 0, last, point, width, 0, 1, tint(el), alpha, true);
+            ribbon(v, RIBBON, 0, last, point, width * 0.4F, 0, 1, 0xFFFFFF, alpha, true);
+            last = point;
         }
     }
 
@@ -616,6 +789,11 @@ public final class SchoolVfx {
             case com.heavenhell.skill.MagicFx.STEEL -> Element.STEEL;
             case com.heavenhell.skill.MagicFx.BLOOD -> Element.BLOOD;
             case com.heavenhell.skill.MagicFx.ABYSS -> Element.ABYSS;
+            case com.heavenhell.skill.MagicFx.AURA -> Element.AURA;
+            case com.heavenhell.skill.MagicFx.WIND -> Element.WIND;
+            case com.heavenhell.skill.MagicFx.STORM -> Element.LIGHTNING;
+            case com.heavenhell.skill.MagicFx.FLAME -> Element.FIRE;
+            case com.heavenhell.skill.MagicFx.ARCANE -> Element.ARCANE;
             default -> Element.UMBRA;
         };
         float fade = clamp01((life - age) / 5.0F);
@@ -698,6 +876,8 @@ public final class SchoolVfx {
             case com.heavenhell.skill.MagicFx.SHOCK -> shock(v, el, age, life, (float) dir.x, salt);
             case com.heavenhell.skill.MagicFx.SWEEP -> sweep(v, el, age, life, (float) dir.x);
             case com.heavenhell.skill.MagicFx.LANE -> lane(v, el, age, life, dir);
+            case com.heavenhell.skill.MagicFx.CLEAVE -> cleave(v, el, age, life, power, dir, salt);
+            case com.heavenhell.skill.MagicFx.ARC -> arcBolt(v, el, age, life, dir, salt);
             case com.heavenhell.skill.MagicFx.FEATHERS -> feathers(v, age, life, (float) dir.x, power, salt);
             default -> {
             }

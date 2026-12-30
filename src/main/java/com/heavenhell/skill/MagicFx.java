@@ -19,6 +19,11 @@ public final class MagicFx {
     public static final int STEEL = 4;
     public static final int BLOOD = 5;
     public static final int ABYSS = 6;
+    public static final int AURA = 7;
+    public static final int WIND = 8;
+    public static final int STORM = 9;
+    public static final int FLAME = 10;
+    public static final int ARCANE = 11;
 
     // tipos
     /** Poder que se junta en un punto (la mano) antes de lanzar. */
@@ -51,6 +56,10 @@ public final class MagicFx {
     public static final int LANE = 13;
     /** Plumas que se desprenden y caen (dir.x = radio, power = cantidad). */
     public static final int FEATHERS = 14;
+    /** El golpe de un tajo sobre alguien (dir = hacia donde iba el corte, power = tamaño). */
+    public static final int CLEAVE = 15;
+    /** Rayo quebrado entre dos puntos (dir = desplazamiento). */
+    public static final int ARC = 16;
 
     private MagicFx() {
     }

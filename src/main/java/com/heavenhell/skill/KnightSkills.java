@@ -148,7 +148,7 @@ final class KnightSkills {
             }
             float damage = (float) (3.0D + 0.9D * weapon(player) + 1.5D * stacks);
             strikeSwing(player);
-            fireSlash(player, AuraSlashEntity.DARK, 22.0F, 1.15F + 0.12F * stacks, damage, 30.0F, 1.5F);
+            fireSlash(player, AuraSlashEntity.DARK, 22.0F, 1.15F + 0.12F * stacks, damage, 46.0F, 1.8F);
             sound(player, SoundEvents.ENDER_DRAGON_FLAP, 1.2F, 0.55F);
             sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.5F);
             sound(player, SoundEvents.PLAYER_ATTACK_STRONG, 0.9F, 0.6F);
@@ -174,7 +174,7 @@ final class KnightSkills {
                     return;
                 }
                 strikeSwing(player);
-                fireSlash(player, AuraSlashEntity.DARK, rolls[index], scales[index], damage, 10.0F, 1.2F);
+                fireSlash(player, AuraSlashEntity.DARK, rolls[index], scales[index], damage, 28.0F, 1.7F);
                 sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.9F, 0.8F + 0.12F * index);
                 sound(player, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 0.5F, 1.2F + 0.1F * index);
             });
@@ -222,7 +222,7 @@ final class KnightSkills {
             }
             float damage = (float) (8.0D + 1.6D * weapon(player) + 2.0D * stacks);
             strikeSwing(player);
-            fireSlash(player, AuraSlashEntity.DARK, 90.0F, 3.0F, damage, 20.0F, 1.4F);
+            fireSlash(player, AuraSlashEntity.DARK, 90.0F, 3.0F, damage, 42.0F, 1.6F);
             sound(player, SoundEvents.WITHER_BREAK_BLOCK, 0.8F, 0.6F);
             sound(player, SoundEvents.PLAYER_ATTACK_STRONG, 1.0F, 0.5F);
             sound(player, SoundEvents.LIGHTNING_BOLT_THUNDER, 0.5F, 1.6F);
@@ -304,7 +304,7 @@ final class KnightSkills {
                 return;
             }
             strikeSwing(player);
-            fireSlash(player, AuraSlashEntity.LIGHT, -28.0F, 1.1F, damage, 26.0F, 1.5F);
+            fireSlash(player, AuraSlashEntity.LIGHT, -28.0F, 1.1F, damage, 44.0F, 2.0F);
             sound(player, SoundEvents.ENDER_DRAGON_FLAP, 1.0F, 0.9F);
             sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.4F);
             sound(player, SoundEvents.PLAYER_ATTACK_STRONG, 0.8F, 1.3F);
@@ -438,7 +438,7 @@ final class KnightSkills {
             }
             float damage = (float) (6.0D + 1.8D * weapon(player));
             strikeSwing(player);
-            fireSlash(player, AuraSlashEntity.LIGHT, 90.0F, 3.2F, damage, 20.0F, 1.4F);
+            fireSlash(player, AuraSlashEntity.LIGHT, 90.0F, 3.2F, damage, 42.0F, 1.6F);
             sound(player, SoundEvents.TRIDENT_THUNDER, 0.9F, 1.4F);
             sound(player, SoundEvents.PLAYER_ATTACK_STRONG, 1.0F, 0.6F);
             sound(player, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0F, 0.6F);

@@ -67,6 +67,8 @@ public final class MagicFxClient {
             case MagicFx.SWEEP -> 11;
             case MagicFx.LANE -> Math.max(3, (int) (power * 40.0F));
             case MagicFx.FEATHERS -> 46;
+            case MagicFx.CLEAVE -> 12;
+            case MagicFx.ARC -> 8;
             default -> 10;
         };
         ACTIVE.add(new Fx(school, kind, new Vec3(x, y, z), new Vec3(dx, dy, dz), Math.max(0.0F, Math.min(1.0F, power)),
@@ -74,7 +76,9 @@ public final class MagicFxClient {
         if (ACTIVE.size() > 120) {
             ACTIVE.remove(0);
         }
-        if (kind == MagicFx.BURST && power >= 0.3F) {
+        if (kind == MagicFx.CLEAVE) {
+            MagicShake.add(x, y, z, 0.35F + 0.6F * power);
+        } else if (kind == MagicFx.BURST && power >= 0.3F) {
             MagicShake.add(x, y, z, 0.18F + 0.4F * power);
         } else if (kind == MagicFx.SHOCK) {
             MagicShake.add(x, y, z, 0.8F);

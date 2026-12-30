@@ -124,7 +124,7 @@ public final class SkillEvents {
                 Vec3 origin = player.getEyePosition().add(0.0D, -0.4D, 0.0D).add(dir.scale(0.9D));
                 float damage = (float) (1.5D + 0.5D * player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE));
                 float roll = player.getRandom().nextFloat() * 60.0F - 30.0F;
-                AuraSlashEntity.fire(player.level(), player, origin, dir, AuraSlashEntity.DARK, roll, 0.6F, damage, 8.0F, 1.2F);
+                AuraSlashEntity.fire(player.level(), player, origin, dir, AuraSlashEntity.DARK, roll, 0.7F, damage, 20.0F, 1.5F);
             }
         } else if (data.getSystemClass() == SystemClass.SHADOW_MONARCH) {
             int w = ShadowArmy.weight(player);

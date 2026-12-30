@@ -29,7 +29,7 @@ import java.util.function.BiConsumer;
 public class ArcaneEntity extends Entity {
 
     public enum Kind {
-        FIRE(40), ICE(40), WIND(10), WAVE(18), PANEL(14), SWING(9), THRUST(11), SLAM(16), RAIN_SWORD(34), RAIN_SPEAR(34),
+        FIRE(40), ICE(40), WIND(32), WAVE(34), PANEL(14), SWING(9), THRUST(11), SLAM(16), RAIN_SWORD(34), RAIN_SPEAR(34),
         RAIN_HAMMER(34),
         BOLT(30), NOVA(16), FLAME_RING(100), MARK(34), METEOR(50), ICE_SPIKES(50), ICE_FALL(24), GUST(14), TORNADO(100),
         BUBBLE(84), WHIRLPOOL(100), BLADE_RING(34),
@@ -66,7 +66,9 @@ public class ArcaneEntity extends Entity {
         /** Las demás escuelas: comparten la preparación, el proyectil, el corte y las formas. */
         HOLY, UMBRA, SOUL, BLOOD, STEEL,
         /** El violeta de Abadón. */
-        ABYSS
+        ABYSS,
+        /** El ámbar del aura del cuerpo y el rayo. */
+        AURA, LIGHTNING
     }
 
     private static final EntityDataAccessor<Integer> DATA_ELEMENT = SynchedEntityData.defineId(ArcaneEntity.class, EntityDataSerializers.INT);
@@ -204,6 +206,12 @@ public class ArcaneEntity extends Entity {
             return;
         }
         if (this.tickCount > kind.life || owner == null || !owner.isAlive()) {
+            // los proyectiles que no chocaron con nada se deshacen con su estallido, no se apagan
+            Element end = kind == Kind.FIRE ? Element.FIRE : kind == Kind.ICE ? Element.ICE : kind == Kind.WIND ? Element.WIND
+                    : kind == Kind.WAVE ? Element.WATER : kind == Kind.BOLT ? Element.ARCANE : null;
+            if (end != null && owner != null) {
+                impact(owner, end, this.position());
+            }
             discard();
             return;
         }

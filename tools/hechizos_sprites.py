@@ -30,6 +30,9 @@ RAMP.update({
     'blood': [rgb(x) for x in ('3c0309', '780510', 'ba1020', 'f23a40', 'ffc4bc')],
     'abyss': [rgb(x) for x in ('150a30', '3a1c78', '6a3cd0', 'a888ff', 'eee4ff')],
     'steel': [rgb(x) for x in ('2e405a', '5c7ca4', '98c0de', 'daf2ff', 'ffffff')],
+    # aura del cuerpo: ámbar cálido con centro casi blanco
+    'aura': [rgb(x) for x in ('5a2408', 'a8521a', 'e8953a', 'ffd9a0', 'fffaf0')],
+    'lightning': [rgb(x) for x in ('1c1c70', '2f48d8', '4ca8ff', 'fff27a', 'ffffff')],
 })
 # llamas demoníacas: filo encendido y corazón negro
 VOID = [rgb(x) for x in ('d8306a', '8c1a74', '50105c', '26083a', '0a0210')]
@@ -899,6 +902,14 @@ def build():
     out['orb_blood'] = sheet([orb_frame(f, 8, RAMP['blood'], 6, 0.2) for f in range(8)])
     out['orb_steel'] = sheet([orb_frame(f, 8, RAMP['steel'], 4, 0.0) for f in range(8)])
     out['talisman'] = talisman_texture()
+    # los elementos con los que pelean los caballeros y el mago de rayo: el juego entero de piezas
+    for i, el in enumerate(('aura', 'lightning', 'wind', 'fire', 'ice', 'water', 'arcane')):
+        r = RAMP[el]
+        out['flame_' + el] = sheet([flame_frame(f, 8, r) for f in range(8)])
+        out['burst_' + el] = sheet([burst_frame(f, 10, r, smoke=el == 'fire') for f in range(10)])
+        out['tail_' + el] = sheet([tail_frame(f, 8, r) for f in range(8)])
+        if el in ('aura', 'lightning'):
+            out['orb_' + el] = sheet([orb_frame(f, 8, r, 6 if el == 'lightning' else 4, 0.3) for f in range(8)])
     ab = RAMP['abyss']
     out['flame_abyss'] = sheet([flame_frame(f, 8, ab) for f in range(8)])
     out['burst_abyss'] = sheet([burst_frame(f, 10, ab, smoke=True) for f in range(10)])
