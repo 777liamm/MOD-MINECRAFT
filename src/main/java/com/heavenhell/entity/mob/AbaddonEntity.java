@@ -1,8 +1,8 @@
 package com.heavenhell.entity.mob;
 
 import com.heavenhell.registry.ModEntities;
+import com.heavenhell.skill.MagicFx;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -30,7 +30,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
@@ -75,9 +74,6 @@ public class AbaddonEntity extends Monster implements GeoEntity {
     private static final EntityDataAccessor<Integer> PHASE = SynchedEntityData.defineId(AbaddonEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(AbaddonEntity.class, EntityDataSerializers.INT);
 
-    private static final DustParticleOptions SHADOW = new DustParticleOptions(new Vector3f(0.16F, 0.12F, 0.24F), 1.6F);
-    private static final DustParticleOptions SHADOW_FINE = new DustParticleOptions(new Vector3f(0.38F, 0.30F, 0.52F), 0.9F);
-    private static final DustParticleOptions GOLD = new DustParticleOptions(new Vector3f(0.95F, 0.80F, 0.48F), 1.2F);
 
     private final ServerBossEvent bossEvent = new ServerBossEvent(Component.translatable("entity.heavenhell.abaddon"),
             BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS);
@@ -302,13 +298,11 @@ public class AbaddonEntity extends Monster implements GeoEntity {
             playSound(SoundEvents.WITHER_AMBIENT, 3.0F, 0.5F);
             level.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() - 1.0D, getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
         }
-        for (int i = 0; i < 6; i++) {
-            double a = random.nextDouble() * Math.PI * 2.0D;
-            double r = 0.6D + random.nextDouble() * 1.6D;
-            level.sendParticles(SHADOW, getX() + Math.cos(a) * r, getY() + random.nextDouble() * 3.0D, getZ() + Math.sin(a) * r, 1, 0.0D, 0.1D, 0.0D, 0.02D);
+        if (introTicks == 76) {
+            MagicFx.sigil(level, MagicFx.ABYSS, new Vec3(getX(), getY() + 3.0D, getZ()), 4.5D, 76);
         }
-        if (this.tickCount % 3 == 0) {
-            ring(level, new Vec3(getX(), getY() + 2.9D, getZ()), 2.5D + (80 - introTicks) * 0.03D, 24, SHADOW_FINE);
+        if (introTicks % 12 == 0) {
+            MagicFx.send(level, MagicFx.ABYSS, MagicFx.GATHER, new Vec3(getX(), getY() + 2.0D, getZ()), 1.0F);
         }
         if (introTicks <= 0) {
             this.noPhysics = false;
@@ -316,8 +310,8 @@ public class AbaddonEntity extends Monster implements GeoEntity {
             applyPhaseFlags();
             this.bossEvent.setVisible(true);
             playSound(SoundEvents.ENDER_DRAGON_GROWL, 5.0F, 0.5F);
-            level.sendParticles(SHADOW, getX(), getY() + 1.5D, getZ(), 60, 1.5D, 1.5D, 1.5D, 0.15D);
-            level.sendParticles(GOLD, getX(), getY() + 1.5D, getZ(), 30, 1.5D, 1.5D, 1.5D, 0.12D);
+            MagicFx.shock(level, MagicFx.ABYSS, position(), 7.0D);
+            MagicFx.feathers(level, MagicFx.ABYSS, position().add(0.0D, 2.5D, 0.0D), 4.0D, 0.8F);
         }
     }
 
@@ -351,9 +345,6 @@ public class AbaddonEntity extends Monster implements GeoEntity {
             case A_SWEEP -> {
                 Vec3 cur = getDeltaMovement();
                 setDeltaMovement(cur.scale(0.6D));
-                if (tickCount % 2 == 0) {
-                    ring(sl(), position().add(0.0D, 0.2D, 0.0D), 4.2D, 26, SHADOW);
-                }
                 if (actionTicks <= 0) {
                     sweep();
                 }
@@ -389,9 +380,9 @@ public class AbaddonEntity extends Monster implements GeoEntity {
             case A_DIVE_WIND -> {
                 Vec3 cur = getDeltaMovement();
                 setDeltaMovement(cur.x * 0.8D, cur.y + (0.05D - cur.y) * 0.2D, cur.z * 0.8D);
-                Vec3 from = position().add(0.0D, 1.5D, 0.0D);
                 if (tickCount % 2 == 0) {
-                    line(sl(), from, t.position().add(0.0D, 1.0D, 0.0D), GOLD, 22);
+                    Vec3 ground = new Vec3(getX(), t.getY(), getZ());
+                    MagicFx.lane(sl(), MagicFx.ABYSS, ground, t.position().subtract(ground), 3);
                 }
                 if (actionTicks <= 0) {
                     diveTarget = t.position().add(0.0D, 0.3D, 0.0D);
@@ -413,6 +404,7 @@ public class AbaddonEntity extends Monster implements GeoEntity {
         if (d < 4.8D && cdAirMelee <= 0) {
             cdAirMelee = 45;
             setAction(A_SWEEP, 14);
+            MagicFx.sigil(sl(), MagicFx.ABYSS, position().add(0.0D, 0.1D, 0.0D), 4.2D, 14);
             playSound(SoundEvents.WARDEN_SONIC_CHARGE, 3.0F, 1.1F);
         } else if (cdDive <= 0 && d < 30.0D) {
             setAction(A_DIVE_WIND, 22);
@@ -437,10 +429,8 @@ public class AbaddonEntity extends Monster implements GeoEntity {
         ServerLevel level = sl();
         playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 3.0F, 0.5F);
         playSound(SoundEvents.ENDER_DRAGON_FLAP, 3.0F, 0.7F);
-        for (int r = 1; r <= 4; r++) {
-            ring(level, position().add(0.0D, 0.9D, 0.0D), r * 1.1D, 12 + r * 6, SHADOW);
-        }
-        level.sendParticles(GOLD, getX(), getY() + 1.2D, getZ(), 24, 2.5D, 0.5D, 2.5D, 0.05D);
+        MagicFx.sweep(level, MagicFx.ABYSS, position().add(0.0D, 1.1D, 0.0D), 4.6D);
+        MagicFx.feathers(level, MagicFx.ABYSS, position().add(0.0D, 1.6D, 0.0D), 3.0D, 0.25F);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(4.2D, 2.0D, 4.2D),
                 e -> e != this && e.isAlive() && !(e instanceof AbyssLocustEntity))) {
             e.hurt(damageSources().mobAttack(this), 11.0F);
@@ -457,7 +447,7 @@ public class AbaddonEntity extends Monster implements GeoEntity {
         setNoGravity(false);
         setDeltaMovement(getDeltaMovement().x * 0.2D, -0.3D, getDeltaMovement().z * 0.2D);
         playSound(SoundEvents.GENERIC_EXPLODE, 3.0F, 0.6F);
-        sl().sendParticles(SHADOW, getX(), getY() + 0.5D, getZ(), 30, 1.2D, 0.4D, 1.2D, 0.12D);
+        MagicFx.shock(sl(), MagicFx.ABYSS, position(), 3.0D);
         setAction(A_PERCH, 60);
     }
 
@@ -479,8 +469,7 @@ public class AbaddonEntity extends Monster implements GeoEntity {
         if (dir.lengthSqr() > 1.0E-3D) {
             setDeltaMovement(dir.normalize().scale(1.05D));
         }
-        sl().sendParticles(SHADOW, getX(), getY() + 1.5D, getZ(), 6, 0.5D, 0.8D, 0.5D, 0.02D);
-        sl().sendParticles(GOLD, getX(), getY() + 1.5D, getZ(), 2, 0.4D, 0.6D, 0.4D, 0.02D);
+        MagicFx.send(sl(), MagicFx.ABYSS, MagicFx.TRAIL, position().add(0.0D, 1.8D, 0.0D), getDeltaMovement(), 0.8F);
         if (!actionHit) {
             for (LivingEntity e : sl().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(1.4D),
                     e -> e != this && e.isAlive() && !(e instanceof AbyssLocustEntity))) {
@@ -511,8 +500,9 @@ public class AbaddonEntity extends Monster implements GeoEntity {
             l.moveTo(getX() + Math.cos(a) * 1.8D, getY() + 1.5D + random.nextDouble(), getZ() + Math.sin(a) * 1.8D, random.nextFloat() * 360.0F, 0.0F);
             l.setTarget(getTarget());
             level.addFreshEntity(l);
-            level.sendParticles(SHADOW, l.getX(), l.getY(), l.getZ(), 10, 0.2D, 0.2D, 0.2D, 0.05D);
-            level.sendParticles(GOLD, l.getX(), l.getY(), l.getZ(), 5, 0.2D, 0.2D, 0.2D, 0.06D);
+            MagicFx.send(level, MagicFx.ABYSS, MagicFx.BEAM, position().add(0.0D, 2.4D, 0.0D),
+                    l.position().subtract(position().add(0.0D, 2.4D, 0.0D)), 0.5F);
+            MagicFx.burst(level, MagicFx.ABYSS, l.position(), 0.15F);
         }
         playSound(SoundEvents.BEE_LOOP_AGGRESSIVE, 3.0F, 0.6F);
     }
@@ -522,12 +512,17 @@ public class AbaddonEntity extends Monster implements GeoEntity {
     private void castPits(LivingEntity t) {
         double gy = t.getY();
         Vec3 base = t.position();
-        pits.add(new Pit(new Vec3(base.x, gy, base.z), 38));
+        addPit(new Vec3(base.x, gy, base.z), 38);
         for (int i = 0; i < 5; i++) {
             double a = random.nextDouble() * Math.PI * 2.0D;
             double r = 2.0D + random.nextDouble() * 4.5D;
-            pits.add(new Pit(new Vec3(base.x + Math.cos(a) * r, gy, base.z + Math.sin(a) * r), 32 + i * 5));
+            addPit(new Vec3(base.x + Math.cos(a) * r, gy, base.z + Math.sin(a) * r), 32 + i * 5);
         }
+    }
+
+    private void addPit(Vec3 pos, int timer) {
+        pits.add(new Pit(pos, timer));
+        MagicFx.sigil(sl(), MagicFx.ABYSS, pos, 2.1D, timer);
     }
 
     private void tickPits() {
@@ -539,16 +534,8 @@ public class AbaddonEntity extends Monster implements GeoEntity {
         while (it.hasNext()) {
             Pit p = it.next();
             p.timer--;
-            if (p.timer % 3 == 0) {
-                ring(level, p.pos.add(0.0D, 0.12D, 0.0D), 2.1D, 22, SHADOW);
-                ring(level, p.pos.add(0.0D, 0.12D, 0.0D), 1.1D * (1.0D - p.timer / 42.0D) + 0.3D, 12, GOLD);
-            }
             if (p.timer <= 0) {
-                for (int y = 0; y < 14; y++) {
-                    level.sendParticles(SHADOW, p.pos.x, p.pos.y + y * 0.4D, p.pos.z, 4, 0.5D, 0.1D, 0.5D, 0.01D);
-                }
-                level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, p.pos.x, p.pos.y + 0.3D, p.pos.z, 18, 0.7D, 0.3D, 0.7D, 0.12D);
-                level.sendParticles(ParticleTypes.LARGE_SMOKE, p.pos.x, p.pos.y + 0.3D, p.pos.z, 10, 0.5D, 0.3D, 0.5D, 0.06D);
+                MagicFx.erupt(level, MagicFx.ABYSS, p.pos, 2.1D, 5.5D);
                 level.playSound(null, p.pos.x, p.pos.y, p.pos.z, SoundEvents.WITHER_BREAK_BLOCK, getSoundSource(), 1.5F, 0.7F);
                 for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(p.pos, p.pos).inflate(2.2D, 3.0D, 2.2D),
                         e -> e != this && e.isAlive() && !(e instanceof AbyssLocustEntity))) {
@@ -566,9 +553,9 @@ public class AbaddonEntity extends Monster implements GeoEntity {
             p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 160, 0));
         }
         playSound(SoundEvents.WARDEN_SONIC_BOOM, 3.0F, 0.5F);
-        for (int r = 1; r <= 8; r++) {
-            ring(level, position().add(0.0D, 1.0D, 0.0D), r * 1.6D, 14 + r * 6, SHADOW);
-        }
+        Vec3 ground = new Vec3(getX(), getTarget() != null ? getTarget().getY() : getY() - 4.0D, getZ());
+        MagicFx.shock(level, MagicFx.ABYSS, ground, 13.0D);
+        MagicFx.burst(level, MagicFx.ABYSS, position().add(0.0D, 2.2D, 0.0D), 1.0F);
     }
 
     // ------------------------------------------------------------------ transición: caída de las alas
@@ -583,14 +570,16 @@ public class AbaddonEntity extends Monster implements GeoEntity {
         playSound(SoundEvents.ENDER_DRAGON_GROWL, 5.0F, 0.4F);
         playSound(SoundEvents.ANVIL_LAND, 3.0F, 0.5F);
         level.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 2.0D, getZ(), 3, 1.0D, 1.0D, 1.0D, 0.0D);
-        level.sendParticles(SHADOW, getX(), getY() + 2.0D, getZ(), 70, 1.8D, 1.5D, 1.8D, 0.2D);
-        level.sendParticles(GOLD, getX(), getY() + 2.0D, getZ(), 40, 1.8D, 1.5D, 1.8D, 0.25D);
-        level.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 2.0D, getZ(), 30, 1.8D, 1.5D, 1.8D, 0.2D);
+        MagicFx.burst(level, MagicFx.ABYSS, position().add(0.0D, 2.5D, 0.0D), 1.0F);
+        MagicFx.feathers(level, MagicFx.ABYSS, position().add(0.0D, 2.5D, 0.0D), 6.0D, 1.0F);
     }
 
     private void tickFall() {
         fallTicks++;
-        sl().sendParticles(SHADOW, getX(), getY() + 2.0D, getZ(), 4, 0.8D, 1.0D, 0.8D, 0.02D);
+        if (fallTicks % 6 == 0) {
+            MagicFx.feathers(sl(), MagicFx.ABYSS, position().add(0.0D, 2.5D, 0.0D), 2.5D, 0.15F);
+        }
+        MagicFx.send(sl(), MagicFx.ABYSS, MagicFx.TRAIL, position().add(0.0D, 2.0D, 0.0D), getDeltaMovement(), 0.8F);
         if ((this.onGround() && fallTicks > 6) || fallTicks > 100) {
             this.entityData.set(PHASE, PH_GROUND);
             applyPhaseFlags();
@@ -598,9 +587,8 @@ public class AbaddonEntity extends Monster implements GeoEntity {
             ServerLevel level = sl();
             playSound(SoundEvents.GENERIC_EXPLODE, 4.0F, 0.5F);
             playSound(SoundEvents.ANVIL_LAND, 3.0F, 0.4F);
-            for (int r = 1; r <= 5; r++) {
-                ring(level, position().add(0.0D, 0.2D, 0.0D), r * 1.4D, 14 + r * 5, SHADOW);
-            }
+            MagicFx.shock(level, MagicFx.ABYSS, position(), 7.5D);
+            MagicFx.feathers(level, MagicFx.ABYSS, position().add(0.0D, 1.0D, 0.0D), 5.0D, 0.6F);
             level.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.3D, getZ(), 2, 0.8D, 0.1D, 0.8D, 0.0D);
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(7.0D, 3.0D, 7.0D),
                     e -> e != this && e.isAlive() && !(e instanceof AbyssLocustEntity))) {
@@ -636,9 +624,6 @@ public class AbaddonEntity extends Monster implements GeoEntity {
                 if (t != null) {
                     getLookControl().setLookAt(t, 40.0F, 40.0F);
                 }
-                if (tickCount % 3 == 0) {
-                    ring(level, position().add(0.0D, 0.12D, 0.0D), 5.5D, 38, SHADOW);
-                }
                 if (actionTicks <= 0) {
                     slam();
                 }
@@ -647,10 +632,6 @@ public class AbaddonEntity extends Monster implements GeoEntity {
             case A_CHARGE_WIND -> {
                 getNavigation().stop();
                 setDeltaMovement(0.0D, getDeltaMovement().y, 0.0D);
-                if (tickCount % 2 == 0) {
-                    Vec3 from = position().add(0.0D, 0.15D, 0.0D);
-                    line(level, from, from.add(chargeDir.scale(14.0D)), GOLD, 28);
-                }
                 if (actionTicks <= 0) {
                     actionHit = false;
                     playSound(SoundEvents.RAVAGER_ROAR, 3.0F, 0.6F);
@@ -703,12 +684,14 @@ public class AbaddonEntity extends Monster implements GeoEntity {
         } else if (d < 7.0D && cdSlam <= 0) {
             cdSlam = 100;
             setAction(A_SLAM_WIND, 28);
+            MagicFx.sigil(level, MagicFx.ABYSS, position(), 5.5D, 28);
             playSound(SoundEvents.WARDEN_SONIC_CHARGE, 3.0F, 0.6F);
         } else if (d > 6.0D && d < 22.0D && cdCharge <= 0) {
             cdCharge = 160;
             Vec3 flat = t.position().subtract(position()).multiply(1.0D, 0.0D, 1.0D);
             chargeDir = flat.lengthSqr() < 1.0E-4D ? new Vec3(0.0D, 0.0D, 1.0D) : flat.normalize();
             setAction(A_CHARGE_WIND, 24);
+            MagicFx.lane(level, MagicFx.ABYSS, position(), chargeDir.scale(14.0D), 26);
             playSound(SoundEvents.RAVAGER_ROAR, 3.0F, 0.5F);
         } else if (cdPits <= 0) {
             cdPits = 150;
@@ -725,10 +708,7 @@ public class AbaddonEntity extends Monster implements GeoEntity {
         ServerLevel level = sl();
         setAction(A_NONE, 0);
         playSound(SoundEvents.GENERIC_EXPLODE, 4.0F, 0.6F);
-        for (int r = 1; r <= 5; r++) {
-            ring(level, position().add(0.0D, 0.25D, 0.0D), r * 1.0D, 12 + r * 6, SHADOW);
-            ring(level, position().add(0.0D, 0.35D, 0.0D), r * 1.0D, 10 + r * 5, GOLD);
-        }
+        MagicFx.shock(level, MagicFx.ABYSS, position(), 6.0D);
         level.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.4D, getZ(), 2, 1.0D, 0.1D, 1.0D, 0.0D);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(5.5D, 2.5D, 5.5D),
                 e -> e != this && e.isAlive() && !(e instanceof AbyssLocustEntity))) {
@@ -742,7 +722,7 @@ public class AbaddonEntity extends Monster implements GeoEntity {
 
     private void tickCharge() {
         setDeltaMovement(chargeDir.x * 0.95D, getDeltaMovement().y, chargeDir.z * 0.95D);
-        sl().sendParticles(SHADOW, getX(), getY() + 1.0D, getZ(), 6, 0.6D, 0.8D, 0.6D, 0.02D);
+        MagicFx.send(sl(), MagicFx.ABYSS, MagicFx.TRAIL, position().add(0.0D, 1.6D, 0.0D), getDeltaMovement(), 0.8F);
         if (!actionHit) {
             for (LivingEntity e : sl().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(1.0D),
                     e -> e != this && e.isAlive() && !(e instanceof AbyssLocustEntity))) {
@@ -771,8 +751,10 @@ public class AbaddonEntity extends Monster implements GeoEntity {
         super.die(source);
         if (!this.level().isClientSide) {
             ServerLevel level = sl();
-            level.sendParticles(SHADOW, getX(), getY() + 1.5D, getZ(), 80, 1.5D, 1.5D, 1.5D, 0.15D);
-            level.sendParticles(GOLD, getX(), getY() + 1.5D, getZ(), 60, 1.5D, 1.5D, 1.5D, 0.2D);
+            pits.clear();
+            MagicFx.erupt(level, MagicFx.ABYSS, position(), 3.0D, 9.0D);
+            MagicFx.shock(level, MagicFx.ABYSS, position(), 9.0D);
+            MagicFx.feathers(level, MagicFx.ABYSS, position().add(0.0D, 2.5D, 0.0D), 6.0D, 1.0F);
             for (AbyssLocustEntity l : level.getEntitiesOfClass(AbyssLocustEntity.class, getBoundingBox().inflate(48.0D))) {
                 l.discard();
             }
@@ -860,21 +842,5 @@ public class AbaddonEntity extends Monster implements GeoEntity {
     @Override
     public float getVoicePitch() {
         return 0.55F;
-    }
-
-    // ------------------------------------------------------------------ utilidades de partículas
-
-    private static void ring(ServerLevel level, Vec3 c, double r, int points, DustParticleOptions particle) {
-        for (int i = 0; i < points; i++) {
-            double a = i * (Math.PI * 2.0D / points);
-            level.sendParticles(particle, c.x + Math.cos(a) * r, c.y, c.z + Math.sin(a) * r, 1, 0.0D, 0.0D, 0.0D, 0.0D);
-        }
-    }
-
-    private static void line(ServerLevel level, Vec3 from, Vec3 to, DustParticleOptions particle, int steps) {
-        for (int i = 0; i <= steps; i++) {
-            Vec3 p = from.lerp(to, i / (double) steps);
-            level.sendParticles(particle, p.x, p.y, p.z, 1, 0.02D, 0.02D, 0.02D, 0.0D);
-        }
     }
 }

@@ -37,6 +37,10 @@ public final class SchoolVfx {
     private static final Vfx.Sheet RIBBON = Vfx.Sheet.of("streak_white", 1);
     private static final Vfx.Sheet SHARD = Vfx.Sheet.of("crystal_white", 1);
     private static final Vfx.Sheet TALISMAN = Vfx.Sheet.of("talisman", 1);
+    private static final Vfx.Sheet FEATHER = Vfx.Sheet.of("feather_abyss", 1);
+    private static final Vfx.Sheet CHEVRON = Vfx.Sheet.of("chevron_abyss", 1);
+    private static final Vfx.Sheet CRACK = Vfx.Sheet.of("crack_abyss", 1);
+    private static final Vfx.Sheet DISC = Vfx.Sheet.of("disc_abyss", 1);
 
     private static final int W = Vfx.WHITE;
 
@@ -53,7 +57,7 @@ public final class SchoolVfx {
 
     private static Map<Element, Vfx.Sheet> school(String prefix, int frames) {
         Map<Element, Vfx.Sheet> map = new EnumMap<>(Element.class);
-        for (Element e : new Element[]{Element.HOLY, Element.UMBRA, Element.SOUL, Element.BLOOD, Element.STEEL}) {
+        for (Element e : new Element[]{Element.HOLY, Element.UMBRA, Element.SOUL, Element.BLOOD, Element.STEEL, Element.ABYSS}) {
             map.put(e, Vfx.Sheet.of(prefix + e.name().toLowerCase(Locale.ROOT), frames));
         }
         return map;
@@ -66,6 +70,7 @@ public final class SchoolVfx {
             case UMBRA -> 0xC02C7C;
             case SOUL -> 0x35D09A;
             case BLOOD -> 0xD01828;
+            case ABYSS -> 0x8A58F0;
             default -> 0xA8D0F0;
         };
     }
@@ -610,6 +615,7 @@ public final class SchoolVfx {
             case com.heavenhell.skill.MagicFx.SOUL -> Element.SOUL;
             case com.heavenhell.skill.MagicFx.STEEL -> Element.STEEL;
             case com.heavenhell.skill.MagicFx.BLOOD -> Element.BLOOD;
+            case com.heavenhell.skill.MagicFx.ABYSS -> Element.ABYSS;
             default -> Element.UMBRA;
         };
         float fade = clamp01((life - age) / 5.0F);
@@ -687,8 +693,169 @@ public final class SchoolVfx {
                 ribbon(v, RIBBON, 0, back.scale(1.8D * fade), Vec3.ZERO, 0.18F, 0, 1, tint(el), fade, true);
                 v.billboard(SPARK.get(el), (int) age, 0.3F, 0, W, fade, false);
             }
+            case com.heavenhell.skill.MagicFx.SIGIL -> sigil(v, el, age, (float) dir.x, (float) dir.y, salt);
+            case com.heavenhell.skill.MagicFx.ERUPT -> erupt(v, el, age, life, (float) dir.x, (float) dir.y, salt);
+            case com.heavenhell.skill.MagicFx.SHOCK -> shock(v, el, age, life, (float) dir.x, salt);
+            case com.heavenhell.skill.MagicFx.SWEEP -> sweep(v, el, age, life, (float) dir.x);
+            case com.heavenhell.skill.MagicFx.LANE -> lane(v, el, age, life, dir);
+            case com.heavenhell.skill.MagicFx.FEATHERS -> feathers(v, age, life, (float) dir.x, power, salt);
             default -> {
             }
+        }
+    }
+
+    // ------------------------------------------------------------------ ataques de jefe
+
+    /** Aviso en el suelo: el sello marca el borde y un disco crece desde el centro; cuando lo llena, golpea. */
+    private static void sigil(Vfx v, Element el, float age, float radius, float ticks, int salt) {
+        float charge = clamp01(age / Math.max(1.0F, ticks));
+        float fade = clamp01((ticks + 6.0F - age) / 6.0F);
+        float appear = out(age / 6.0F);
+        float blink = charge > 0.75F && ((int) age & 2) == 0 ? 1.0F : 0.0F;
+        v.push();
+        v.move(0, 0.05D, 0);
+        v.floor(DISC, 0, radius * charge, 0, W, 0.85F * fade, false);
+        v.move(0, 0.01D, 0);
+        v.floor(CIRCLE.get(el), 0, radius * 1.04F * appear, age * (1.0F + 5.0F * charge), W, fade, false);
+        v.move(0, 0.01D, 0);
+        v.floor(HALO.get(el), 0, radius * 1.4F, 0, W, (0.25F + 0.45F * charge + 0.3F * blink) * fade, true);
+        v.pop();
+        int motes = Mth.clamp((int) (radius * 4.0F), 8, 24);
+        for (int i = 0; i < motes; i++) {
+            float rise = (age * (0.03F + 0.08F * charge) + rand(i, salt)) % 1.0F;
+            float a = i * Mth.TWO_PI / motes - age * 0.03F;
+            v.push();
+            v.move(Mth.cos(a) * radius * 0.92F, 0.1F + rise * (0.5F + 1.2F * charge), Mth.sin(a) * radius * 0.92F);
+            v.billboard(SPARK.get(el), (int) (rise * 3.99F), 0.13F, 0, W, fade * (1.0F - rise), false);
+            v.pop();
+        }
+    }
+
+    /** Lo que sale del sello: columna alta, grietas en el piso y lenguas que se apagan. */
+    private static void erupt(Vfx v, Element el, float age, float life, float radius, float height, int salt) {
+        float fade = clamp01((life - age) / 7.0F);
+        v.push();
+        v.move(0, 0.05D, 0);
+        v.floor(CRACK, 0, radius * 1.35F, salt * 47.0F, W, clamp01((life - age) / 5.0F), false);
+        v.pop();
+        column(v, el, age, radius * 0.7F, height, fade, salt);
+        if (age < 10) {
+            v.push();
+            v.move(0, 0.5D, 0);
+            v.billboard(BURST.get(el), (int) age, Math.min(1.5F, radius), rand(salt, 3) * 360.0F, W, 1.0F, false);
+            v.pop();
+        }
+        sparks(v, el, 14, age, life, radius * 1.6F, 0.8F, salt + 9);
+    }
+
+    /** Golpe contra el suelo: grietas, anillo de lenguas que corre hacia afuera y un muro bajo de energía. */
+    private static void shock(Vfx v, Element el, float age, float life, float radius, int salt) {
+        float run = out(age / (life * 0.6F));
+        float r = radius * run;
+        float fade = clamp01((life - age) / 7.0F);
+        v.push();
+        v.move(0, 0.05D, 0);
+        v.floor(CRACK, 0, Math.min(radius, 6.0F) * out(age / 3.0F), salt * 31.0F, W, fade, false);
+        v.move(0, 0.02D, 0);
+        v.floor(CIRCLE.get(el), 0, r, age * 3.0F, W, fade, false);
+        v.floor(HALO.get(el), 0, r * 1.3F, 0, W, 0.7F * fade, true);
+        v.pop();
+        v.band(RIBBON, 0, r, r * 1.08F, 0.0F, 0.7F * fade, Math.max(3.0F, Math.round(radius)), age * 0.15F, tint(el), fade, false);
+        int tongues = Mth.clamp((int) (radius * 6.0F), 14, 44);
+        for (int i = 0; i < tongues; i++) {
+            float a = i * Mth.TWO_PI / tongues + rand(i, salt) * 0.2F;
+            float d = r * (0.93F + 0.12F * rand(i, salt + 1));
+            float tall = (0.7F + 1.1F * rand(i, salt + 2)) * fade;
+            v.push();
+            v.move(Mth.cos(a) * d, 0, Mth.sin(a) * d);
+            v.standing(FLAME.get(el), (int) age + i * 3, tall * 0.3F, tall, W, 1.0F, false);
+            v.pop();
+        }
+        if (age < 8) {
+            v.push();
+            v.move(0, 0.8D, 0);
+            v.billboard(STAR.get(el), (int) age, 2.0F, 0, W, 1.0F, false);
+            v.pop();
+        }
+    }
+
+    /** Tajo que da la vuelta entera alrededor del que ataca. */
+    private static void sweep(Vfx v, Element el, float age, float life, float radius) {
+        float head = out(age / (life * 0.65F)) * 1.15F;
+        float fade = clamp01((life - age) / 4.0F);
+        final int cols = 36;
+        for (int layer = 0; layer < 2; layer++) {
+            float outer = radius * (1.0F - layer * 0.22F);
+            float width = radius * (layer == 0 ? 0.42F : 0.2F);
+            float y = layer == 0 ? 0.0F : -0.35F;
+            for (int i = 0; i < cols; i++) {
+                float k0 = i / (float) cols;
+                float k1 = (i + 1) / (float) cols;
+                if (k0 > head) {
+                    break;
+                }
+                float u0 = clamp01(1.0F - (head - k0) / 0.75F);
+                float u1 = clamp01(1.0F - (head - k1) / 0.75F);
+                if (u1 <= 0.0F) {
+                    continue;
+                }
+                float a0 = k0 * Mth.TWO_PI;
+                float a1 = k1 * Mth.TWO_PI;
+                float in0 = outer - width * u0;
+                float in1 = outer - width * u1;
+                v.quad(TRAIL.get(el), (int) age + layer * 2, new float[]{Mth.cos(a0) * outer, y, Mth.sin(a0) * outer},
+                        new float[]{Mth.cos(a1) * outer, y, Mth.sin(a1) * outer}, new float[]{Mth.cos(a1) * in1, y, Mth.sin(a1) * in1},
+                        new float[]{Mth.cos(a0) * in0, y, Mth.sin(a0) * in0}, u0, 0, u1, 1, W, fade, false);
+            }
+        }
+        float a = Math.min(1.0F, head) * Mth.TWO_PI;
+        v.push();
+        v.move(Mth.cos(a) * radius * 0.85F, 0, Mth.sin(a) * radius * 0.85F);
+        v.billboard(STAR.get(el), (int) age, 0.7F, 0, W, fade, false);
+        v.pop();
+    }
+
+    /** Carril en el suelo con flechas que corren hacia donde va a pasar. */
+    private static void lane(Vfx v, Element el, float age, float life, Vec3 span) {
+        float length = (float) Math.sqrt(span.x * span.x + span.z * span.z);
+        if (length < 0.5F) {
+            return;
+        }
+        float fade = clamp01((life - age) / 3.0F);
+        v.push();
+        v.move(0, 0.06D, 0);
+        v.yaw((float) (Mth.atan2(span.x, span.z) * Mth.RAD_TO_DEG));
+        float half = 1.1F;
+        for (float side : new float[]{-half, half}) {
+            v.quad(RIBBON, 0, new float[]{side - 0.07F, 0, 0}, new float[]{side - 0.07F, 0, length},
+                    new float[]{side + 0.07F, 0, length}, new float[]{side + 0.07F, 0, 0}, 0, 0, length * 0.5F, 1, tint(el), fade, false);
+        }
+        float scroll = (age * 0.22F) % 1.6F;
+        for (float z = scroll; z < length - 0.6F; z += 1.6F) {
+            float a = fade * clamp01(z / 1.5F) * 0.95F;
+            v.quad(CHEVRON, 0, new float[]{-half * 0.75F, 0.01F, z + 0.9F}, new float[]{half * 0.75F, 0.01F, z + 0.9F},
+                    new float[]{half * 0.75F, 0.01F, z}, new float[]{-half * 0.75F, 0.01F, z}, 0, 0, 1, 1, W, a, false);
+        }
+        v.push();
+        v.move(0, 0.02D, length);
+        v.floor(CIRCLE.get(el), 0, 1.3F, age * 9.0F, W, fade, false);
+        v.pop();
+        v.pop();
+    }
+
+    /** Plumas que salen disparadas, frenan y bajan meciéndose. */
+    private static void feathers(Vfx v, float age, float life, float radius, float amount, int salt) {
+        int count = 8 + (int) (40.0F * amount);
+        float fade = clamp01((life - age) / 10.0F);
+        for (int i = 0; i < count; i++) {
+            float a = rand(i, salt) * Mth.TWO_PI;
+            float d = radius * (0.25F + 0.75F * rand(i, salt + 1)) * out(age / 12.0F);
+            float y = (rand(i, salt + 2) - 0.2F) * radius * out(age / 8.0F) - 0.0016F * age * age * (0.6F + rand(i, salt + 3));
+            float sway = Mth.sin(age * 0.2F + i) * 0.35F;
+            v.push();
+            v.move(Mth.cos(a) * d + sway, y, Mth.sin(a) * d);
+            v.billboard(FEATHER, 0, 0.28F + 0.18F * rand(i, salt + 4), sway * 90.0F + rand(i, salt + 5) * 360.0F, W, fade, false);
+            v.pop();
         }
     }
 }

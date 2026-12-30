@@ -18,6 +18,7 @@ public final class MagicFx {
     public static final int HOLY = 3;
     public static final int STEEL = 4;
     public static final int BLOOD = 5;
+    public static final int ABYSS = 6;
 
     // tipos
     /** Poder que se junta en un punto (la mano) antes de lanzar. */
@@ -38,6 +39,18 @@ public final class MagicFx {
     public static final int WAVE = 7;
     /** Estela corta detrás de algo que se mueve (dir = hacia donde va). */
     public static final int TRAIL = 8;
+    /** Aviso en el suelo que se llena (dir.x = radio, dir.y = ticks hasta el golpe). */
+    public static final int SIGIL = 9;
+    /** Columna que revienta desde el suelo (dir.x = radio, dir.y = altura). */
+    public static final int ERUPT = 10;
+    /** Onda de choque con lenguas y grietas (dir.x = radio). */
+    public static final int SHOCK = 11;
+    /** Barrido circular alrededor del que ataca (dir.x = radio). */
+    public static final int SWEEP = 12;
+    /** Carril que avisa una embestida (dir = hasta dónde, power = ticks / 40). */
+    public static final int LANE = 13;
+    /** Plumas que se desprenden y caen (dir.x = radio, power = cantidad). */
+    public static final int FEATHERS = 14;
 
     private MagicFx() {
     }
@@ -46,6 +59,31 @@ public final class MagicFx {
         ModNetwork.CHANNEL.send(PacketDistributor.NEAR.with(() ->
                         new PacketDistributor.TargetPoint(pos.x, pos.y, pos.z, 64.0D, level.dimension())),
                 new S2CMagicFxPacket(school, kind, pos.x, pos.y, pos.z, (float) dir.x, (float) dir.y, (float) dir.z, power));
+    }
+
+    /** Aviso en el suelo que dura hasta que cae el golpe. */
+    public static void sigil(ServerLevel level, int school, Vec3 pos, double radius, int ticks) {
+        send(level, school, SIGIL, pos, new Vec3(radius, ticks, 0.0D), 0.5F);
+    }
+
+    public static void erupt(ServerLevel level, int school, Vec3 pos, double radius, double height) {
+        send(level, school, ERUPT, pos, new Vec3(radius, height, 0.0D), 0.8F);
+    }
+
+    public static void shock(ServerLevel level, int school, Vec3 pos, double radius) {
+        send(level, school, SHOCK, pos, new Vec3(radius, 0.0D, 0.0D), 1.0F);
+    }
+
+    public static void sweep(ServerLevel level, int school, Vec3 pos, double radius) {
+        send(level, school, SWEEP, pos, new Vec3(radius, 0.0D, 0.0D), 0.8F);
+    }
+
+    public static void lane(ServerLevel level, int school, Vec3 from, Vec3 span, int ticks) {
+        send(level, school, LANE, from, span, ticks / 40.0F);
+    }
+
+    public static void feathers(ServerLevel level, int school, Vec3 pos, double radius, float amount) {
+        send(level, school, FEATHERS, pos, new Vec3(radius, 0.0D, 0.0D), amount);
     }
 
     /** La escuela que corresponde al bando del jugador (los despertados pelean con acero). */

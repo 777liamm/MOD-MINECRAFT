@@ -41,6 +41,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -121,6 +122,11 @@ public final class ShotTest {
                 }
             });
         });
+    }
+
+    /** Dispara efectos parado el jugador en el punto de partida. */
+    private static void abyss(int wait, java.util.function.BiConsumer<net.minecraft.server.level.ServerLevel, Vec3> fx) {
+        server(wait, p -> fx.accept(p.serverLevel(), Vec3.atBottomCenterOf(home)));
     }
 
     private static void shot(String name) {
@@ -259,6 +265,31 @@ public final class ShotTest {
         shot("21_abadon");
         look(20, 7, 1, -5, 45.0F, -12.0F);
         shot("21_abadon_lado");
+
+        // Los ataques de Abadón, sin él: cada efecto sobre el piso vacío.
+        server(10, p -> clear(p));
+        look(10, 0, 6, -11, 0.0F, 24.0F);
+        abyss(14, (l, o) -> {
+            com.heavenhell.skill.MagicFx.sigil(l, 6, o.add(-3.5D, 0.0D, 1.0D), 2.1D, 20);
+            com.heavenhell.skill.MagicFx.sigil(l, 6, o.add(3.5D, 0.0D, 1.0D), 2.1D, 40);
+            com.heavenhell.skill.MagicFx.lane(l, 6, o.add(0.0D, 0.0D, -5.0D), new Vec3(0.0D, 0.0D, 12.0D), 40);
+        });
+        shot("26_abadon_aviso");
+        abyss(30, (l, o) -> {
+        });
+        abyss(5, (l, o) -> com.heavenhell.skill.MagicFx.erupt(l, 6, o.add(0.0D, 0.0D, 2.0D), 2.1D, 5.5D));
+        shot("27_abadon_pozo");
+        abyss(30, (l, o) -> {
+        });
+        abyss(5, (l, o) -> com.heavenhell.skill.MagicFx.shock(l, 6, o.add(0.0D, 0.0D, 2.0D), 6.0D));
+        shot("28_abadon_golpe");
+        abyss(30, (l, o) -> {
+        });
+        abyss(5, (l, o) -> {
+            com.heavenhell.skill.MagicFx.sweep(l, 6, o.add(0.0D, 1.1D, 2.0D), 4.6D);
+            com.heavenhell.skill.MagicFx.feathers(l, 6, o.add(0.0D, 2.5D, 2.0D), 4.0D, 0.6F);
+        });
+        shot("29_abadon_barrido");
 
         // Puerta.
         server(10, p -> {

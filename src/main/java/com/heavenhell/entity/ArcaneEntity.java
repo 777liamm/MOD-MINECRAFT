@@ -64,7 +64,9 @@ public class ArcaneEntity extends Entity {
     public enum Element {
         ARCANE, FIRE, ICE, WIND, WATER,
         /** Las demás escuelas: comparten la preparación, el proyectil, el corte y las formas. */
-        HOLY, UMBRA, SOUL, BLOOD, STEEL
+        HOLY, UMBRA, SOUL, BLOOD, STEEL,
+        /** El violeta de Abadón. */
+        ABYSS
     }
 
     private static final EntityDataAccessor<Integer> DATA_ELEMENT = SynchedEntityData.defineId(ArcaneEntity.class, EntityDataSerializers.INT);

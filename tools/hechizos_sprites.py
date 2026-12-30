@@ -28,6 +28,7 @@ RAMP.update({
     'umbra': [rgb(x) for x in ('300a44', '671578', 'ab2670', 'f2506c', 'ffd8de')],
     'soul': [rgb(x) for x in ('0a3e3a', '12745f', '25bc8c', '8cf4c6', 'f2fff8')],
     'blood': [rgb(x) for x in ('3c0309', '780510', 'ba1020', 'f23a40', 'ffc4bc')],
+    'abyss': [rgb(x) for x in ('150a30', '3a1c78', '6a3cd0', 'a888ff', 'eee4ff')],
     'steel': [rgb(x) for x in ('2e405a', '5c7ca4', '98c0de', 'daf2ff', 'ffffff')],
 })
 # llamas demoníacas: filo encendido y corazón negro
@@ -598,6 +599,23 @@ def circle(element, size=128):
             if abs(y) < 5:
                 put(im, c - 1, c + y, ramp[3])
                 put(im, c + 1, c + y, ramp[3])
+    elif element == 'abyss':
+        poly(5, 45, 2, -math.pi / 2, ramp[2], 2)           # estrella invertida del pozo
+        ring(31, 1.4, ramp[3])
+        for k in range(5):                                 # cadenas entre las puntas y el centro
+            a = math.pi / 2 + k * math.tau / 5
+            for s in range(3):
+                x, y = pt(19 + s * 8, a)
+                ring_r = 3.4
+                for t in range(40):
+                    u = t / 40 * math.tau
+                    lx, ly = math.cos(u) * ring_r * 1.4, math.sin(u) * ring_r * 0.8
+                    put(im, x + math.cos(a) * lx - math.sin(a) * ly, y + math.sin(a) * lx + math.cos(a) * ly, ramp[2])
+        ring(15, 2.0, ramp[2])                             # la cerradura de la llave
+        disc(c, c - 4, 5.5, ramp[4])
+        for s in range(0, 12):
+            for o in range(-int(1.5 + s * 0.35), int(1.5 + s * 0.35) + 1):
+                put(im, c + o, c - 1 + s, ramp[4 if abs(o) < 2 else 3])
     elif element == 'soul':
         for k in range(5):                       # almas que giran en ronda
             for s in range(0, 40):
@@ -787,6 +805,79 @@ def void_orb_frame(f, n):
     return field(32, 32, fn)
 
 
+def feather_texture(ramp):
+    """Pluma negra con el raquis claro, vista de plano."""
+    im = blank(12, 28)
+    for y in range(1, 24):
+        t = y / 24
+        half = 5.2 * math.sin(math.pi * min(1.0, t * 0.9 + 0.05)) ** 0.7
+        for x in range(12):
+            d = x + 0.5 - 6 - (1.0 - t) * 1.2
+            if abs(d) > half or (y % 6 == 4 and abs(d) > half - 2):
+                continue
+            put(im, x, y, ramp[1] if d < 0 else ramp[0])
+            if abs(d) > half - 1:
+                put(im, x, y, ramp[2])
+    for y in range(2, 28):
+        put(im, 6 + (1.0 - y / 24) * 1.2, y, ramp[3])
+    return im
+
+
+def chevron_texture(ramp):
+    """Punta de flecha que marca por dónde va a pasar (apunta hacia arriba de la imagen)."""
+    im = blank(32, 24)
+    for x in range(32):
+        d = abs(x + 0.5 - 16)
+        top = int(d * 0.75) + 1
+        for k, col in enumerate((ramp[4], ramp[3], ramp[2], ramp[2], ramp[1], ramp[0])):
+            if d < 15:
+                put(im, x, top + k, col)
+    return im
+
+
+def crack_texture(ramp, size=96):
+    """Grietas que salen del centro."""
+    import random
+    r = random.Random(11)
+    im = blank(size, size)
+    c = size / 2
+
+    def walk(x, y, a, steps, w):
+        for s in range(steps):
+            a += r.uniform(-0.45, 0.45)
+            x += math.cos(a)
+            y += math.sin(a)
+            thick = w * (1 - s / steps)
+            put(im, x, y, ramp[4] if s < steps * 0.25 else ramp[3] if s < steps * 0.6 else ramp[2])
+            if thick > 1:
+                put(im, x + 1, y, ramp[2])
+                put(im, x, y + 1, ramp[1])
+            if r.random() < 0.06 and w > 1:
+                walk(x, y, a + r.choice((-1.0, 1.0)), int((steps - s) * 0.6), w - 1)
+
+    for k in range(9):
+        walk(c, c, k * math.tau / 9 + r.uniform(-0.2, 0.2), int(size * 0.46), 2.4)
+    return im
+
+
+def disc_texture(ramp, size=64):
+    """Sombra redonda de borde encendido: lo que se llena mientras el ataque se carga."""
+    def fn(x, y):
+        d = math.hypot(x - size / 2, y - size / 2) / (size / 2)
+        if d > 1:
+            return None
+        return 3 if d > 0.95 else 2 if d > 0.88 else 1 if d > 0.72 and (int(x) + int(y)) % 2 == 0 else 0
+
+    im = blank(size, size)
+    for y in range(size):
+        for x in range(size):
+            lv = fn(x + 0.5, y + 0.5)
+            if lv is not None:
+                r, g, b, _ = ramp[lv]
+                im.putpixel((x, y), (r, g, b, 120 if lv == 0 else 190 if lv == 1 else 255))
+    return im
+
+
 def build():
     out = {}
     for el, ramp in RAMP.items():
@@ -808,6 +899,15 @@ def build():
     out['orb_blood'] = sheet([orb_frame(f, 8, RAMP['blood'], 6, 0.2) for f in range(8)])
     out['orb_steel'] = sheet([orb_frame(f, 8, RAMP['steel'], 4, 0.0) for f in range(8)])
     out['talisman'] = talisman_texture()
+    ab = RAMP['abyss']
+    out['flame_abyss'] = sheet([flame_frame(f, 8, ab) for f in range(8)])
+    out['burst_abyss'] = sheet([burst_frame(f, 10, ab, smoke=True) for f in range(10)])
+    out['tail_abyss'] = sheet([tail_frame(f, 8, ab) for f in range(8)])
+    out['orb_abyss'] = sheet([orb_frame(f, 8, ab, 5, -0.3) for f in range(8)])
+    out['feather_abyss'] = feather_texture(ab)
+    out['chevron_abyss'] = chevron_texture(ab)
+    out['crack_abyss'] = crack_texture(ab)
+    out['disc_abyss'] = disc_texture(ab)
     base = crystal_texture()
     gray = base.convert('L').point(lambda c: min(255, int(c * 1.25)))
     out['crystal_white'] = Image.merge('RGBA', (gray, gray, gray, base.getchannel('A')))
@@ -875,7 +975,7 @@ def preview(out, folder, only=''):
 if __name__ == '__main__':
     out = build()
     folder = sys.argv[1]
-    for only in ('_holy', '_umbra', '_blood', 'talisman'):
+    for only in ('_holy', '_umbra', '_blood', '_abyss', 'talisman'):
         preview(out, folder, only)
     if '--write' in sys.argv:
         import os
