@@ -266,11 +266,23 @@ public final class ShotTest {
             gate.configure(Faction.DARKNESS, false, -1);
             p.serverLevel().addFreshEntity(gate);
         });
-        look(100, 0, 1, -6, 0.0F, -8.0F);
+        look(100, 0, 1, -10, 0.0F, -17.0F);
         shot("22_puerta_cerrada");
         server(70, p -> p.serverLevel().getEntitiesOfClass(RiftPortalEntity.class, new AABB(home).inflate(20.0D))
                 .forEach(g -> g.interact(p, InteractionHand.MAIN_HAND)));
         shot("23_puerta_abierta");
+        server(10, p -> {
+            clear(p);
+            RiftPortalEntity gate = new RiftPortalEntity(ModEntities.RIFT_PORTAL.get(), p.serverLevel());
+            gate.moveTo(home.getX() + 0.5D, home.getY(), home.getZ() + 6.5D, 180.0F, 0.0F);
+            gate.configure(Faction.LIGHT, false, -1);
+            p.serverLevel().addFreshEntity(gate);
+        });
+        look(100, 0, 1, -10, 0.0F, -17.0F);
+        shot("24_puerta_luz");
+        server(70, p -> p.serverLevel().getEntitiesOfClass(RiftPortalEntity.class, new AABB(home).inflate(20.0D))
+                .forEach(g -> g.interact(p, InteractionHand.MAIN_HAND)));
+        shot("25_puerta_luz_abierta");
 
         // Ruinas y lugares de misión.
         int k = 0;

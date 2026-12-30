@@ -158,7 +158,7 @@ public final class ModEntities {
     /** Entrada y salida de las mazmorras de grieta. */
     public static final RegistryObject<EntityType<com.heavenhell.entity.RiftPortalEntity>> RIFT_PORTAL = ENTITIES.register("rift_portal",
             () -> EntityType.Builder.<com.heavenhell.entity.RiftPortalEntity>of(com.heavenhell.entity.RiftPortalEntity::new, MobCategory.MISC)
-                    .sized(5.5F, 7.5F)
+                    .sized(6.0F, 11.0F)
                     .clientTrackingRange(8)
                     .fireImmune()
                     .noSave()
