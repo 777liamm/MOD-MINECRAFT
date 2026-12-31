@@ -133,13 +133,13 @@ public final class SkillEvents {
             }
         } else if (data.getSystemClass() == SystemClass.KNIGHT) {
             if (player.getMainHandItem().getItem() instanceof SwordItem) {
-                // Disciplina: la espada en su mano pega más; el filo rúnico suma maná al acero.
+                // Disciplina: la espada en su mano pega más; la afinidad se nota en cada golpe.
                 event.setAmount(event.getAmount() * 1.15F);
-                if (state.runeUntil >= now) {
-                    event.setAmount(event.getAmount() + 5.0F);
-                    player.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.ENCHANTED_HIT,
-                            event.getEntity().getX(), event.getEntity().getY() + 1.0D, event.getEntity().getZ(),
-                            14, 0.3D, 0.4D, 0.3D, 0.15D);
+                if (event.getSource().getDirectEntity() == player) {
+                    affinityHit(player, data.getSubclass(), event.getEntity(), state.runeUntil >= now);
+                    if (state.runeUntil >= now) {
+                        event.setAmount(event.getAmount() + 6.0F);
+                    }
                 }
             }
         } else if (data.getSystemClass() == SystemClass.DIVINE_KNIGHT) {
@@ -147,6 +147,28 @@ public final class SkillEvents {
             event.setAmount(event.getAmount() * (1.0F + 0.04F * stacks));
             state.momentum = Math.min(5, stacks + 1);
             state.momentumExpire = now + 60L;
+        }
+    }
+
+    /** El elemento de la espada en un golpe normal (los tajos de habilidad traen el suyo). */
+    private static void affinityHit(ServerPlayer player, com.heavenhell.classes.Subclass spec, LivingEntity target, boolean burning) {
+        net.minecraft.world.phys.Vec3 at = target.position().add(0.0D, target.getBbHeight() * 0.55D, 0.0D);
+        net.minecraft.world.phys.Vec3 look = player.getLookAngle();
+        int school = switch (spec) {
+            case GALE_KNIGHT -> MagicFx.WIND;
+            case STORM_KNIGHT -> MagicFx.STORM;
+            case FLAME_KNIGHT -> MagicFx.FLAME;
+            case AURA_KNIGHT -> MagicFx.AURA;
+            default -> 0;
+        };
+        if (school == 0) {
+            return;
+        }
+        MagicFx.send(player.serverLevel(), school, MagicFx.CLEAVE, at, look, burning ? 0.7F : 0.15F);
+        if (spec == com.heavenhell.classes.Subclass.GALE_KNIGHT) {
+            target.knockback(0.6D, -look.x, -look.z);
+        } else if (spec == com.heavenhell.classes.Subclass.FLAME_KNIGHT) {
+            target.setSecondsOnFire(burning ? 6 : 3);
         }
     }
 

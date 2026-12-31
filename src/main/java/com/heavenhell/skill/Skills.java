@@ -22,6 +22,7 @@ public final class Skills {
         BarrierSkills.register();
         MageSkills.register();
         SwordsmanSkills.register();
+        ElementalKnightSkills.register();
         GeneralSkills.register();
     }
 
@@ -55,7 +56,8 @@ public final class Skills {
     public static List<Skill> availableList(SystemClass systemClass, Subclass subclass) {
         List<Skill> list = new ArrayList<>();
         for (Skill skill : forClass(systemClass)) {
-            if (skill.getSubclass() == Subclass.NONE || skill.getSubclass() == subclass) {
+            if (skill.getSubclass() == Subclass.NONE && !(skill.isBaseOnly() && subclass != Subclass.NONE)
+                    || skill.getSubclass() != Subclass.NONE && skill.getSubclass() == subclass) {
                 list.add(skill);
             }
         }

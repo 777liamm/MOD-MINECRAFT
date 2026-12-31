@@ -43,6 +43,7 @@ public final class Skill {
     private final int cooldownTicks;
     private final Caster caster;
     private Subclass subclass = Subclass.NONE;
+    private boolean baseOnly;
     private int maxCharge;
     private ChargeStart chargeStart;
     private ChargeRelease chargeRelease;
@@ -73,6 +74,16 @@ public final class Skill {
     Skill of(Subclass spec) {
         this.subclass = spec;
         return this;
+    }
+
+    /** Magia de aprendiz: se deja atrás al elegir especialización. */
+    Skill untilSpec() {
+        this.baseOnly = true;
+        return this;
+    }
+
+    public boolean isBaseOnly() {
+        return baseOnly;
     }
 
     public Subclass getSubclass() {
@@ -148,7 +159,8 @@ public final class Skill {
     /** ¿Puede usar esta habilidad un jugador con esos datos? */
     public boolean availableFor(PlayerSystemData data) {
         boolean classOk = systemClass == SystemClass.NONE ? data.getSystemClass() != SystemClass.NONE : data.getSystemClass() == systemClass;
-        return classOk && (subclass == Subclass.NONE || data.getSubclass() == subclass) && data.getLevel() >= unlockLevel
+        return classOk && (subclass == Subclass.NONE || data.getSubclass() == subclass)
+                && !(baseOnly && data.getSubclass() != Subclass.NONE) && data.getLevel() >= unlockLevel
                 && knownBy(data.getSystemClass(), data.getLearned(), data.getFeats(), data.getTitleRank());
     }
 

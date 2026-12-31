@@ -72,6 +72,13 @@ public final class ClassManager {
 
     public static void applySubclass(ServerPlayer player, PlayerSystemData data, Subclass chosen) {
         data.setSubclass(chosen);
+        // lo que ya no se puede usar (la magia arcana de aprendiz) sale de la barra
+        for (int i = 0; i < PlayerSystemData.SKILL_SLOTS; i++) {
+            Skill old = Skills.get(data.getEquipped(i));
+            if (old != null && !old.availableFor(data)) {
+                data.setEquipped(i, "");
+            }
+        }
         for (Skill skill : Skills.forClass(data.getSystemClass())) {
             if (skill.getSubclass() != chosen || skill.isPassive() || !skill.availableFor(data)) {
                 continue;

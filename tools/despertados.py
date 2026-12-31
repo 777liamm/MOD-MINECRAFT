@@ -345,8 +345,8 @@ ICONOS = {'mana_flow': (i_flow, MANA), 'fire_bolt': (i_fire, FUEGO), 'frost_spik
           'blizzard': (i_blizzard, HIELO), 'updraft': (i_updraft, VIENTO), 'tornado': (i_tornado, VIENTO),
           'healing_bubble': (i_bubble, AGUA), 'whirlpool': (i_whirl, AGUA), 'knight_discipline': (i_discipline, ACERO),
           'heavy_cut': (i_heavy, ACERO), 'knight_charge': (i_charge, ACERO), 'parry': (i_parry, ACERO),
-          'whirlwind': (i_spin, ACERO), 'rune_edge': (i_runeedge, RUNA), 'rune_wave': (i_runewave, RUNA),
-          'sword_circle': (i_circle, RUNA), 'aura_cut': (i_auracut, AURA), 'aura_body': (i_aurabody, AURA),
+          'whirlwind': (i_spin, ACERO),  
+          'aura_cut': (i_auracut, AURA), 'aura_body': (i_aurabody, AURA),
           'aura_rend': (i_aurarend, AURA)}
 
 

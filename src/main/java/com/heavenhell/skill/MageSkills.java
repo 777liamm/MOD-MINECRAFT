@@ -6,6 +6,7 @@ import com.heavenhell.data.PlayerSystemData;
 import com.heavenhell.entity.ArcaneEntity;
 import com.heavenhell.entity.ArcaneEntity.Element;
 import com.heavenhell.entity.ArcaneEntity.Kind;
+import com.heavenhell.entity.AuraSlashEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -14,9 +15,14 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
 /**
  * Mago: empieza con magia arcana básica y a nivel {@link Subclass#LEVEL} se especializa en un elemento
- * (piromante, criomante, aeromante o hidromante).
+ * (piromante, criomante, aeromante, hidromante o electromante). La magia arcana queda atrás.
  */
 final class MageSkills {
 
@@ -26,25 +32,36 @@ final class MageSkills {
     static void register() {
         SystemClass mage = SystemClass.MAGE;
         Skills.add(new Skill("mana_flow", mage, Skill.Kind.PASSIVE, 1, 0, 0, null));
-        Skills.add(new Skill("arcane_bolt", mage, Skill.Kind.ACTIVE, 1, 8, 14, MageSkills::arcaneBolt));
-        Skills.add(new Skill("arcane_step", mage, Skill.Kind.ACTIVE, 3, 18, 100, MageSkills::arcaneStep));
-        Skills.add(new Skill("arcane_pulse", mage, Skill.Kind.ACTIVE, 6, 26, 160, MageSkills::arcanePulse));
+        Skills.add(new Skill("arcane_bolt", mage, Skill.Kind.ACTIVE, 1, 8, 14, MageSkills::arcaneBolt).untilSpec());
+        Skills.add(new Skill("arcane_step", mage, Skill.Kind.ACTIVE, 3, 18, 100, MageSkills::arcaneStep).untilSpec());
+        Skills.add(new Skill("arcane_pulse", mage, Skill.Kind.ACTIVE, 6, 26, 160, MageSkills::arcanePulse).untilSpec());
 
         add("fire_bolt", Subclass.PYROMANCER, Skill.Kind.ACTIVE, 10, 16, 30, MageSkills::fireBolt);
         add("flame_ring", Subclass.PYROMANCER, Skill.Kind.ACTIVE, 14, 34, 240, MageSkills::flameRing);
+        add("flame_dash", Subclass.PYROMANCER, Skill.Kind.ACTIVE, 10, 18, 90, MageSkills::flameDash);
         add("meteor", Subclass.PYROMANCER, Skill.Kind.ULTIMATE, 20, 70, 600, MageSkills::meteor);
 
         add("frost_spike", Subclass.CRYOMANCER, Skill.Kind.ACTIVE, 10, 22, 90, MageSkills::frostSpike);
         add("ice_prison", Subclass.CRYOMANCER, Skill.Kind.ACTIVE, 14, 30, 260, MageSkills::icePrison);
+        add("frost_step", Subclass.CRYOMANCER, Skill.Kind.ACTIVE, 10, 18, 100, MageSkills::frostStep);
         add("blizzard", Subclass.CRYOMANCER, Skill.Kind.ULTIMATE, 20, 65, 600, MageSkills::blizzard);
 
         add("wind_burst", Subclass.AEROMANCER, Skill.Kind.ACTIVE, 10, 22, 100, MageSkills::windBurst);
         add("updraft", Subclass.AEROMANCER, Skill.Kind.ACTIVE, 14, 24, 180, MageSkills::updraft);
+        add("wind_blades", Subclass.AEROMANCER, Skill.Kind.ACTIVE, 10, 14, 30, MageSkills::windBlades);
         add("tornado", Subclass.AEROMANCER, Skill.Kind.ULTIMATE, 20, 65, 600, MageSkills::tornado);
 
         add("water_wave", Subclass.HYDROMANCER, Skill.Kind.ACTIVE, 10, 34, 200, MageSkills::waterWave);
         add("healing_bubble", Subclass.HYDROMANCER, Skill.Kind.ACTIVE, 14, 30, 360, MageSkills::healingBubble);
         add("whirlpool", Subclass.HYDROMANCER, Skill.Kind.ULTIMATE, 20, 65, 600, MageSkills::whirlpool);
+        add("water_jet", Subclass.HYDROMANCER, Skill.Kind.ACTIVE, 10, 12, 24, MageSkills::waterJet);
+        add("tide_step", Subclass.HYDROMANCER, Skill.Kind.ACTIVE, 10, 18, 100, MageSkills::tideStep);
+
+        add("spark_bolt", Subclass.ELECTROMANCER, Skill.Kind.ACTIVE, 10, 12, 20, MageSkills::sparkBolt);
+        add("volt_step", Subclass.ELECTROMANCER, Skill.Kind.ACTIVE, 10, 18, 80, MageSkills::voltStep);
+        add("chain_lightning", Subclass.ELECTROMANCER, Skill.Kind.ACTIVE, 12, 28, 140, MageSkills::chainLightning);
+        add("thunderstrike", Subclass.ELECTROMANCER, Skill.Kind.ACTIVE, 14, 34, 220, MageSkills::thunderstrike);
+        add("thunder_storm", Subclass.ELECTROMANCER, Skill.Kind.ULTIMATE, 20, 70, 700, MageSkills::thunderStorm);
     }
 
     private static void add(String id, Subclass spec, Skill.Kind kind, int level, int mana, int cooldown, Skill.Caster caster) {
@@ -434,6 +451,260 @@ final class MageSkills {
                             e.clearFire();
                         }
                     }
+                });
+            }
+        });
+        return true;
+    }
+
+    // ------------------------------------------------------------------ pasos y magias cortas de cada elemento
+
+    private static List<LivingEntity> burst(ServerPlayer player, Vec3 center, double radius, float damage) {
+        List<LivingEntity> hit = new ArrayList<>();
+        for (LivingEntity e : SpellUtil.around(player, center, radius)) {
+            if (!SpellUtil.isAlly(player, e)) {
+                SpellUtil.hurt(player, e, damage);
+                hit.add(e);
+            }
+        }
+        return hit;
+    }
+
+    private static Vec3 middle(LivingEntity e) {
+        return e.position().add(0.0D, e.getBbHeight() * 0.55D, 0.0D);
+    }
+
+    private static boolean flameDash(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
+        SwordAnim.CAST_LEAP.play(player);
+        Vec3 dir = flat(player);
+        player.setDeltaMovement(dir.x * 1.6D, 0.25D, dir.z * 1.6D);
+        player.hurtMarked = true;
+        SpellUtil.sound(player, SoundEvents.BLAZE_SHOOT, 1.0F, 1.0F);
+        for (int t = 1; t <= 9; t += 2) {
+            SkillManager.schedule(t, () -> {
+                if (!SpellUtil.valid(player)) {
+                    return;
+                }
+                player.fallDistance = 0.0F;
+                MagicFx.erupt(player.serverLevel(), MagicFx.FLAME, player.position(), 0.8D, 2.2D);
+                for (LivingEntity e : burst(player, player.position().add(0.0D, 1.0D, 0.0D), 2.2D, 3.0F)) {
+                    e.setSecondsOnFire(4);
+                }
+            });
+        }
+        return true;
+    }
+
+    private static boolean frostStep(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
+        Vec3 to = SpellUtil.blinkDestination(player, 9.0D, 1.5D);
+        if (to == null) {
+            return false;
+        }
+        Vec3 from = player.position();
+        zone(player, Kind.ICE_SPIKES, from);
+        for (LivingEntity e : burst(player, from.add(0.0D, 1.0D, 0.0D), 3.0D, 5.0F)) {
+            chill(e, 70, 4);
+        }
+        player.connection.teleport(to.x, to.y, to.z, player.getYRot(), player.getXRot());
+        player.fallDistance = 0.0F;
+        ArcaneEntity.impact(player, Element.ICE, from.add(0.0D, 1.0D, 0.0D));
+        ArcaneEntity.impact(player, Element.ICE, to.add(0.0D, 1.0D, 0.0D));
+        SpellUtil.sound(player, SoundEvents.AMETHYST_CLUSTER_BREAK, 1.0F, 1.2F);
+        SpellUtil.sound(player, SoundEvents.PLAYER_HURT_FREEZE, 0.8F, 1.5F);
+        return true;
+    }
+
+    private static boolean windBlades(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
+        conjure(player, SwordAnim.CAST_BOLT, Element.WIND, 6, () -> {
+            float[] rolls = {-35.0F, 90.0F, 35.0F};
+            for (int i = 0; i < 3; i++) {
+                Vec3 dir = player.getLookAngle().yRot((i - 1) * 0.12F);
+                AuraSlashEntity.fire(player.level(), player, hand(player), dir, AuraSlashEntity.WIND, rolls[i], 0.55F, 4.0F,
+                        40.0F, 2.2F);
+            }
+            SpellUtil.sound(player, SoundEvents.PHANTOM_FLAP, 1.2F, 1.4F);
+        });
+        return true;
+    }
+
+    /** Un chorro que avanza a saltos: cada tick moja el tramo siguiente. */
+    private static boolean waterJet(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
+        conjure(player, SwordAnim.CAST_BOLT, Element.WATER, 5, () -> {
+            Vec3 from = hand(player);
+            Vec3 dir = player.getLookAngle();
+            ServerLevel level = player.serverLevel();
+            Set<Integer> done = new HashSet<>();
+            boolean[] stopped = {false};
+            SpellUtil.sound(player, SoundEvents.TRIDENT_RIPTIDE_1, 0.6F, 1.6F);
+            for (int i = 0; i < 14; i++) {
+                int n = i;
+                SkillManager.schedule(1 + i / 2, () -> {
+                    if (!SpellUtil.valid(player) || stopped[0]) {
+                        return;
+                    }
+                    Vec3 at = from.add(dir.scale(1.0D + n * 1.6D));
+                    if (!level.getBlockState(net.minecraft.core.BlockPos.containing(at))
+                            .getCollisionShape(level, net.minecraft.core.BlockPos.containing(at)).isEmpty()) {
+                        stopped[0] = true;
+                        ArcaneEntity.impact(player, Element.WATER, at);
+                        return;
+                    }
+                    ArcaneEntity.impact(player, Element.WATER, at);
+                    for (LivingEntity e : SpellUtil.around(player, at, 1.6D)) {
+                        if (!SpellUtil.isAlly(player, e) && done.add(e.getId())) {
+                            SpellUtil.hurt(player, e, 5.0F);
+                            e.clearFire();
+                            e.setDeltaMovement(dir.x * 0.9D, 0.3D, dir.z * 0.9D);
+                            e.hurtMarked = true;
+                        }
+                    }
+                });
+            }
+        });
+        return true;
+    }
+
+    private static boolean tideStep(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
+        SwordAnim.CAST_LEAP.play(player);
+        Vec3 look = player.getLookAngle();
+        player.setDeltaMovement(look.x * 1.7D, look.y * 0.8D + 0.3D, look.z * 1.7D);
+        player.hurtMarked = true;
+        player.clearFire();
+        player.heal(2.0F);
+        SpellUtil.sound(player, SoundEvents.TRIDENT_RIPTIDE_2, 0.9F, 1.3F);
+        for (int t = 1; t <= 9; t += 2) {
+            SkillManager.schedule(t, () -> {
+                if (SpellUtil.valid(player)) {
+                    player.fallDistance = 0.0F;
+                    ArcaneEntity.impact(player, Element.WATER, player.position().add(0.0D, 0.6D, 0.0D));
+                    burst(player, player.position().add(0.0D, 1.0D, 0.0D), 2.0D, 3.0F);
+                }
+            });
+        }
+        return true;
+    }
+
+    // ------------------------------------------------------------------ Electromante
+
+    private static void arc(ServerLevel level, Vec3 from, Vec3 to) {
+        MagicFx.send(level, MagicFx.STORM, MagicFx.ARC, from, to.subtract(from), 1.0F);
+    }
+
+    private static boolean sparkBolt(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
+        conjure(player, SwordAnim.CAST_BOLT, Element.LIGHTNING, 4, () -> {
+            ServerLevel level = player.serverLevel();
+            Vec3 from = hand(player);
+            Vec3 look = player.getLookAngle();
+            LivingEntity target = SpellUtil.targetInSight(player, 30.0D, 0.985D);
+            Vec3 end;
+            if (target != null && !SpellUtil.isAlly(player, target)) {
+                end = middle(target);
+                SpellUtil.hurt(player, target, 7.0F);
+            } else {
+                end = player.pick(30.0D, 1.0F, false).getLocation();
+            }
+            arc(level, from, end);
+            MagicFx.burst(level, MagicFx.STORM, end.subtract(look.scale(0.2D)), 0.25F);
+            SpellUtil.sound(player, SoundEvents.TRIDENT_THUNDER, 0.35F, 2.0F);
+            SpellUtil.soundAt(level, end, SoundEvents.FIREWORK_ROCKET_TWINKLE, 0.8F, 1.8F);
+        });
+        return true;
+    }
+
+    private static boolean voltStep(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
+        Vec3 to = SpellUtil.blinkDestination(player, 12.0D, 1.5D);
+        if (to == null) {
+            return false;
+        }
+        ServerLevel level = player.serverLevel();
+        Vec3 from = player.position();
+        arc(level, from.add(0.0D, 1.0D, 0.0D), to.add(0.0D, 1.0D, 0.0D));
+        player.connection.teleport(to.x, to.y, to.z, player.getYRot(), player.getXRot());
+        player.fallDistance = 0.0F;
+        MagicFx.shock(level, MagicFx.STORM, to, 3.5D);
+        for (LivingEntity e : burst(player, to.add(0.0D, 1.0D, 0.0D), 3.5D, 6.0F)) {
+            arc(level, to.add(0.0D, 1.0D, 0.0D), middle(e));
+        }
+        SpellUtil.sound(player, SoundEvents.TRIDENT_THUNDER, 0.6F, 1.8F);
+        return true;
+    }
+
+    private static boolean chainLightning(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
+        LivingEntity first = SpellUtil.targetInSight(player, 24.0D, 0.95D);
+        if (first == null || SpellUtil.isAlly(player, first)) {
+            return false;
+        }
+        conjure(player, SwordAnim.CAST_BOLT, Element.LIGHTNING, 6, () -> {
+            ServerLevel level = player.serverLevel();
+            Set<Integer> done = new HashSet<>();
+            Vec3 from = hand(player);
+            LivingEntity next = first;
+            for (int i = 0; i < 6 && next != null; i++) {
+                LivingEntity target = next;
+                Vec3 start = from;
+                float damage = 9.0F - i;
+                done.add(target.getId());
+                SkillManager.schedule(1 + i * 2, () -> {
+                    if (SpellUtil.valid(player) && target.isAlive()) {
+                        arc(level, start, middle(target));
+                        SpellUtil.hurt(player, target, damage);
+                        MagicFx.burst(level, MagicFx.STORM, middle(target), 0.3F);
+                        SpellUtil.soundAt(level, target.position(), SoundEvents.TRIDENT_THUNDER, 0.3F, 2.0F);
+                    }
+                });
+                from = middle(target);
+                next = null;
+                for (LivingEntity e : SpellUtil.around(player, from, 7.0D)) {
+                    if (!SpellUtil.isAlly(player, e) && !done.contains(e.getId())
+                            && (next == null || e.distanceToSqr(target) < next.distanceToSqr(target))) {
+                        next = e;
+                    }
+                }
+            }
+        });
+        return true;
+    }
+
+    private static void strikeAt(ServerPlayer player, Vec3 at, float damage) {
+        ServerLevel level = player.serverLevel();
+        arc(level, at.add(1.5D, 16.0D, -1.0D), at);
+        MagicFx.erupt(level, MagicFx.STORM, at, 1.0D, 4.0D);
+        MagicFx.shock(level, MagicFx.STORM, at, 3.0D);
+        for (LivingEntity e : burst(player, at.add(0.0D, 1.0D, 0.0D), 3.0D, damage)) {
+            e.setDeltaMovement(e.getDeltaMovement().x, 0.5D, e.getDeltaMovement().z);
+            e.hurtMarked = true;
+        }
+        SpellUtil.soundAt(level, at, SoundEvents.LIGHTNING_BOLT_THUNDER, 0.8F, 1.4F);
+        SpellUtil.soundAt(level, at, SoundEvents.GENERIC_EXPLODE, 0.5F, 1.6F);
+    }
+
+    private static boolean thunderstrike(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
+        Vec3 at = SpellUtil.groundPoint(player, 32.0D);
+        MagicFx.sigil(player.serverLevel(), MagicFx.STORM, at, 3.0D, 14);
+        conjure(player, SwordAnim.CAST_HOLD, Element.LIGHTNING, 14, () -> strikeAt(player, at, 14.0F));
+        return true;
+    }
+
+    private static boolean thunderStorm(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
+        Vec3 at = SpellUtil.groundPoint(player, 32.0D);
+        MagicFx.sigil(player.serverLevel(), MagicFx.STORM, at, 8.0D, 90);
+        conjure(player, SwordAnim.CAST_HOLD, Element.LIGHTNING, 16, () -> {
+            for (int i = 0; i < 18; i++) {
+                SkillManager.schedule(1 + i * 5, () -> {
+                    if (!SpellUtil.valid(player)) {
+                        return;
+                    }
+                    List<LivingEntity> inside = new ArrayList<>(SpellUtil.around(player, at.add(0.0D, 1.0D, 0.0D), 8.0D));
+                    inside.removeIf(e -> SpellUtil.isAlly(player, e));
+                    Vec3 spot;
+                    if (!inside.isEmpty()) {
+                        spot = inside.get(player.getRandom().nextInt(inside.size())).position();
+                    } else {
+                        double a = player.getRandom().nextDouble() * Math.PI * 2.0D;
+                        double d = player.getRandom().nextDouble() * 7.0D;
+                        spot = at.add(Math.cos(a) * d, 0.0D, Math.sin(a) * d);
+                    }
+                    strikeAt(player, spot, 6.0F);
                 });
             }
         });

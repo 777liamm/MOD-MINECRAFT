@@ -494,7 +494,7 @@ public final class MageVfx {
         for (int i = 0; i < 3; i++) {
             float r = 0.95F * (1.0F - out(t)) + 0.15F + i * 0.08F;
             float y = i * 0.55F + age * 0.11F;
-            v.band(RIBBON, 0, r, r * 0.8F, y, y + 0.55F * fade, 2.0F, age * 0.4F + i * 0.3F, 0xD0A0FF, fade, false);
+            v.band(RIBBON, 0, r, r * 0.8F, y, y + 0.55F * fade, 2.0F, age * 0.4F + i * 0.3F, 0xC4FFF4, fade, false);
         }
         v.push();
         v.move(0, 1.0D, 0);
@@ -546,14 +546,14 @@ public final class MageVfx {
         v.floor(CIRCLE.get(el), 0, 0.6F + 3.9F * t, age * 7.0F, W, fade, false);
         v.floor(HALO.get(el), 0, 0.8F + 5.0F * t, 0, W, fade, true);
         v.pop();
-        v.band(RIBBON, 0, 0.5F + 4.2F * t, 0.3F + 3.8F * t, 0.0F, 0.45F * fade, 7.0F, age * 0.2F, 0xC890FF, fade, false);
+        v.band(RIBBON, 0, 0.5F + 4.2F * t, 0.3F + 3.8F * t, 0.0F, 0.45F * fade, 7.0F, age * 0.2F, 0x8AF0E4, fade, false);
         for (int i = 0; i < 10; i++) {      // puntas de maná que brotan en el borde
             float up = spring((age - 2 - (i % 3)) / 5.0F) * fade;
             v.push();
             v.yaw(i * 36.0F);
             v.move(0, 0, 3.0D);
             v.pitch(22.0F);
-            v.crystal(CRYSTAL, 0.16F * fade, 1.2F * up, 0xB070FF, fade);
+            v.crystal(CRYSTAL, 0.16F * fade, 1.2F * up, 0x58D8D0, fade);
             v.pop();
         }
         v.push();

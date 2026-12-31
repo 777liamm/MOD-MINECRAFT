@@ -14,9 +14,12 @@ public enum Subclass {
     CRYOMANCER("cryomancer", SystemClass.MAGE, 0x8FD8FF),
     AEROMANCER("aeromancer", SystemClass.MAGE, 0xA8F0C0),
     HYDROMANCER("hydromancer", SystemClass.MAGE, 0x5A9CFF),
+    ELECTROMANCER("electromancer", SystemClass.MAGE, 0xFFF27A),
 
-    SPELLBLADE("spellblade", SystemClass.KNIGHT, 0x6FD8F0),
-    AURA_KNIGHT("aura_knight", SystemClass.KNIGHT, 0xE8E2C8);
+    GALE_KNIGHT("gale_knight", SystemClass.KNIGHT, 0x8AE8B8),
+    STORM_KNIGHT("storm_knight", SystemClass.KNIGHT, 0x6AB8FF),
+    FLAME_KNIGHT("flame_knight", SystemClass.KNIGHT, 0xFF7A2A),
+    AURA_KNIGHT("aura_knight", SystemClass.KNIGHT, 0xFFB45A);
 
     public static final int LEVEL = 10;
 

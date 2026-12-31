@@ -17,7 +17,7 @@ def rgb(h):
 
 # índice 0 = borde oscuro … 4 = centro blanco
 RAMP = {
-    'arcane': [rgb(x) for x in ('3a1a78', '6b34c8', 'a264f5', 'dab4ff', 'fff8ff')],
+    'arcane': [rgb(x) for x in ('0e3a40', '1d7680', '48c0c0', 'bff6ee', 'ffffff')],
     'fire': [rgb(x) for x in ('8c1606', 'd93a0a', 'ff7a12', 'ffc02e', 'fff6b8')],
     'ice': [rgb(x) for x in ('1d4f8c', '3a8fd0', '74ccf0', 'c2f0ff', 'ffffff')],
     'wind': [rgb(x) for x in ('2e7a5e', '57b98c', '98e6bd', 'd4fbe4', 'ffffff')],

@@ -22,7 +22,7 @@ import java.util.Set;
 
 /**
  * Caballero (despertado): puro oficio de espada al principio; a nivel {@link Subclass#LEVEL} elige entre
- * imbuir el acero con maná (Caballero mágico) o forjar el aura de su propio cuerpo (Caballero de aura).
+ * una afinidad mágica (ver {@link ElementalKnightSkills}) o el aura de su propio cuerpo (Caballero de aura).
  */
 final class SwordsmanSkills {
 
@@ -36,10 +36,6 @@ final class SwordsmanSkills {
         Skills.add(new Skill("knight_charge", knight, Skill.Kind.ACTIVE, 3, 16, 110, SwordsmanSkills::charge));
         Skills.add(new Skill("parry", knight, Skill.Kind.ACTIVE, 5, 12, 120, SwordsmanSkills::parry));
         Skills.add(new Skill("whirlwind", knight, Skill.Kind.ACTIVE, 7, 26, 200, SwordsmanSkills::whirlwind));
-
-        add("rune_edge", Subclass.SPELLBLADE, Skill.Kind.ACTIVE, 10, 30, 400, SwordsmanSkills::runeEdge);
-        add("rune_wave", Subclass.SPELLBLADE, Skill.Kind.ACTIVE, 14, 28, 140, SwordsmanSkills::runeWave);
-        add("sword_circle", Subclass.SPELLBLADE, Skill.Kind.ULTIMATE, 20, 65, 700, SwordsmanSkills::swordCircle);
 
         add("aura_cut", Subclass.AURA_KNIGHT, Skill.Kind.ACTIVE, 10, 22, 100, SwordsmanSkills::auraCut);
         add("aura_body", Subclass.AURA_KNIGHT, Skill.Kind.ACTIVE, 14, 30, 500, SwordsmanSkills::auraBody);
@@ -189,67 +185,6 @@ final class SwordsmanSkills {
                 SpellUtil.sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.9F);
             });
         }
-        return true;
-    }
-
-    // ------------------------------------------------------------------ Caballero mágico
-
-    private static boolean runeEdge(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
-        if (!armed(player, state)) {
-            return false;
-        }
-        state.runeUntil = player.level().getGameTime() + 240L;
-        SwordAnim.DARK_EDGE_PLAIN.play(player);
-        SwordAnim.glyph(player, SpellSchool.ARCANE, 20);
-        SpellUtil.sound(player, SoundEvents.BEACON_POWER_SELECT, 1.0F, 1.6F);
-        SpellUtil.sound(player, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0F, 1.0F);
-        return true;
-    }
-
-    private static boolean runeWave(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
-        if (!armed(player, state)) {
-            return false;
-        }
-        float damage = (float) (4.0D + 0.8D * weapon(player));
-        SwordAnim.KNIGHT_CUT.play(player);
-        SwordAnim.glyph(player, SpellSchool.ARCANE, 14);
-        windup(player);
-        SkillManager.schedule(12, () -> {
-            if (!SpellUtil.valid(player)) {
-                return;
-            }
-            player.swing(InteractionHand.MAIN_HAND, true);
-            slash(player, AuraSlashEntity.ARCANE, -30.0F, 1.2F, damage, 24.0F, 1.4F);
-            SpellUtil.sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.3F);
-            SpellUtil.sound(player, SoundEvents.AMETHYST_CLUSTER_BREAK, 1.0F, 0.8F);
-        });
-        return true;
-    }
-
-    private static boolean swordCircle(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
-        if (!armed(player, state)) {
-            return false;
-        }
-        SwordAnim.MANA_SLAM.play(player);
-        SwordAnim.glyph(player, SpellSchool.ARCANE, 30);
-        windup(player);
-        SkillManager.schedule(14, () -> {
-            if (!SpellUtil.valid(player)) {
-                return;
-            }
-            Vec3 center = player.position();
-            ArcaneEntity.spawn(player, ArcaneEntity.Kind.BLADE_RING, center, Vec3.ZERO, null);
-            SpellUtil.sound(player, SoundEvents.TRIDENT_HIT_GROUND, 1.4F, 0.6F);
-            SpellUtil.sound(player, SoundEvents.ANVIL_LAND, 0.6F, 0.7F);
-            float damage = (float) (8.0D + weapon(player));
-            for (LivingEntity e : SpellUtil.around(player, center.add(0.0D, 1.0D, 0.0D), 5.5D)) {
-                if (!SpellUtil.isAlly(player, e)) {
-                    SpellUtil.hurt(player, e, damage);
-                    e.setDeltaMovement(e.getDeltaMovement().x, 0.8D, e.getDeltaMovement().z);
-                    e.hurtMarked = true;
-                }
-            }
-        });
         return true;
     }
 
