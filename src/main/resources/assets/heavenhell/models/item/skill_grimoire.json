@@ -1,0 +1,86 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "heavenhell:item/grimoire_arcane"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "heavenhell:school": 0
+      },
+      "model": "heavenhell:item/grimoire_arcane"
+    },
+    {
+      "predicate": {
+        "heavenhell:school": 1
+      },
+      "model": "heavenhell:item/grimoire_fire"
+    },
+    {
+      "predicate": {
+        "heavenhell:school": 2
+      },
+      "model": "heavenhell:item/grimoire_ice"
+    },
+    {
+      "predicate": {
+        "heavenhell:school": 3
+      },
+      "model": "heavenhell:item/grimoire_wind"
+    },
+    {
+      "predicate": {
+        "heavenhell:school": 4
+      },
+      "model": "heavenhell:item/grimoire_water"
+    },
+    {
+      "predicate": {
+        "heavenhell:school": 5
+      },
+      "model": "heavenhell:item/grimoire_lightning"
+    },
+    {
+      "predicate": {
+        "heavenhell:school": 6
+      },
+      "model": "heavenhell:item/grimoire_shadow"
+    },
+    {
+      "predicate": {
+        "heavenhell:school": 7
+      },
+      "model": "heavenhell:item/grimoire_blood"
+    },
+    {
+      "predicate": {
+        "heavenhell:school": 8
+      },
+      "model": "heavenhell:item/grimoire_soul"
+    },
+    {
+      "predicate": {
+        "heavenhell:school": 9
+      },
+      "model": "heavenhell:item/grimoire_holy"
+    },
+    {
+      "predicate": {
+        "heavenhell:school": 10
+      },
+      "model": "heavenhell:item/grimoire_barrier"
+    },
+    {
+      "predicate": {
+        "heavenhell:school": 11
+      },
+      "model": "heavenhell:item/grimoire_steel"
+    },
+    {
+      "predicate": {
+        "heavenhell:school": 12
+      },
+      "model": "heavenhell:item/grimoire_aura"
+    }
+  ]
+}

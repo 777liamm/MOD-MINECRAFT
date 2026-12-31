@@ -7,7 +7,6 @@ import com.heavenhell.data.PlayerSystemData;
 import com.heavenhell.registry.ModItems;
 import com.heavenhell.skill.Mastery;
 import com.heavenhell.skill.Skill;
-import com.heavenhell.skill.SkillManager;
 import com.heavenhell.skill.Skills;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -55,14 +54,25 @@ public class SkillTomeItem extends Item {
 
     /** El que le corresponde a ese jugador (una de cada cuatro veces, una reliquia). */
     public static ItemStack rewardFor(PlayerSystemData data, RandomSource random) {
-        if (random.nextInt(4) != 0) {
-            for (Type t : new Type[]{Type.GRIMOIRE, Type.SCRIPTURE, Type.GLYPHS, Type.VESTIGE}) {
-                if (t.serves(data.getSystemClass())) {
-                    return new ItemStack(ModItems.tome(t));
-                }
-            }
+        List<Skill> pending = pending(data);
+        if (!pending.isEmpty() && random.nextInt(4) != 0) {
+            // de las tres más accesibles, una
+            return SkillGrimoireItem.of(pending.get(random.nextInt(Math.min(3, pending.size()))));
         }
-        return new ItemStack(ModItems.tome(Type.RELIC));
+        if (Type.VESTIGE.serves(data.getSystemClass())) {
+            return new ItemStack(ModItems.tome(Type.VESTIGE));
+        }
+        return pending.isEmpty() ? new ItemStack(ModItems.tome(Type.RELIC))
+                : SkillGrimoireItem.of(pending.get(random.nextInt(pending.size())));
+    }
+
+    /** Lo que ese jugador todavía puede sacar de un grimorio, de menor a mayor nivel. */
+    private static List<Skill> pending(PlayerSystemData data) {
+        return Skills.availableList(data.getSystemClass(), data.getSubclass()).stream()
+                .filter(s -> s.getSource() == Skill.Source.TOME || s.getSource() == Skill.Source.RELIC)
+                .filter(s -> !data.getLearned().contains(s.getId()))
+                .sorted(Comparator.comparingInt(Skill::getUnlockLevel))
+                .toList();
     }
 
     @Override
@@ -78,23 +88,16 @@ public class SkillTomeItem extends Item {
         if (type == Type.VESTIGE) {
             Mastery.add(server, VESTIGE_FEATS);
         } else {
-            List<Skill> pending = Skills.availableList(data.getSystemClass(), data.getSubclass()).stream()
+            List<Skill> pending = pending(data).stream()
                     .filter(s -> s.getSource() == (type == Type.RELIC ? Skill.Source.RELIC : Skill.Source.TOME))
-                    .filter(s -> !data.getLearned().contains(s.getId()))
-                    .sorted(Comparator.comparingInt(Skill::getUnlockLevel))
                     .toList();
             if (pending.isEmpty()) {
                 return refuse(server, stack, "message.heavenhell.tome_nothing");
             }
-            Skill next = pending.get(0);
-            if (data.getLevel() < next.getUnlockLevel()) {
-                player.displayClientMessage(Component.translatable("message.heavenhell.tome_level", next.getUnlockLevel()), true);
-                return InteractionResultHolder.fail(stack);
+            ItemStack found = SkillGrimoireItem.of(pending.get(level.random.nextInt(Math.min(3, pending.size()))));
+            if (!server.getInventory().add(found)) {
+                server.drop(found, false);
             }
-            java.util.Set<String> before = SkillManager.available(data);
-            data.getLearned().add(next.getId());
-            SkillManager.announceNew(server, before);
-            AwakeningManager.sync(server);
         }
         level.playSound(null, player.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 1.0F, 0.8F);
         if (!player.isCreative()) {

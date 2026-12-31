@@ -206,6 +206,9 @@ public final class HHCommands {
                                                 com.heavenhell.world.RuinFeature.KINDS, builder))
                                         .executes(ctx -> ruin(ctx.getSource(),
                                                 com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "kind")))))
+                        // TEMPORAL: para probar todo en creativo. Sacar antes de la versión final.
+                        .then(Commands.literal("habilidades")
+                                .executes(ctx -> learnAll(ctx.getSource(), ctx.getSource().getPlayerOrException())))
                         .then(Commands.literal("learnall")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> learnAll(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
@@ -401,6 +404,8 @@ public final class HHCommands {
     private static int learnAll(CommandSourceStack source, ServerPlayer player) {
         var data = com.heavenhell.data.ModCapabilities.get(player);
         var before = com.heavenhell.skill.SkillManager.available(data);
+        data.setLevel(Math.max(data.getLevel(), 30));       // si no, el nivel las sigue trabando
+        data.setTitleRank(Math.max(data.getTitleRank(), com.heavenhell.form.FormManager.MIN_RANK));
         for (var skill : com.heavenhell.skill.Skills.availableList(data.getSystemClass(), data.getSubclass())) {
             data.getLearned().add(skill.getId());
         }

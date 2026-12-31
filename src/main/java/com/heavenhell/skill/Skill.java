@@ -188,7 +188,17 @@ public final class Skill {
         if (systemClass == SystemClass.NONE) {
             return Source.RELIC;
         }
-        return readsTomes(systemClass) ? Source.TOME : Source.DEED;
+        boolean magicKnight = subclass == Subclass.GALE_KNIGHT || subclass == Subclass.STORM_KNIGHT
+                || subclass == Subclass.FLAME_KNIGHT;
+        return magicKnight || readsTomes(systemClass) ? Source.TOME : Source.DEED;
+    }
+
+    /** Rango de la habilidad, de D a S. */
+    public String getRank() {
+        if (kind == Kind.ULTIMATE) {
+            return "S";
+        }
+        return unlockLevel >= 20 ? "A" : unlockLevel >= 14 ? "B" : unlockLevel >= 10 ? "C" : "D";
     }
 
     public static boolean readsTomes(SystemClass cls) {

@@ -33,6 +33,10 @@ public final class ClientModEvents {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(com.heavenhell.client.anim.CastPose::register);
+        event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(
+                com.heavenhell.registry.ModItems.SKILL_GRIMOIRE.get(),
+                new net.minecraft.resources.ResourceLocation(HeavenHellMod.MODID, "school"),
+                (stack, level, entity, seed) -> com.heavenhell.item.SkillGrimoireItem.schoolIndex(stack)));
     }
 
     @SubscribeEvent

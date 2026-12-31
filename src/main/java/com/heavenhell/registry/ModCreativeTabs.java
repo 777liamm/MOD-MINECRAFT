@@ -32,6 +32,13 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.GLYPH_TABLET.get());
                         output.accept(ModItems.ANCIENT_RELIC.get());
                         output.accept(ModItems.BATTLE_VESTIGE.get());
+                        for (var cls : com.heavenhell.classes.SystemClass.values()) {
+                            for (var skill : com.heavenhell.skill.Skills.forClass(cls)) {
+                                if (!skill.isPassive()) {
+                                    output.accept(com.heavenhell.item.SkillGrimoireItem.of(skill));
+                                }
+                            }
+                        }
                         output.accept(ModItems.VISITOR_EGG_VESPERA.get());
                         output.accept(ModItems.VISITOR_EGG_MALAKAR.get());
                         output.accept(ModItems.VISITOR_EGG_AURELIO.get());

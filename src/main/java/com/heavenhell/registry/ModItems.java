@@ -53,6 +53,10 @@ public final class ModItems {
     public static final RegistryObject<Item> BATTLE_VESTIGE = ITEMS.register("battle_vestige",
             () -> new com.heavenhell.item.SkillTomeItem(com.heavenhell.item.SkillTomeItem.Type.VESTIGE, new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
 
+    /** Un grimorio con una habilidad concreta (va en el NBT). */
+    public static final RegistryObject<Item> SKILL_GRIMOIRE = ITEMS.register("skill_grimoire",
+            () -> new com.heavenhell.item.SkillGrimoireItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+
     public static Item tome(com.heavenhell.item.SkillTomeItem.Type type) {
         return switch (type) {
             case GRIMOIRE -> GRIMOIRE.get();
