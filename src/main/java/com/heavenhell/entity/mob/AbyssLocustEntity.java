@@ -77,6 +77,7 @@ public class AbyssLocustEntity extends Monster {
             discard();
             return;
         }
+        com.heavenhell.entity.Altitude.cap(this, 4.0D);
         if (biteCooldown > 0) {
             biteCooldown--;
         }

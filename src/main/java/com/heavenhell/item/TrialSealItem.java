@@ -52,8 +52,11 @@ public class TrialSealItem extends Item {
             player.displayClientMessage(Component.translatable(problem), true);
             return InteractionResultHolder.fail(stack);
         }
-        Vec3 look = player.getLookAngle().multiply(1.0D, 0.0D, 1.0D).normalize();
-        Vec3 pos = player.position().add(look.scale(6.0D));
+        Vec3 pos = GatePlacement.find(player);
+        if (pos == null) {
+            player.displayClientMessage(Component.translatable("dungeon.heavenhell.no_ground"), true);
+            return InteractionResultHolder.fail(stack);
+        }
         RiftPortalEntity portal = new RiftPortalEntity(ModEntities.RIFT_PORTAL.get(), level);
         portal.moveTo(pos.x, pos.y, pos.z, player.getYRot() + 180.0F, 0.0F);
         portal.configure(data.getFaction(), false, -1);

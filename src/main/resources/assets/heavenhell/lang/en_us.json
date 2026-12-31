@@ -793,5 +793,6 @@
   "item.heavenhell.skill_grimoire.for": "%s · level %s",
   "item.heavenhell.skill_grimoire.anyone": "Anyone",
   "screen.heavenhell.lock.short.tome.knight": "Grimoire",
-  "screen.heavenhell.lock.long.tome.knight": "Found in its own grimoire"
+  "screen.heavenhell.lock.long.tome.knight": "Found in its own grimoire",
+  "dungeon.heavenhell.no_ground": "There is no solid ground for the gate to rise from."
 }

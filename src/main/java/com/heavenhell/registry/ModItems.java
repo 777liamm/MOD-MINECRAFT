@@ -30,14 +30,14 @@ public final class ModItems {
             () -> new AwakeningKeyItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
 
     public static final RegistryObject<Item> RIFT_SHARD = ITEMS.register("rift_shard",
-            () -> new com.heavenhell.item.RiftShardItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
+            () -> new com.heavenhell.item.RiftShardItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
 
     public static final RegistryObject<Item> GRIMOIRE = ITEMS.register("grimoire",
-            () -> new com.heavenhell.item.SkillTomeItem(com.heavenhell.item.SkillTomeItem.Type.GRIMOIRE, new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
+            () -> new com.heavenhell.item.SkillTomeItem(com.heavenhell.item.SkillTomeItem.Type.GRIMOIRE, new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
     public static final RegistryObject<Item> SACRED_SCRIPTURE = ITEMS.register("sacred_scripture",
-            () -> new com.heavenhell.item.SkillTomeItem(com.heavenhell.item.SkillTomeItem.Type.SCRIPTURE, new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
+            () -> new com.heavenhell.item.SkillTomeItem(com.heavenhell.item.SkillTomeItem.Type.SCRIPTURE, new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
     public static final RegistryObject<Item> GLYPH_TABLET = ITEMS.register("glyph_tablet",
-            () -> new com.heavenhell.item.SkillTomeItem(com.heavenhell.item.SkillTomeItem.Type.GLYPHS, new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
+            () -> new com.heavenhell.item.SkillTomeItem(com.heavenhell.item.SkillTomeItem.Type.GLYPHS, new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
     public static final RegistryObject<Item> LESSER_MANA_CRYSTAL = ITEMS.register("lesser_mana_crystal",
             () -> new com.heavenhell.item.ManaCrystalItem(com.heavenhell.gear.GearRank.E, new Item.Properties().stacksTo(16)));
     public static final RegistryObject<Item> MANA_CRYSTAL = ITEMS.register("mana_crystal",
@@ -49,9 +49,9 @@ public final class ModItems {
             () -> new com.heavenhell.item.TrialSealItem(new Item.Properties().stacksTo(1).fireResistant()));
 
     public static final RegistryObject<Item> ANCIENT_RELIC = ITEMS.register("ancient_relic",
-            () -> new com.heavenhell.item.SkillTomeItem(com.heavenhell.item.SkillTomeItem.Type.RELIC, new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
+            () -> new com.heavenhell.item.SkillTomeItem(com.heavenhell.item.SkillTomeItem.Type.RELIC, new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
     public static final RegistryObject<Item> BATTLE_VESTIGE = ITEMS.register("battle_vestige",
-            () -> new com.heavenhell.item.SkillTomeItem(com.heavenhell.item.SkillTomeItem.Type.VESTIGE, new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
+            () -> new com.heavenhell.item.SkillTomeItem(com.heavenhell.item.SkillTomeItem.Type.VESTIGE, new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
 
     /** Un grimorio con una habilidad concreta (va en el NBT). */
     public static final RegistryObject<Item> SKILL_GRIMOIRE = ITEMS.register("skill_grimoire",
@@ -127,7 +127,7 @@ public final class ModItems {
     public static final RegistryObject<Item> ABYSS_FEATHER = ITEMS.register("abyss_feather",
             () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
     public static final RegistryObject<Item> ABADDON_HEART = ITEMS.register("abaddon_heart",
-            () -> new Item(new Item.Properties().rarity(Rarity.EPIC).fireResistant()));
+            () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
 
     // Restos de las criaturas del Otro Mundo y la moneda de cada bando.
     public static final RegistryObject<Item> SERAPH_PLUME = material("seraph_plume");
@@ -137,7 +137,7 @@ public final class ModItems {
     public static final RegistryObject<Item> FROST_SHARD = material("frost_shard");
     public static final RegistryObject<Item> LICH_PHYLACTERY = material("lich_phylactery");
     public static final RegistryObject<Item> HERALD_CORE = ITEMS.register("herald_core",
-            () -> new Item(new Item.Properties().rarity(Rarity.EPIC).fireResistant()));
+            () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
     public static final RegistryObject<Item> DAWN_MARK = ITEMS.register("dawn_mark", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> ASH_MARK = ITEMS.register("ash_mark", () -> new Item(new Item.Properties()));
 
@@ -152,6 +152,16 @@ public final class ModItems {
                         () -> new com.heavenhell.item.VisitorEggItem(kind, new Item.Properties())));
             }
         }
+    }
+
+    /** Todos los huevos de gente (los que andan sueltos y los que viven en asentamientos). */
+    public static Map<com.heavenhell.visit.VisitorKind, RegistryObject<Item>> peopleEggs() {
+        Map<com.heavenhell.visit.VisitorKind, RegistryObject<Item>> eggs = new EnumMap<>(RESIDENT_EGGS);
+        eggs.put(com.heavenhell.visit.VisitorKind.VESPERA, VISITOR_EGG_VESPERA);
+        eggs.put(com.heavenhell.visit.VisitorKind.MALAKAR, VISITOR_EGG_MALAKAR);
+        eggs.put(com.heavenhell.visit.VisitorKind.AURELIO, VISITOR_EGG_AURELIO);
+        eggs.put(com.heavenhell.visit.VisitorKind.ILSE, VISITOR_EGG_ILSE);
+        return eggs;
     }
 
     private static RegistryObject<Item> material(String id) {

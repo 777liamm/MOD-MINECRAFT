@@ -30,6 +30,30 @@ public final class ClientModEvents {
     private ClientModEvents() {
     }
 
+    /** Los huevos de la gente del Otro Mundo se pintan como los de Minecraft: cáscara y motas. */
+    @SubscribeEvent
+    public static void onItemColors(net.minecraftforge.client.event.RegisterColorHandlersEvent.Item event) {
+        com.heavenhell.registry.ModItems.peopleEggs().forEach((kind, egg) -> {
+            int[] colors = eggColors(kind);
+            event.register((stack, layer) -> colors[layer == 0 ? 0 : 1], egg.get());
+        });
+    }
+
+    private static int[] eggColors(com.heavenhell.visit.VisitorKind kind) {
+        return switch (kind) {
+            case VESPERA -> new int[]{0x2A1420, 0xC8283C};
+            case MALAKAR -> new int[]{0x3A2030, 0xD8B070};
+            case AURELIO -> new int[]{0xC9CDD8, 0x2D4F9A};
+            case ILSE -> new int[]{0xEDE6D8, 0x7C5BB0};
+            case LIGHT_SMITH -> new int[]{0xD9C9A8, 0xB5651D};
+            case LIGHT_MERCHANT -> new int[]{0xD9C9A8, 0x2E8B57};
+            case LIGHT_CAPTAIN -> new int[]{0xD9C9A8, 0xC9A227};
+            case DARK_SMITH -> new int[]{0x1D1A2A, 0xB5651D};
+            case DARK_MERCHANT -> new int[]{0x1D1A2A, 0x2E8B57};
+            case DARK_CAPTAIN -> new int[]{0x1D1A2A, 0x8A1F2D};
+        };
+    }
+
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(com.heavenhell.client.anim.CastPose::register);

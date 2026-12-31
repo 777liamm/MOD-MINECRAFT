@@ -44,6 +44,47 @@ class Model:
         """bones: nombre = {'rot': [(t, (x,y,z)[, easing])...], 'pos': [...]}"""
         self.anims[name] = dict(length=length, loop=loop, bones=bones)
 
+    # ------------------------------------------------------------ caras pisadas
+    def separate(self, step=0.07):
+        """Dos caras en el mismo plano titilan en el juego. A los cubos que se pisan se les da
+        un grosor apenas distinto, y a los planos sin grosor uno mínimo."""
+        by_name = {b.name: b for b in self.bones}
+
+        def turned(b):
+            chain = []
+            while b:
+                if any(b.rot):
+                    chain.append(b.name)
+                b = by_name.get(b.parent)
+            return tuple(chain)
+
+        faces, cubes = {}, []
+        for b in self.bones:
+            for c in b.cubes:
+                o, s, inf = c['origin'], c['size'], c['inflate']
+                lo = [o[k] - inf for k in range(3)]
+                hi = [o[k] + s[k] + inf for k in range(3)]
+                for axis in range(3):
+                    u, v = [k for k in range(3) if k != axis]
+                    for side, at in (('-', lo[axis]), ('+', hi[axis])):
+                        key = (turned(b), axis, side, round(at, 3))
+                        faces.setdefault(key, []).append((len(cubes), lo[u], hi[u], lo[v], hi[v]))
+                cubes.append(c)
+        clash = [set() for _ in cubes]
+        for group in faces.values():
+            for i, a in enumerate(group):
+                for b in group[i + 1:]:
+                    if a[0] != b[0] and min(a[2], b[2]) - max(a[1], b[1]) > 0.01 and min(a[4], b[4]) - max(a[3], b[3]) > 0.01:
+                        clash[a[0]].add(b[0])
+                        clash[b[0]].add(a[0])
+        level = {}
+        for i in sorted(range(len(cubes)), key=lambda i: -len(clash[i])):
+            used = {level[j] for j in clash[i] if j in level}
+            level[i] = next(n for n in range(len(cubes)) if n not in used)
+        for i, c in enumerate(cubes):
+            flat = 0 in c['size']
+            c['inflate'] += level[i] * step + (step if flat else 0.0)
+
     # ------------------------------------------------------------ textura
     def pack(self):
         items = []

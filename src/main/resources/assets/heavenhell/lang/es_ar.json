@@ -793,5 +793,6 @@
   "item.heavenhell.skill_grimoire.for": "%s · nivel %s",
   "item.heavenhell.skill_grimoire.anyone": "Cualquiera",
   "screen.heavenhell.lock.short.tome.knight": "Grimorio",
-  "screen.heavenhell.lock.long.tome.knight": "Está en su grimorio"
+  "screen.heavenhell.lock.long.tome.knight": "Está en su grimorio",
+  "dungeon.heavenhell.no_ground": "No hay suelo firme para que brote la puerta."
 }

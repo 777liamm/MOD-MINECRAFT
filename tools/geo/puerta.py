@@ -903,7 +903,9 @@ def feather(img, g, r, face):
 
 
 def build(kind):
-    return build_dark() if kind == 'dark' else build_light()
+    m = build_dark() if kind == 'dark' else build_light()
+    m.separate()
+    return m
 
 
 if __name__ == '__main__':

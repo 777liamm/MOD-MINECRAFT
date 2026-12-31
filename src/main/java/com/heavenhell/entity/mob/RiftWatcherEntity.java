@@ -75,6 +75,12 @@ public class RiftWatcherEntity extends Monster {
     }
 
     @Override
+    public void aiStep() {
+        super.aiStep();
+        com.heavenhell.entity.Altitude.cap(this, 5.0D);
+    }
+
+    @Override
     public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
         return false;
     }

@@ -1,5 +1,6 @@
 package com.heavenhell.entity.mob.geo;
 
+import com.heavenhell.entity.Altitude;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
@@ -44,6 +45,7 @@ public abstract class FloatingCreature extends RiftCreature {
         if (this.getTarget() == null || getAction() != 0) {
             this.setDeltaMovement(this.getDeltaMovement().scale(0.8D));
         }
+        Altitude.cap(this, 4.0D);
     }
 
     @Override
