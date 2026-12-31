@@ -88,7 +88,7 @@ public class SystemScreen extends Screen {
 
     @Override
     protected void init() {
-        this.scale = Math.min(1.0F, Math.min((width - 8) / (float) W, (height - 8) / (float) H));
+        this.scale = Math.min(1.0F, Math.min((width - 28) / (float) W, (height - 16) / (float) H));
         this.left = Math.round((width - W * scale) / 2.0F);
         this.restTop = Math.round((height - H * scale) / 2.0F);
         this.top = restTop;
@@ -215,8 +215,8 @@ public class SystemScreen extends Screen {
         if (tab == Tab.SPEC && !specPending()) {
             tab = Tab.SKILLS;
         }
-        // Sin fondo oscuro: la ventana flota sobre el mundo y se mece.
-        top = restTop + Math.round((float) Math.sin(net.minecraft.Util.getMillis() / 600.0D) * 2.0F);
+        // Sin fondo oscuro: el holograma deja ver el mundo.
+        top = restTop;
         int mx = (int) ((mouseX - left) / scale);
         int my = (int) ((mouseY - top) / scale);
         tooltip = null;
@@ -226,7 +226,6 @@ public class SystemScreen extends Screen {
         g.pose().scale(scale, scale, 1.0F);
         RenderSystem.enableBlend();
         SysUi.window(g, 0, 0, W, H, accent, 0.90F);
-        Floating.glow(g, 0, 0, W, H, accent, 0.8F);
         drawHeader(g, mx, my);
         switch (tab) {
             case CHARACTER -> drawCharacter(g, mx, my);

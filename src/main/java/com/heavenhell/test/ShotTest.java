@@ -200,6 +200,14 @@ public final class ShotTest {
                 "notification.heavenhell.trial.title", "trial.heavenhell.offer")));
         shot("03_ventana_juicio");
         add(140, () -> { });
+        server(30, p -> {
+            var mission = com.heavenhell.mission.Missions.byId("rift_cull");
+            com.heavenhell.mission.MissionManager.start(p, ModCapabilities.get(p), mission);
+            com.heavenhell.mission.MissionManager.sync(p);
+        });
+        shot("03b_mision");
+        server(10, p -> com.heavenhell.mission.MissionManager.clear(p));
+        add(120, () -> { });
         add(20, () -> Minecraft.getInstance().setScreen(new SystemScreen(SystemScreen.Tab.CHARACTER)));
         shot("04_menu_estado");
         add(20, () -> Minecraft.getInstance().setScreen(new SystemScreen(SystemScreen.Tab.SKILLS)));

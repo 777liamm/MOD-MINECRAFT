@@ -26,7 +26,7 @@ import java.util.List;
  */
 public final class SystemWindows {
 
-    private static final int W = 190;
+    private static final int W = 176;
     private static final long OPEN_MS = 220L;
     private static final long HOLD_MS = 4200L;
 
@@ -39,8 +39,6 @@ public final class SystemWindows {
     }
 
     private static final Deque<Win> QUEUE = new ArrayDeque<>();
-
-    private static final Floating FLOAT = new Floating(0.0F, -0.40F);
 
     private SystemWindows() {
     }
@@ -110,7 +108,6 @@ public final class SystemWindows {
         long now = Util.getMillis();
         if (w.start < 0L) {
             w.start = now;
-            FLOAT.reset();
             mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_RESONATE, 1.4F, 0.8F));
         }
         long age = now - w.start;
@@ -128,20 +125,22 @@ public final class SystemWindows {
                 ModKeybinds.OPEN_SYSTEM.getTranslatedKeyMessage()), W - 16) : List.of();
         List<FormattedCharSequence> sub = w.sub.getString().isEmpty() ? List.of() : font.split(w.sub, W - 16);
         int h = 20 + (w.levelUp ? 24 : 16) + sub.size() * 10 + w.skills.size() * 20 + hint.size() * 10 + 6;
+        // Primero se tiende un hilo de luz a lo ancho y después se despliega hacia abajo.
+        int wide = Math.max(8, Math.round(W * Mth.clamp(open * 2.0F, 0.0F, 1.0F)));
+        int shown = Math.max(2, Math.round(h * Mth.clamp(open * 2.0F - 1.0F, 0.0F, 1.0F)));
         int x = -W / 2;
-        int shown = Math.max(2, Math.round(h * open));
-        int y = -shown / 2;
+        int y = (h - shown) / 2;
         int accent = SysUi.accent(ClientPlayerData.getFaction());
 
-        if (!FLOAT.begin(g, width, height, W / 2)) {
-            return;
-        }
-        SysUi.window(g, x, y, W, shown, accent, open * 0.86F);
-        Floating.glow(g, x, y, W, shown, accent, open);
+        float scale = SysUi.hudScale();
+        g.pose().pushPose();
+        g.pose().translate(width / 2.0F, 14.0F, 0.0F);
+        g.pose().scale(scale, scale, 1.0F);
+        SysUi.window(g, -wide / 2, y, wide, shown, accent, Math.min(1.0F, open * 2.0F));
         if (open >= 0.98F) {        // el contenido entra cuando la ventana ya se desplegó
-            content(g, font, w, x, y, accent, sub, hint);
+            content(g, font, w, x, 0, accent, sub, hint);
         }
-        FLOAT.end(g);
+        g.pose().popPose();
     }
 
     private static void content(GuiGraphics g, Font font, Win w, int x, int y, int accent,

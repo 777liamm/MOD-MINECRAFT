@@ -1,6 +1,8 @@
 package com.heavenhell.client.gui;
 
 import com.heavenhell.faction.Faction;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -20,21 +22,56 @@ public final class SysUi {
         return faction == Faction.LIGHT ? 0xFFF0CC6A : faction == Faction.DARKNESS ? 0xFFB672F0 : 0xFF66CCFF;
     }
 
-    /** Ventana: fondo translúcido, borde tenue y cuatro esquinas marcadas. */
+    /**
+     * Ventana del Sistema: un holograma azul entre dos rieles de luz que sobresalen a los costados, con las puntas
+     * en rombo, líneas de barrido y motas que suben. Todo pegado a la pantalla: se lee siempre.
+     */
     public static void window(GuiGraphics g, int x, int y, int w, int h, int accent, float alpha) {
-        g.fillGradient(x, y, x + w, y + h, UiUtil.withAlpha(0xEC0B1424, alpha), UiUtil.withAlpha(0xEC060A14, alpha));
-        UiUtil.outline(g, x, y, w, h, UiUtil.withAlpha(accent, alpha * 0.45F));
-        int c = UiUtil.withAlpha(accent, alpha);
-        for (int sx = 0; sx < 2; sx++) {
-            for (int sy = 0; sy < 2; sy++) {
-                int cx = sx == 0 ? x - 1 : x + w + 1;
-                int cy = sy == 0 ? y - 1 : y + h + 1;
-                int dx = sx == 0 ? 1 : -1;
-                int dy = sy == 0 ? 1 : -1;
-                g.fill(Math.min(cx, cx + dx * 9), Math.min(cy, cy + dy), Math.max(cx, cx + dx * 9), Math.max(cy, cy + dy), c);
-                g.fill(Math.min(cx, cx + dx), Math.min(cy, cy + dy * 9), Math.max(cx, cx + dx), Math.max(cy, cy + dy * 9), c);
-            }
+        long now = Util.getMillis();
+        // resplandor alrededor
+        for (int i = 1; i <= 3; i++) {
+            UiUtil.outline(g, x - i, y - i, w + i * 2, h + i * 2, UiUtil.withAlpha(accent, alpha * (0.16F - i * 0.04F)));
         }
+        g.fillGradient(x, y, x + w, y + h, UiUtil.withAlpha(0xDC0A1C3C, alpha), UiUtil.withAlpha(0xE6040B1C, alpha));
+        // la luz entra por arriba y por abajo
+        g.fillGradient(x, y, x + w, y + Math.min(16, h / 2), UiUtil.withAlpha(accent, alpha * 0.22F), UiUtil.withAlpha(accent, 0.0F));
+        g.fillGradient(x, y + h - Math.min(10, h / 2), x + w, y + h, UiUtil.withAlpha(accent, 0.0F), UiUtil.withAlpha(accent, alpha * 0.14F));
+        for (int sy = y + 3; sy < y + h - 2; sy += 3) {
+            g.fill(x + 1, sy, x + w - 1, sy + 1, UiUtil.withAlpha(accent, alpha * 0.035F));
+        }
+        // costados finos, con un tramo más fuerte en el medio
+        int side = UiUtil.withAlpha(accent, alpha * 0.40F);
+        g.fill(x, y, x + 1, y + h, side);
+        g.fill(x + w - 1, y, x + w, y + h, side);
+        int mid = UiUtil.withAlpha(accent, alpha * 0.9F);
+        g.fill(x - 2, y + h / 2 - h / 8, x - 1, y + h / 2 + h / 8, mid);
+        g.fill(x + w + 1, y + h / 2 - h / 8, x + w + 2, y + h / 2 + h / 8, mid);
+        rail(g, x, y, w, accent, alpha);
+        rail(g, x, y + h - 1, w, accent, alpha);
+        for (int i = 0; i < 5; i++) {
+            float t = (now / (2200.0F + i * 310.0F) + i * 0.37F) % 1.0F;
+            int px = x + 6 + (i * 61 + 17) % Math.max(1, w - 12);
+            int py = y + h - 3 - Math.round(t * Math.min(h - 6, 26));
+            g.fill(px, py, px + 1, py + 1, UiUtil.withAlpha(accent, alpha * (1.0F - t) * 0.8F));
+        }
+    }
+
+    private static void rail(GuiGraphics g, int x, int y, int w, int accent, float alpha) {
+        g.fill(x - 7, y, x + w + 7, y + 1, UiUtil.withAlpha(accent, alpha * 0.95F));
+        g.fill(x + 4, y - 1, x + w - 4, y, UiUtil.withAlpha(0xFFFFFFFF, alpha * 0.30F));
+        int core = UiUtil.withAlpha(0xFFFFFFFF, alpha);
+        for (int end : new int[]{x - 9, x + w + 8}) {
+            g.fill(end, y - 1, end + 1, y + 2, UiUtil.withAlpha(accent, alpha));
+            g.fill(end - 1, y, end + 2, y + 1, UiUtil.withAlpha(accent, alpha));
+            g.fill(end, y, end + 1, y + 1, core);
+        }
+    }
+
+    /** Cuánto achicar lo que va sobre el juego, sin que las letras queden deformes. */
+    public static float hudScale() {
+        double gui = Minecraft.getInstance().getWindow().getGuiScale();
+        double pixels = Math.max(Math.min(2.0D, gui), Math.round(gui * 0.7D));
+        return (float) (pixels / Math.max(1.0D, gui));
     }
 
     /** Un recuadro interior (fila, casillero, botón). */

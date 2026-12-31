@@ -1,7 +1,6 @@
 package com.heavenhell.client.gui;
 
 import com.heavenhell.config.HHConfig;
-import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -20,7 +19,7 @@ import java.util.List;
  */
 public final class SystemNotifications {
 
-    private static final int PANEL_WIDTH = 210;
+    private static final int WIDTH = 150;
     private static final long SLIDE_IN_MS = 350L;
     private static final long FADE_OUT_MS = 450L;
 
@@ -38,8 +37,6 @@ public final class SystemNotifications {
     }
 
     private static final List<Entry> QUEUE = new ArrayList<>();
-
-    private static final Floating FLOAT = new Floating(0.62F, -0.72F);
 
     private SystemNotifications() {
     }
@@ -63,14 +60,12 @@ public final class SystemNotifications {
         Font font = Minecraft.getInstance().font;
         long now = Util.getMillis();
         long duration = HHConfig.CLIENT.notificationSeconds.get() * 1000L;
-        int maxVisible = HHConfig.CLIENT.maxVisibleNotifications.get();
-        int width = Math.min(PANEL_WIDTH, screenWidth / 2);
+        int maxVisible = Math.min(3, HHConfig.CLIENT.maxVisibleNotifications.get());
+        float scale = SysUi.hudScale();
 
-        if (!FLOAT.begin(graphics, screenWidth, screenHeight, width / 2)) {
-            // A la espalda del jugador: el tiempo corre igual.
-            QUEUE.removeIf(e -> e.shownAt >= 0L && now - e.shownAt > duration);
-            return;
-        }
+        graphics.pose().pushPose();
+        graphics.pose().translate(screenWidth - 14.0F * scale, 10.0F, 0.0F);
+        graphics.pose().scale(scale, scale, 1.0F);
         int y = 0;
         int shown = 0;
         Iterator<Entry> iterator = QUEUE.iterator();
@@ -86,51 +81,39 @@ public final class SystemNotifications {
             }
 
             SystemTheme theme = SystemTheme.forStyle(entry.style);
-            boolean tech = theme.kind() == SystemTheme.Kind.NEUTRAL || theme.kind() == SystemTheme.Kind.WARNING;
-            int gutter = tech ? 28 : 14;
-            int textWidth = width - gutter - 12;
-
             float slide = Mth.clamp(age / (float) SLIDE_IN_MS, 0.0F, 1.0F);
             float eased = 1.0F - (1.0F - slide) * (1.0F - slide) * (1.0F - slide);
             float alpha = age > duration - FADE_OUT_MS ? Mth.clamp((duration - age) / (float) FADE_OUT_MS, 0.0F, 1.0F) : 1.0F;
             alpha *= Math.max(eased, 0.05F);
+            int textWidth = WIDTH - 14;
 
-            List<FormattedCharSequence> titleLines = font.split(entry.title.copy().withStyle(ChatFormatting.BOLD), textWidth);
+            List<FormattedCharSequence> titleLines = font.split(entry.title, textWidth);
             List<FormattedCharSequence> bodyLines = entry.body.getString().isEmpty() ? List.of() : font.split(entry.body, textWidth);
 
-            int textHeight = titleLines.size() * 10 + (bodyLines.isEmpty() ? 0 : 3 + bodyLines.size() * 9);
-            int height = 16 + textHeight;
-            int x = -width / 2 + (int) ((1.0F - eased) * 30.0F);
+            int height = 12 + titleLines.size() * 10 + (bodyLines.isEmpty() ? 0 : 5 + bodyLines.size() * 9);
+            int x = -WIDTH + (int) ((1.0F - eased) * 30.0F);
+            int accent = 0xFF000000 | theme.title();
+            SysUi.window(graphics, x, y, WIDTH, height, accent, alpha);
 
-            UiUtil.drawPanel(graphics, x, y, width, height, theme, alpha * 0.84F, 0.6F + 0.4F * Mth.sin(age / 250.0F));
-            Floating.glow(graphics, x, y, width, height, theme.glow(), alpha);
-
-            if (tech) {
-                // Icono de aviso: "!" dentro de un cuadrado, como en las ventanas de los manhwas.
-                UiUtil.outline(graphics, x + 9, y + 8, 12, 12, UiUtil.withAlpha(theme.title(), alpha));
-                if (alpha > 0.06F) {
-                    graphics.drawCenteredString(font, "!", x + 15, y + 10, UiUtil.withAlpha(theme.title(), alpha));
-                }
-            }
-
-            int titleColor = UiUtil.withAlpha(theme.title(), alpha);
-            int bodyColor = UiUtil.withAlpha(theme.text(), alpha);
-            int textY = y + (height - textHeight) / 2;
+            int textY = y + 7;
             if (alpha > 0.06F) {
                 for (FormattedCharSequence line : titleLines) {
-                    graphics.drawString(font, line, x + gutter, textY, titleColor, false);
+                    graphics.drawString(font, line, x + (WIDTH - font.width(line)) / 2, textY, UiUtil.withAlpha(accent, alpha), true);
                     textY += 10;
                 }
-                textY += 3;
+                if (!bodyLines.isEmpty()) {
+                    graphics.fill(x + 14, textY, x + WIDTH - 14, textY + 1, UiUtil.withAlpha(accent, alpha * 0.4F));
+                    textY += 5;
+                }
                 for (FormattedCharSequence line : bodyLines) {
-                    graphics.drawString(font, line, x + gutter, textY, bodyColor, false);
+                    graphics.drawString(font, line, x + (WIDTH - font.width(line)) / 2, textY, UiUtil.withAlpha(SysUi.TEXT, alpha), true);
                     textY += 9;
                 }
             }
 
-            y += height + 12;
+            y += height + 7;
             shown++;
         }
-        FLOAT.end(graphics);
+        graphics.pose().popPose();
     }
 }

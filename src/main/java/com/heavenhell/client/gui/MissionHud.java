@@ -2,18 +2,14 @@ package com.heavenhell.client.gui;
 
 import com.heavenhell.client.ClientMissionState;
 import com.heavenhell.client.ClientPlayerData;
-import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
-/** Ventana del Sistema con la misión activa: nombre, objetivo y cuenta regresiva. Arriba a la derecha. */
+/** Ventana del Sistema con la misión activa: nombre, objetivo y tiempo, chico y contra el borde derecho. */
 public final class MissionHud {
-
-    private static final int W = 176;
-    private static final int H = 58;
 
     private MissionHud() {
     }
@@ -29,37 +25,30 @@ public final class MissionHud {
         float age = ClientMissionState.age();
         float slide = Mth.clamp(age / 0.45F, 0.0F, 1.0F);
         slide = 1.0F - (1.0F - slide) * (1.0F - slide);
-        int x = (int) (width - W - 8 + (1.0F - slide) * (W + 16));
-        int y = 34;
+        float scale = SysUi.hudScale();
+        int accent = SysUi.accent(ClientPlayerData.getFaction());
 
         int seconds = ClientMissionState.secondsLeft();
         boolean urgent = seconds <= 30;
-        float pulse = 0.5F + 0.5F * (float) Math.sin(Util.getMillis() / (urgent ? 140.0D : 600.0D));
-        float glow = (age < 2.0F ? 1.0F - age / 2.0F : 0.0F) * 0.8F + (urgent ? 0.5F * pulse : 0.15F * pulse);
-        UiUtil.drawPanel(g, x, y, W, H, theme, 0.92F, Mth.clamp(glow, 0.0F, 1.0F), false);
-
-        g.drawString(font, Component.translatable("mission.heavenhell.header"), x + 8, y + 6, theme.title(), false);
-        g.drawString(font, Component.translatable("mission.heavenhell." + ClientMissionState.id()), x + 8, y + 17, theme.text(), false);
-
-        int type = ClientMissionState.type();
-        Component goal = switch (com.heavenhell.mission.MissionType.byOrdinal(type)) {
-            case SURVIVE -> Component.translatable("mission.heavenhell.goal.survive",
-                    ClientMissionState.progress(), ClientMissionState.target());
-            default -> Component.translatable("mission.heavenhell.goal." + com.heavenhell.mission.MissionType.byOrdinal(type).name().toLowerCase(java.util.Locale.ROOT),
-                    ClientMissionState.progress(), ClientMissionState.target());
-        };
-        g.drawString(font, goal, x + 8, y + 28, theme.accent(), false);
-
-        // Cuenta regresiva: barra que se vacía y el tiempo en texto.
-        int barX = x + 8;
-        int barY = y + 42;
-        int barW = W - 16 - 34;
-        float frac = ClientMissionState.timeFraction();
-        int barColor = urgent ? 0xFFD8323F : theme.accent();
-        g.fill(barX, barY, barX + barW, barY + 5, UiUtil.withAlpha(0xFF000000, 0.55F));
-        g.fill(barX, barY, barX + Math.max(1, (int) (barW * frac)), barY + 5, barColor);
-        UiUtil.outline(g, barX - 1, barY - 1, barW + 2, 7, UiUtil.withAlpha(theme.border(), 0.8F));
+        if (urgent) {
+            accent = SysUi.BAD;
+        }
+        var type = com.heavenhell.mission.MissionType.byOrdinal(ClientMissionState.type());
+        Component goal = Component.translatable("mission.heavenhell.goal." + type.name().toLowerCase(java.util.Locale.ROOT),
+                ClientMissionState.progress(), ClientMissionState.target());
+        Component name = Component.translatable("mission.heavenhell." + ClientMissionState.id());
         String time = String.format("%d:%02d", seconds / 60, seconds % 60);
-        g.drawString(font, time, x + W - 8 - font.width(time), barY - 1, urgent ? 0xFFFF6B6B : theme.text(), false);
+        int w = Mth.clamp(Math.max(font.width(name) + 8 + font.width(time), font.width(goal)) + 14, 96, 170);
+
+        g.pose().pushPose();
+        g.pose().translate(width - 12.0F * scale + (1.0F - slide) * (w + 24) * scale, height * 0.52F, 0.0F);
+        g.pose().scale(scale, scale, 1.0F);
+        SysUi.window(g, -w, 0, w, 30, accent, 0.82F);
+        SysUi.small(g, font, name, -w + 6, 5, w - 16 - font.width(time), SysUi.TEXT);
+        g.drawString(font, time, -6 - font.width(time), 4, urgent ? SysUi.BAD : SysUi.SOFT, true);
+        SysUi.small(g, font, goal, -w + 6, 17, w - 12, accent);
+        g.fill(-w + 6, 26, -6, 27, UiUtil.withAlpha(0xFF000000, 0.6F));
+        g.fill(-w + 6, 26, -w + 6 + Math.round((w - 12) * ClientMissionState.timeFraction()), 27, accent);
+        g.pose().popPose();
     }
 }
