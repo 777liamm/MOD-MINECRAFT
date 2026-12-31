@@ -722,7 +722,7 @@ public final class BotTest {
             p.getAbilities().invulnerable = true;
             ArmorStand stand = EntityType.ARMOR_STAND.create(p.serverLevel());
             stand.moveTo(home.getX() - 6.5D, home.getY() + 1.2D, home.getZ() + 3.0D, -90.0F, 14.0F);
-            if (PARTS.contains("cuerpo")) {      // de cerca, para ver las animaciones
+            if (PARTS.contains("cuerpo") || PARTS.contains("conjuros")) {      // de cerca, para ver las animaciones
                 stand.moveTo(home.getX() - 3.2D, home.getY() + 0.6D, home.getZ() + 1.0D, -90.0F, 12.0F);
             }
             stand.setYHeadRot(-90.0F);
@@ -748,7 +748,8 @@ public final class BotTest {
         for (SystemClass cls : SystemClass.values()) {
             for (Skill skill : Skills.forClass(cls)) {
                 if (cls == SystemClass.NONE || skill.isPassive() || ((first || PARTS.contains("mago")) && cls != SystemClass.MAGE)
-                        || (PARTS.contains("cuerpo") && !cls.name().contains("KNIGHT"))) {
+                        || (PARTS.contains("cuerpo") && !cls.name().contains("KNIGHT"))
+                        || (PARTS.contains("conjuros") && cls != SystemClass.MAGE)) {
                     continue;
                 }
                 run(p -> {

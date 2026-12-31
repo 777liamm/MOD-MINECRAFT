@@ -130,6 +130,58 @@ final class SwordPoses {
                 k(11F, Ease.INOUTSINE, 35F, 0F, 30F, -125F, 52F, 0F, -36F, 0F, 4F, 30F, 0F, -4F, -26F, -16F, 0F, 0F, 0F, 0F, -18.2F, -16F, 0F, -0.165F),
                 k(18F, Ease.INOUTSINE, 35F, 0F, 30F, -125F, 52F, 0F, 20F, 0F, 4F, -26F, 0F, -4F, -18F, -10F, 0F, 0F, 0F, 0F, -12.6F, -10F, 0F, -0.114F),
                 k(24F, Ease.INOUTSINE, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F));
+        put(SwordAnim.CAST_BOLT,
+                k(0F, Ease.INOUTSINE, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F),
+                k(4F, Ease.OUTCUBIC, -25F, 55F, 45F, -92F, 22F, 0F, 24F, 0F, 8F, -26F, 0F, -6F, 8F, -48F, 0F, 0F, 0F, 0F, 5.6F, -48F, 0F, -0.137F),
+                k(7F, Ease.OUTEXPO, -96F, -16F, 0F, 35F, 0F, -55F, 40F, 0F, 6F, -48F, 0F, -6F, -18F, 32F, 0F, 0F, 0F, 0F, -12.6F, 32F, 0F, -0.237F),
+                k(11F, Ease.INOUTSINE, -116F, -10F, 8F, 40F, 0F, -60F, 40F, 0F, 6F, -48F, 0F, -6F, -10F, 38F, 0F, 0F, 0F, 0F, -7F, 38F, 0F, -0.237F),
+                k(20F, Ease.INOUTSINE, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F));
+        put(SwordAnim.CAST_GROUND,
+                k(0F, Ease.INOUTSINE, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F),
+                k(4F, Ease.OUTCUBIC, -30F, -20F, 10F, -30F, 20F, -10F, 22F, 0F, 12F, -32F, 0F, -12F, -22F, 0F, 0F, 0F, 0F, 0F, -15.4F, 0F, 0F, -0.135F),
+                k(10F, Ease.INOUTSINE, -188F, 10F, 26F, -188F, -10F, -26F, 6F, 0F, 10F, -8F, 0F, -10F, 24F, 0F, 0F, 0F, 0F, 0F, 16.8F, 0F, 0F, 0.22F),
+                k(13F, Ease.OUTEXPO, -48F, -14F, 6F, -48F, 14F, -6F, 56F, 0F, 14F, -70F, 0F, -12F, -44F, 0F, 0F, 0F, 0F, 0F, -30.8F, 0F, 0F, -0.39F),
+                k(18F, Ease.INOUTSINE, -48F, -14F, 6F, -48F, 14F, -6F, 56F, 0F, 14F, -70F, 0F, -12F, -40F, 0F, 0F, 0F, 0F, 0F, -28F, 0F, 0F, -0.39F),
+                k(26F, Ease.INOUTSINE, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F));
+        put(SwordAnim.CAST_HOLD,
+                k(0F, Ease.INOUTSINE, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F),
+                k(6F, Ease.OUTCUBIC, -78F, -46F, 0F, -78F, 46F, 0F, 16F, 0F, 10F, -22F, 0F, -10F, -14F, 0F, 0F, 0F, 0F, 0F, -9.8F, 0F, 0F, -0.107F),
+                k(11F, Ease.INOUTSINE, -68F, -54F, 0F, -68F, 54F, 0F, 16F, 0F, 10F, -22F, 0F, -10F, -22F, 0F, 0F, 0F, 0F, 0F, -15.4F, 0F, 0F, -0.107F),
+                k(14F, Ease.OUTEXPO, -132F, 45F, 68F, -132F, -45F, -68F, -6F, 0F, 14F, 8F, 0F, -14F, 18F, 0F, 0F, 0F, 0F, 0F, 12.6F, 0F, 0F, 0.08F),
+                k(20F, Ease.INOUTSINE, -142F, 48F, 72F, -142F, -48F, -72F, -6F, 0F, 14F, 8F, 0F, -14F, 14F, 0F, 0F, 0F, 0F, 0F, 9.8F, 0F, 0F, 0.06F),
+                k(28F, Ease.INOUTSINE, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F));
+        put(SwordAnim.CAST_LEAP,
+                k(0F, Ease.INOUTSINE, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F),
+                k(2F, Ease.OUTCUBIC, 42F, 0F, 28F, 42F, 0F, -28F, 30F, 0F, 8F, -42F, 0F, -8F, -26F, 0F, 0F, 0F, 0F, 0F, -18.2F, 0F, 0F, -0.17F),
+                k(5F, Ease.OUTEXPO, -152F, 25F, 52F, -152F, -25F, -52F, 22F, 0F, 6F, -30F, 0F, -6F, 14F, 0F, 0F, 0F, 0F, 0F, 9.8F, 0F, 0F, 0.18F),
+                k(11F, Ease.INOUTSINE, -135F, 30F, 62F, -135F, -30F, -62F, 22F, 0F, 6F, -30F, 0F, -6F, 10F, 0F, 0F, 0F, 0F, 0F, 7F, 0F, 0F, 0.1F),
+                k(18F, Ease.INOUTSINE, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F));
+        put(SwordAnim.CAST_LANCE,
+                k(0F, Ease.INOUTSINE, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F),
+                k(8F, Ease.OUTCUBIC, -172F, 32F, 30F, -95F, 25F, 0F, 30F, 0F, 10F, -30F, 0F, -8F, 10F, -55F, 0F, -45F, 0F, 0F, 7F, -55F, 0F, -0.17F),
+                k(13F, Ease.INOUTSINE, -192F, 36F, 34F, -95F, 25F, 0F, 30F, 0F, 10F, -30F, 0F, -8F, 18F, -68F, 0F, -45F, 0F, 0F, 12.6F, -68F, 0F, -0.17F),
+                k(15F, Ease.OUTEXPO, -70F, -30F, 0F, 42F, 0F, -55F, 50F, 0F, 6F, -58F, 0F, -6F, -30F, 36F, 0F, -70F, 0F, 0F, -21F, 36F, 0F, -0.323F),
+                k(20F, Ease.INOUTSINE, -55F, -36F, 0F, 42F, 0F, -55F, 50F, 0F, 6F, -58F, 0F, -6F, -28F, 40F, 0F, -70F, 0F, 0F, -19.6F, 40F, 0F, -0.323F),
+                k(28F, Ease.INOUTSINE, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F));
+        put(SwordAnim.MANA_SLASH,
+                k(0F, Ease.INOUTSINE, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F),
+                k(2F, Ease.OUTCUBIC, -160F, 70F, 30F, -70F, -10F, -10F, 24F, 0F, 10F, -28F, 0F, -8F, 6F, -48F, 0F, -60F, 0F, 0F, 4.2F, -48F, 0F, -0.14F),
+                k(4F, Ease.OUTEXPO, -50F, -62F, 0F, 32F, 0F, -55F, 42F, 0F, 6F, -50F, 0F, -6F, -20F, 46F, 0F, -84F, 0F, 0F, -14F, 46F, 0F, -0.253F),
+                k(8F, Ease.INOUTSINE, -38F, -68F, -10F, 32F, 0F, -55F, 42F, 0F, 6F, -50F, 0F, -6F, -18F, 52F, 0F, -84F, 0F, 0F, -12.6F, 52F, 0F, -0.253F),
+                k(14F, Ease.INOUTSINE, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F));
+        put(SwordAnim.MANA_DASH,
+                k(0F, Ease.INOUTSINE, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F),
+                k(1F, Ease.OUTCUBIC, 18F, 42F, 30F, -85F, 15F, 0F, 30F, 0F, 6F, -36F, 0F, -6F, -6F, -48F, 0F, -90F, 0F, 0F, -4.2F, -48F, 0F, -0.167F),
+                k(3F, Ease.OUTEXPO, -96F, -32F, 0F, 62F, 0F, -32F, 56F, 0F, 4F, -62F, 0F, -4F, -38F, 36F, 0F, -90F, 0F, 0F, -26.6F, 36F, 0F, -0.38F),
+                k(10F, Ease.INOUTSINE, -96F, -32F, 0F, 62F, 0F, -32F, 56F, 0F, 4F, -62F, 0F, -4F, -32F, 32F, 0F, -90F, 0F, 0F, -22.4F, 32F, 0F, -0.34F),
+                k(16F, Ease.INOUTSINE, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F));
+        put(SwordAnim.MANA_SLAM,
+                k(0F, Ease.INOUTSINE, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F),
+                k(5F, Ease.OUTCUBIC, -205F, -10F, 8F, -198F, 30F, 0F, 12F, 0F, 10F, -18F, 0F, -10F, 26F, -6F, 0F, -45F, 0F, 0F, 18.2F, -6F, 0F, 0.14F),
+                k(6F, Ease.INOUTSINE, -218F, -10F, 8F, -198F, 30F, 0F, 12F, 0F, 10F, -18F, 0F, -10F, 30F, -6F, 0F, -45F, 0F, 0F, 21F, -6F, 0F, 0.14F),
+                k(8F, Ease.OUTEXPO, -44F, -22F, 0F, -48F, 36F, 0F, 54F, 0F, 14F, -68F, 0F, -12F, -48F, 0F, 0F, -50F, 0F, 0F, -33.6F, 0F, 0F, -0.371F),
+                k(13F, Ease.INOUTSINE, -44F, -22F, 0F, -48F, 36F, 0F, 54F, 0F, 14F, -68F, 0F, -12F, -44F, 0F, 0F, -50F, 0F, 0F, -30.8F, 0F, 0F, -0.371F),
+                k(20F, Ease.INOUTSINE, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F));
         target = null;
     }
 

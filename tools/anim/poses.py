@@ -203,3 +203,81 @@ ANIMS['GATE_STEP'] = anim(
     (11, 'SOFT', dict(body=(-26, -16, 0), ra=(35, 0, 30), la=(-125, 52, 0), rl=(-36, 0, 4), ll=(30, 0, -4), h=-0.22)),
     (18, 'SOFT', dict(body=(-18, -10, 0), rl=(20, 0, 4), ll=(-26, 0, -4), h=-0.12)),
     stand(24))
+# ------------------------------------------------------------------ conjuros
+# Los tiempos coinciden con el momento en que sale cada hechizo en el servidor.
+
+# Proyectil: lleva la mano atrás girando el hombro, apunta con la otra y la arroja dando un paso.
+ANIMS['CAST_BOLT'] = anim(
+    stand(0),
+    (4, 'RISE', dict(body=(8, -48, 0), ra=(-25, 55, 45), la=(-92, 22, 0), rl=(24, 0, 8), ll=(-26, 0, -6), h=-0.18)),
+    (7, 'SNAP', dict(body=(-18, 32, 0), ra=(-96, -16, 0), la=(35, 0, -55), rl=(40, 0, 6), ll=(-48, 0, -6), h=-0.30)),
+    (11, 'SOFT', dict(body=(-10, 38, 0), ra=(-116, -10, 8), la=(40, 0, -60), h=-0.24)),
+    stand(20))
+
+# Suelo: junta el poder abajo, lo levanta sobre la cabeza y cae de rodilla golpeando.
+ANIMS['CAST_GROUND'] = anim(
+    stand(0),
+    (4, 'RISE', dict(body=(-22, 0, 0), ra=(-30, -20, 10), la=(-30, 20, -10), rl=(22, 0, 12), ll=(-32, 0, -12), h=-0.30)),
+    (10, 'SOFT', dict(body=(24, 0, 0), ra=(-188, 10, 26), la=(-188, -10, -26), rl=(6, 0, 10), ll=(-8, 0, -10), h=0.22)),
+    (13, 'SNAP', dict(body=(-44, 0, 0), ra=(-48, -14, 6), la=(-48, 14, -6), rl=(56, 0, 14), ll=(-70, 0, -12), h=-0.56)),
+    (18, 'SOFT', dict(body=(-40, 0, 0), h=-0.52)),
+    stand(26))
+
+# Canalizar: se cierra sobre el poder con los brazos cruzados y lo revienta abriendo el pecho.
+ANIMS['CAST_HOLD'] = anim(
+    stand(0),
+    (6, 'RISE', dict(body=(-14, 0, 0), ra=(-78, -46, 0), la=(-78, 46, 0), rl=(16, 0, 10), ll=(-22, 0, -10), h=-0.22)),
+    (11, 'SOFT', dict(body=(-22, 0, 0), ra=(-68, -54, 0), la=(-68, 54, 0), h=-0.30)),
+    (14, 'SNAP', dict(body=(18, 0, 0), ra=(-132, 45, 68), la=(-132, -45, -68), rl=(-6, 0, 14), ll=(8, 0, -14), h=0.08)),
+    (20, 'SOFT', dict(body=(14, 0, 0), ra=(-142, 48, 72), la=(-142, -48, -72), h=0.06)),
+    stand(28))
+
+# Impulso: se encoge con los brazos atrás y salta abriéndolos.
+ANIMS['CAST_LEAP'] = anim(
+    stand(0),
+    (2, 'RISE', dict(body=(-26, 0, 0), ra=(42, 0, 28), la=(42, 0, -28), rl=(30, 0, 8), ll=(-42, 0, -8), h=-0.40)),
+    (5, 'SNAP', dict(body=(14, 0, 0), ra=(-152, 25, 52), la=(-152, -25, -52), rl=(22, 0, 6), ll=(-30, 0, -6), h=0.18)),
+    (11, 'SOFT', dict(body=(10, 0, 0), ra=(-135, 30, 62), la=(-135, -30, -62), h=0.10)),
+    stand(18))
+
+# Lanza conjurada: la sostiene sobre el hombro con todo el torso girado y la dispara de una zancada.
+ANIMS['CAST_LANCE'] = anim(
+    stand(0),
+    (8, 'RISE', dict(body=(10, -55, 0), ra=(-172, 32, 30), item=(-45, 0, 0), la=(-95, 25, 0),
+                     rl=(30, 0, 10), ll=(-30, 0, -8), h=-0.20)),
+    (13, 'SOFT', dict(body=(18, -68, 0), ra=(-192, 36, 34), h=-0.24)),
+    (15, 'SNAP', dict(body=(-30, 36, 0), ra=(-70, -30, 0), item=(-70, 0, 0), la=(42, 0, -55),
+                      rl=(50, 0, 6), ll=(-58, 0, -6), h=-0.42)),
+    (20, 'SOFT', dict(body=(-28, 40, 0), ra=(-55, -36, 0), h=-0.40)),
+    stand(28))
+
+# Tajo de maná: carga sobre el hombro y cruza.
+ANIMS['MANA_SLASH'] = anim(
+    stand(0),
+    (2, 'RISE', dict(body=(6, -48, 0), ra=(-160, 70, 30), item=(-60, 0, 0), la=(-70, -10, -10),
+                     rl=(24, 0, 10), ll=(-28, 0, -8), h=-0.18)),
+    (4, 'SNAP', dict(body=(-20, 46, 0), ra=(-50, -62, 0), item=(-84, 0, 0), la=(32, 0, -55),
+                     rl=(42, 0, 6), ll=(-50, 0, -6), h=-0.34)),
+    (8, 'SOFT', dict(body=(-18, 52, 0), ra=(-38, -68, -10), h=-0.32)),
+    stand(14))
+
+# Estocada en carrera: el cuerpo se tira entero detrás de la punta.
+ANIMS['MANA_DASH'] = anim(
+    stand(0),
+    (1, 'RISE', dict(body=(-6, -48, 0), ra=(18, 42, 30), item=(-90, 0, 0), la=(-85, 15, 0),
+                     rl=(30, 0, 6), ll=(-36, 0, -6), h=-0.28)),
+    (3, 'SNAP', dict(body=(-38, 36, 0), ra=(-96, -32, 0), item=(-90, 0, 0), la=(62, 0, -32),
+                     rl=(56, 0, 4), ll=(-62, 0, -4), h=-0.40)),
+    (10, 'SOFT', dict(body=(-32, 32, 0), h=-0.34)),
+    stand(16))
+
+# Golpe de mazo: las dos manos arriba, la espalda arqueada y todo abajo.
+ANIMS['MANA_SLAM'] = anim(
+    stand(0),
+    (5, 'RISE', dict(body=(26, -6, 0), ra=(-205, -10, 8), item=(-45, 0, 0), la=(-198, 30, 0),
+                     rl=(12, 0, 10), ll=(-18, 0, -10), h=0.14)),
+    (6, 'SOFT', dict(body=(30, -6, 0), ra=(-218, -10, 8))),
+    (8, 'SNAP', dict(body=(-48, 0, 0), ra=(-44, -22, 0), item=(-50, 0, 0), la=(-48, 36, 0),
+                     rl=(54, 0, 14), ll=(-68, 0, -12), h=-0.56)),
+    (13, 'SOFT', dict(body=(-44, 0, 0), h=-0.52)),
+    stand(20))
