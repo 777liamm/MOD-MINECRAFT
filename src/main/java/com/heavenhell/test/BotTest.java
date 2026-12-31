@@ -802,7 +802,12 @@ public final class BotTest {
             goHome(p);
             p.serverLevel().getEntitiesOfClass(Entity.class, p.getBoundingBox().inflate(60.0D),
                     e -> !(e instanceof ServerPlayer) && e != camera[0]).forEach(Entity::discard);
-            camera[0].teleportTo(home.getX() - 7.0D, home.getY() + 1.5D, home.getZ() + 2.0D);
+            become(p, SystemClass.DARK_KNIGHT, subclassOf(SystemClass.DARK_KNIGHT), 30);   // la puerta es de la oscuridad
+            p.setItemInHand(InteractionHand.MAIN_HAND, weapon(SystemClass.DARK_KNIGHT));
+            AwakeningManager.sync(p);
+            camera[0].teleportTo(p.serverLevel(), home.getX() - 4.5D, home.getY() + 1.0D, home.getZ() - 1.5D,
+                    java.util.Set.of(), -45.0F, 6.0F);
+            camera[0].setYHeadRot(-45.0F);
             portal[0] = com.heavenhell.registry.ModEntities.RIFT_PORTAL.get().create(p.serverLevel());
             portal[0].configure(Faction.DARKNESS, false, -1);
             portal[0].moveTo(home.getX() + 0.5D, home.getY(), home.getZ() + 3.5D, 180.0F, 0.0F);
@@ -820,12 +825,14 @@ public final class BotTest {
         });
         TASKS.add((p, t) -> {
             if (t == 0) {
+                Minecraft.getInstance().options.hideGui = false;   // para que se vea el fundido
                 p.teleportTo(home.getX() + 0.5D, home.getY(), home.getZ() + 3.2D);
             }
             if (t == 6 || t == 10) {
                 shot("s_puerta_cruce_" + t);
             }
             if (t == 30) {
+                Minecraft.getInstance().options.hideGui = true;
                 note("puerta: cruzarla lleva a la mazmorra: " + (inRift(p) ? "OK" : "FALLA"));
             }
             return t >= 40;

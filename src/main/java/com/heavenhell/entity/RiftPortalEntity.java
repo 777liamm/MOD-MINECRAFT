@@ -141,7 +141,12 @@ public class RiftPortalEntity extends Entity implements GeoEntity {
                 player.setDeltaMovement(front.x * side, 0.05D, front.z * side);
                 player.hurtMarked = true;
             } else if (!crossing.containsKey(player.getUUID())) {
-                startCrossing(player);
+                if (!isExit() && trialOwner == null && com.heavenhell.data.ModCapabilities.get(player).getFaction() != faction) {
+                    // no es su puerta: nada de fundido, solo el aviso
+                    player.displayClientMessage(net.minecraft.network.chat.Component.translatable("dungeon.heavenhell.wrong_faction"), true);
+                } else {
+                    startCrossing(player);
+                }
             }
         }
     }
