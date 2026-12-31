@@ -50,8 +50,11 @@ public final class SwordAnimClient {
         final float start;
         final Vec3 origin;
         final float yaw;
+        /** Color de estela pedido por el servidor; -1 deja el del movimiento. */
+        final int tint;
 
-        Active(SwordAnim anim, Def def, float start, Vec3 origin, float yaw) {
+        Active(SwordAnim anim, Def def, float start, Vec3 origin, float yaw, int tint) {
+            this.tint = tint;
             this.anim = anim;
             this.def = def;
             this.start = start;
@@ -77,7 +80,7 @@ public final class SwordAnimClient {
 
     // ------------------------------------------------------------------ control
 
-    public static void start(int entityId, SwordAnim anim) {
+    public static void start(int entityId, SwordAnim anim, int tint) {
         CastPose.play(entityId, anim);
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
@@ -89,7 +92,7 @@ public final class SwordAnimClient {
         if (entity == null || def == null) {
             return;
         }
-        ACTIVE.put(entityId, new Active(anim, def, level.getGameTime(), entity.position(), entity.getYRot()));
+        ACTIVE.put(entityId, new Active(anim, def, level.getGameTime(), entity.position(), entity.getYRot(), tint));
     }
 
     public static void reset() {
@@ -344,7 +347,7 @@ public final class SwordAnimClient {
             Vec3 dir = planeRight.scale(Math.cos(phi)).add(forward.scale(Math.sin(phi)));
             dirs[i] = new float[]{(float) dir.x, (float) dir.y, (float) dir.z};
         }
-        com.heavenhell.client.render.magic.SchoolVfx.swordTrail(pose, buffers, camera, trail.tint(), dirs,
+        com.heavenhell.client.render.magic.SchoolVfx.swordTrail(pose, buffers, camera, active.tint >= 0 ? active.tint : trail.tint(), dirs,
                 trail.radius(), trail.width(), (int) t);
     }
 }

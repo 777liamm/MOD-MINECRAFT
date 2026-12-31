@@ -50,7 +50,17 @@ public enum SwordAnim {
     /** Avisa a quien lo ve (y al propio jugador) de que empieza la animación. */
     public void play(ServerPlayer player) {
         ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
-                new S2CSkillAnimPacket(player.getId(), ordinal()));
+                new S2CSkillAnimPacket(player.getId(), ordinal(), trailTint(player)));
+    }
+
+    /** La estela de un caballero mágico es la de su elemento; -1 deja la propia del movimiento. */
+    private static int trailTint(ServerPlayer player) {
+        return switch (com.heavenhell.data.ModCapabilities.get(player).getSubclass()) {
+            case GALE_KNIGHT -> 3;
+            case STORM_KNIGHT -> 4;
+            case FLAME_KNIGHT -> 5;
+            default -> -1;
+        };
     }
 
     /** Círculo de runas bajo el lanzador mientras dura la preparación del hechizo. */

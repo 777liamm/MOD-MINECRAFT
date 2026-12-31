@@ -425,13 +425,20 @@ public final class SchoolVfx {
     // ------------------------------------------------------------------ estela del arma
 
     /**
-     * @param tint 0 abisal, 1 sagrada, 2 acero
+     * @param tint 0 abisal, 1 sagrada, 2 acero, 3 viento, 4 rayo, 5 fuego
      * @param dirs direcciones desde el centro del arco, de la cola a la punta
      */
     public static void swordTrail(PoseStack pose, MultiBufferSource buffers, Camera camera, int tint, float[][] dirs,
                                   float radius, float width, int frame) {
         Vfx v = new Vfx(pose, buffers, camera.rotation(), camera);
-        Element el = tint == 1 ? Element.HOLY : tint == 2 ? Element.STEEL : Element.UMBRA;
+        Element el = switch (tint) {
+            case 1 -> Element.HOLY;
+            case 2 -> Element.STEEL;
+            case 3 -> Element.WIND;
+            case 4 -> Element.LIGHTNING;
+            case 5 -> Element.FIRE;
+            default -> Element.UMBRA;
+        };
         arc(v, TRAIL.get(el), frame, dirs, radius + width * 0.45F, width * 1.25F, 1.0F, false);
         arc(v, TRAIL.get(el), frame, dirs, radius + width * 0.5F, width * 0.9F, 0.55F, true);
         arc(v, TRAIL.get(el), frame + 2, dirs, radius - width * 0.75F, width * 0.5F, 0.6F, false);
