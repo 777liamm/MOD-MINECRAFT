@@ -162,6 +162,10 @@ public final class ModNetwork {
     }
 
     public static void registerGlyph() {
+        CHANNEL.registerMessage(nextId++, com.heavenhell.network.packet.S2CGateFadePacket.class,
+                com.heavenhell.network.packet.S2CGateFadePacket::encode,
+                com.heavenhell.network.packet.S2CGateFadePacket::decode,
+                com.heavenhell.network.packet.S2CGateFadePacket::handle);
         CHANNEL.registerMessage(nextId++, com.heavenhell.network.packet.C2SGlyphPacket.class,
                 com.heavenhell.network.packet.C2SGlyphPacket::encode,
                 com.heavenhell.network.packet.C2SGlyphPacket::decode,

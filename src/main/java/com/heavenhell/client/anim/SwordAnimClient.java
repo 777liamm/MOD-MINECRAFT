@@ -242,6 +242,9 @@ public final class SwordAnimClient {
         double fz = Math.cos(yaw);
         pose.translate(fx * b[2], 0.0D, fz * b[2]);
 
+        if (CastPose.has(active.anim)) {        // el giro ya lo hace la pose; aquí solo el avance
+            return;
+        }
         pose.translate(0.0D, 0.9D, 0.0D);
         pose.mulPose(Axis.YP.rotationDegrees((float) -b[0]));
         // Inclinación hacia adelante alrededor del eje lateral del cuerpo.

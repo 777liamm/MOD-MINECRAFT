@@ -45,6 +45,9 @@ public class RiftPortalEntity extends Entity implements GeoEntity {
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private int runId = -1;
     private java.util.UUID trialOwner;
+    /** Quienes ya dieron el paso adentro y en qué tick. */
+    private final java.util.Map<java.util.UUID, Integer> crossing = new java.util.HashMap<>();
+    private static final int CROSS_TICKS = 13;
 
     public RiftPortalEntity(EntityType<? extends RiftPortalEntity> type, Level level) {
         super(type, level);
@@ -97,6 +100,9 @@ public class RiftPortalEntity extends Entity implements GeoEntity {
             this.entityData.set(OPENED_AT, tickCount);
             playSound(SoundEvents.IRON_DOOR_OPEN, 2.0F, 0.5F);
             playSound(SoundEvents.PORTAL_TRIGGER, 0.4F, 0.6F);
+            if (player instanceof ServerPlayer server) {
+                com.heavenhell.skill.SwordAnim.GATE_PUSH.play(server);
+            }
         }
         return InteractionResult.sidedSuccess(level().isClientSide);
     }
@@ -121,6 +127,7 @@ public class RiftPortalEntity extends Entity implements GeoEntity {
         boolean open = isOpening() && tickCount - this.entityData.get(OPENED_AT) >= OPEN_TICKS;
         Faction faction = this.entityData.get(LIGHT_OWNER) ? Faction.LIGHT : Faction.DARKNESS;
         Vec3 front = Vec3.directionFromRotation(0.0F, getYRot());
+        finishCrossings(faction);
         for (ServerPlayer player : level().getEntitiesOfClass(ServerPlayer.class, getBoundingBox(), p -> p.isAlive() && !p.isSpectator())) {
             Vec3 rel = player.position().subtract(position());
             double along = rel.x * front.x + rel.z * front.z;
@@ -133,7 +140,35 @@ public class RiftPortalEntity extends Entity implements GeoEntity {
                 double side = along < 0.0D ? -0.35D : 0.35D;
                 player.setDeltaMovement(front.x * side, 0.05D, front.z * side);
                 player.hurtMarked = true;
-            } else if (trialOwner != null) {
+            } else if (!crossing.containsKey(player.getUUID())) {
+                startCrossing(player);
+            }
+        }
+    }
+
+    /** El paso no es un salto: el cuerpo entra, la pantalla se cierra y recién ahí se viaja. */
+    private void startCrossing(ServerPlayer player) {
+        crossing.put(player.getUUID(), tickCount);
+        com.heavenhell.skill.SwordAnim.GATE_STEP.play(player);
+        com.heavenhell.network.ModNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> player),
+                new com.heavenhell.network.packet.S2CGateFadePacket(showsDarkness()));
+        player.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, CROSS_TICKS, 3, false, false, false));
+        player.playNotifySound(SoundEvents.PORTAL_TRAVEL, net.minecraft.sounds.SoundSource.PLAYERS, 0.25F, 1.6F);
+    }
+
+    private void finishCrossings(Faction faction) {
+        var it = crossing.entrySet().iterator();
+        while (it.hasNext()) {
+            var entry = it.next();
+            if (tickCount - entry.getValue() < CROSS_TICKS) {
+                continue;
+            }
+            it.remove();
+            if (!(level().getPlayerByUUID(entry.getKey()) instanceof ServerPlayer player) || !player.isAlive()) {
+                continue;
+            }
+            if (trialOwner != null) {
                 com.heavenhell.trial.Trials.enter(player, trialOwner);
             } else if (isExit()) {
                 DungeonManager.leave(player);

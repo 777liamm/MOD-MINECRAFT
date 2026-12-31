@@ -125,6 +125,29 @@ final class SwordAnimDefs {
                 new float[] {20.0F}, 2.4F));
 
         // ---- Caballero divino --------------------------------------------------------------
+        // Puertas: en primera persona la mano sale adelante y empuja; al cruzar, se cubre.
+        DEFS.put(SwordAnim.GATE_PUSH, new Def(46.0F,
+                new double[][] {
+                        k(0, 0, 0, 0, 0, 0, 0),
+                        k(7, -0.10, 0.10, 0.20, -20, 10, 8),
+                        k(13, -0.30, 0.22, -0.40, -55, 18, 12),
+                        k(26, -0.10, 0.20, -0.46, -55, -10, 6),
+                        k(38, 0.10, 0.04, -0.10, -12, -8, 0),
+                        k(46, 0, 0, 0, 0, 0, 0)},
+                new double[][] {k(0, 0, 0, 0), k(46, 0, 0, 0)},
+                new Trail[] {},
+                new float[] {13.0F}, 0.9F));
+
+        DEFS.put(SwordAnim.GATE_STEP, new Def(24.0F,
+                new double[][] {
+                        k(0, 0, 0, 0, 0, 0, 0),
+                        k(5, -0.34, 0.30, -0.10, -20, 30, 60),
+                        k(14, -0.44, 0.40, -0.14, -26, 36, 74),
+                        k(24, 0, 0, 0, 0, 0, 0)},
+                new double[][] {k(0, 0, 0, 0), k(24, 0, 0, 0)},
+                new Trail[] {},
+                new float[] {}, 0.0F));
+
         DEFS.put(SwordAnim.LIGHT_STEP, new Def(12.0F,
                 new double[][] {
                         k(0, 0, 0, 0, 0, 0, 0),

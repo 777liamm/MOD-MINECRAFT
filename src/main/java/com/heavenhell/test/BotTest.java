@@ -722,6 +722,9 @@ public final class BotTest {
             p.getAbilities().invulnerable = true;
             ArmorStand stand = EntityType.ARMOR_STAND.create(p.serverLevel());
             stand.moveTo(home.getX() - 6.5D, home.getY() + 1.2D, home.getZ() + 3.0D, -90.0F, 14.0F);
+            if (PARTS.contains("cuerpo")) {      // de cerca, para ver las animaciones
+                stand.moveTo(home.getX() - 3.2D, home.getY() + 0.6D, home.getZ() + 1.0D, -90.0F, 12.0F);
+            }
             stand.setYHeadRot(-90.0F);
             stand.setInvisible(true);
             stand.setNoGravity(true);
@@ -744,7 +747,8 @@ public final class BotTest {
         pause(10);
         for (SystemClass cls : SystemClass.values()) {
             for (Skill skill : Skills.forClass(cls)) {
-                if (cls == SystemClass.NONE || skill.isPassive() || ((first || PARTS.contains("mago")) && cls != SystemClass.MAGE)) {
+                if (cls == SystemClass.NONE || skill.isPassive() || ((first || PARTS.contains("mago")) && cls != SystemClass.MAGE)
+                        || (PARTS.contains("cuerpo") && !cls.name().contains("KNIGHT"))) {
                     continue;
                 }
                 run(p -> {
@@ -776,7 +780,7 @@ public final class BotTest {
                         SkillManager.release(p, 0);
                     }
                     // el mago se fotografía en sus cuatro tiempos; el resto, dos veces
-                    int[] at = cls == SystemClass.MAGE ? mageShots(skill.getId()) : new int[]{4, 14, 26};
+                    int[] at = cls == SystemClass.MAGE ? mageShots(skill.getId()) : PARTS.contains("cuerpo") ? new int[]{3, 7, 11, 15} : new int[]{4, 14, 26};
                     for (int i = 0; i < at.length; i++) {
                         if (t == hold + at[i]) {
                             shot((first ? "v_" : "s_") + cls.name().toLowerCase(Locale.ROOT) + "_" + skill.getId() + "_" + (char) ('a' + i));
@@ -786,5 +790,45 @@ public final class BotTest {
                 });
             }
         }
+        if (PARTS.contains("cuerpo")) {
+            gate(camera);
+        }
+    }
+
+    /** Abrir una puerta y cruzarla, fotografiado; comprueba que al final se llega al otro lado. */
+    private static void gate(Entity[] camera) {
+        com.heavenhell.entity.RiftPortalEntity[] portal = new com.heavenhell.entity.RiftPortalEntity[1];
+        run(p -> {
+            goHome(p);
+            p.serverLevel().getEntitiesOfClass(Entity.class, p.getBoundingBox().inflate(60.0D),
+                    e -> !(e instanceof ServerPlayer) && e != camera[0]).forEach(Entity::discard);
+            camera[0].teleportTo(home.getX() - 7.0D, home.getY() + 1.5D, home.getZ() + 2.0D);
+            portal[0] = com.heavenhell.registry.ModEntities.RIFT_PORTAL.get().create(p.serverLevel());
+            portal[0].configure(Faction.DARKNESS, false, -1);
+            portal[0].moveTo(home.getX() + 0.5D, home.getY(), home.getZ() + 3.5D, 180.0F, 0.0F);
+            p.serverLevel().addFreshEntity(portal[0]);
+        });
+        pause(60);
+        TASKS.add((p, t) -> {
+            if (t == 0) {
+                portal[0].interact(p, InteractionHand.MAIN_HAND);
+            }
+            if (t == 10 || t == 18) {
+                shot("s_puerta_" + t);
+            }
+            return t >= 65;
+        });
+        TASKS.add((p, t) -> {
+            if (t == 0) {
+                p.teleportTo(home.getX() + 0.5D, home.getY(), home.getZ() + 3.2D);
+            }
+            if (t == 6 || t == 10) {
+                shot("s_puerta_cruce_" + t);
+            }
+            if (t == 30) {
+                note("puerta: cruzarla lleva a la mazmorra: " + (inRift(p) ? "OK" : "FALLA"));
+            }
+            return t >= 40;
+        });
     }
 }

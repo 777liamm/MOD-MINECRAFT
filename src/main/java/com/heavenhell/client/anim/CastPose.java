@@ -22,9 +22,11 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -40,6 +42,7 @@ public final class CastPose {
 
     private static final ResourceLocation LAYER = new ResourceLocation(HeavenHellMod.MODID, "cast_pose");
     private static final Map<SwordAnim, KeyframeAnimation> POSES = new EnumMap<>(SwordAnim.class);
+    private static final Set<SwordAnim> FULL_BODY = EnumSet.noneOf(SwordAnim.class);
     /** Poses en bucle que hay que soltar si el servidor nunca avisa del final (jugador muerto, carga cancelada). */
     private static final Map<Integer, Integer> LOOPING = new HashMap<>();
     private static final int MAX_LOOP_TICKS = 175;
@@ -62,6 +65,10 @@ public final class CastPose {
         POSES.put(SwordAnim.CAST_GROUND, slam());
         POSES.put(SwordAnim.CAST_HOLD, openHands());
         POSES.put(SwordAnim.CAST_LEAP, leap());
+        Map<SwordAnim, KeyframeAnimation> full = new EnumMap<>(SwordAnim.class);
+        SwordPoses.register(full);
+        FULL_BODY.addAll(full.keySet());
+        POSES.putAll(full);
     }
 
     // ------------------------------------------------------------------ control
@@ -75,13 +82,26 @@ public final class CastPose {
         if (layer == null) {
             return;
         }
-        layer.replaceAnimationWithFade(AbstractFadeModifier.standardFadeIn(anim == SwordAnim.LANCE_THROW ? 2 : 5, Ease.OUTCUBIC),
+        layer.replaceAnimationWithFade(AbstractFadeModifier.standardFadeIn(fadeTicks(anim, pose), Ease.OUTCUBIC),
                 new KeyframeAnimationPlayer(pose));
         if (pose.isInfinite) {
             LOOPING.put(entityId, 0);
         } else {
             LOOPING.remove(entityId);
         }
+    }
+
+    /** Los cortes entran casi de golpe para no comerse la preparación; los conjuros, más suaves. */
+    private static int fadeTicks(SwordAnim anim, KeyframeAnimation pose) {
+        if (FULL_BODY.contains(anim)) {
+            return pose.endTick < 15 ? 1 : 2;
+        }
+        return anim == SwordAnim.LANCE_THROW ? 2 : 5;
+    }
+
+    /** Si la animación mueve el cuerpo entero; entonces no hace falta girarlo por otro lado. */
+    static boolean has(SwordAnim anim) {
+        return FULL_BODY.contains(anim);
     }
 
     public static void stop(int entityId) {

@@ -40,7 +40,10 @@ public enum SwordAnim {
     KNIGHT_CUT,
     KNIGHT_SPIN,
     KNIGHT_REND,
-    DARK_EDGE_PLAIN;
+    DARK_EDGE_PLAIN,
+    /** Puertas de grieta: empujarlas y cruzarlas. */
+    GATE_PUSH,
+    GATE_STEP;
 
     public static SwordAnim byOrdinal(int ordinal) {
         SwordAnim[] all = values();

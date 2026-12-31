@@ -41,6 +41,7 @@ public class SystemOverlay implements IGuiOverlay {
             ScreenFx.render(graphics, screenWidth, screenHeight);
             MissionHud.render(graphics, screenWidth, screenHeight);
         }
+        com.heavenhell.client.GateFade.render(graphics, screenWidth, screenHeight);
         ClientHoloChoice.render(graphics, screenWidth, screenHeight, partialTick);
         ClientHoloClass.render(graphics, screenWidth, screenHeight, partialTick);
         if (!ClientAwakeningState.isCinematic()) {
