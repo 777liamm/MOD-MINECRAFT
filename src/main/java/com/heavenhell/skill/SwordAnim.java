@@ -62,6 +62,7 @@ public enum SwordAnim {
             case GALE_KNIGHT -> 3;
             case STORM_KNIGHT -> 4;
             case FLAME_KNIGHT -> 5;
+            case FROST_KNIGHT -> 6;
             default -> -1;
         };
     }

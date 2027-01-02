@@ -54,6 +54,9 @@ public final class ModItems {
             () -> new com.heavenhell.item.SkillTomeItem(com.heavenhell.item.SkillTomeItem.Type.VESTIGE, new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
 
     /** Un grimorio con una habilidad concreta (va en el NBT). */
+    /** Espada invocada (hielo o aura): no se fabrica ni aparece en el creativo. */
+    public static final RegistryObject<Item> CONJURED_BLADE = ITEMS.register("conjured_blade",
+            () -> new com.heavenhell.item.ConjuredBladeItem(new Item.Properties().stacksTo(1)));
     public static final RegistryObject<Item> SKILL_GRIMOIRE = ITEMS.register("skill_grimoire",
             () -> new com.heavenhell.item.SkillGrimoireItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
 

@@ -217,6 +217,8 @@ final class SwordsmanSkills {
         SpellUtil.sound(player, SoundEvents.WARDEN_SONIC_CHARGE, 0.6F, 1.6F);
         ServerLevel level = player.serverLevel();
         MagicFx.ascend(level, MagicFx.STEEL, player.position(), 1.1D);
+        Auras.body(player, Auras.AURA, 240);
+        Auras.weapon(player, Auras.AURA, 240);
         for (int t = 0; t <= 240; t += 40) {
             SkillManager.schedule(t + 1, () -> {
                 if (SpellUtil.valid(player)) {

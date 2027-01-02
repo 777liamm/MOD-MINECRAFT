@@ -23,6 +23,7 @@ public final class Skills {
         MageSkills.register();
         SwordsmanSkills.register();
         ElementalKnightSkills.register();
+        ConjuredSkills.register();
         GeneralSkills.register();
     }
 

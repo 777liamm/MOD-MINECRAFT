@@ -72,7 +72,7 @@ public final class SchoolVfx {
             case BLOOD -> 0xD01828;
             case ABYSS -> 0x8A58F0;
             case AURA -> 0xFFAA48;
-            case LIGHTNING -> 0x6AB8FF;
+            case LIGHTNING -> 0xFFDF3A;
             case FIRE -> 0xFF6A18;
             case WIND -> 0x8AE8B8;
             case ICE -> 0x9AE0FF;
@@ -437,6 +437,7 @@ public final class SchoolVfx {
             case 3 -> Element.WIND;
             case 4 -> Element.LIGHTNING;
             case 5 -> Element.FIRE;
+            case 6 -> Element.ICE;
             default -> Element.UMBRA;
         };
         arc(v, TRAIL.get(el), frame, dirs, radius + width * 0.45F, width * 1.25F, 1.0F, false);
@@ -641,23 +642,43 @@ public final class SchoolVfx {
         }
     }
 
-    /** Un rayo quebrado entre el origen y dir; tiembla cada dos ticks. */
+    /**
+     * Un rayo entre el origen y dir. No aparece entero: la punta viaja en un par de ticks, el trazo tiembla, suelta
+     * ramas y al final se deshace en pedazos.
+     */
     private static void arcBolt(Vfx v, Element el, float age, float life, Vec3 dir, int salt) {
-        float fade = clamp01((life - age) / 3.0F);
-        jagged(v, el, Vec3.ZERO, dir, 0.55F, 0.13F, salt + (int) (age / 2.0F) * 31, fade);
-        jagged(v, el, Vec3.ZERO, dir, 1.0F, 0.05F, salt + 7 + (int) (age / 2.0F) * 31, fade * 0.8F);
-        for (Vec3 at : new Vec3[]{Vec3.ZERO, dir}) {
+        float reach = clamp01((age + 0.5F) / 3.0F);
+        float fade = clamp01((life - age) / 6.0F);
+        int seed = salt + (int) (age / 2.0F) * 31;
+        Vec3 tip = dir.scale(reach);
+        jagged(v, el, Vec3.ZERO, tip, 0.6F, 0.15F, seed, fade);
+        if (age < life * 0.6F) {
+            jagged(v, el, Vec3.ZERO, tip, 1.15F, 0.05F, seed + 7, fade * 0.75F);
+        }
+        double length = dir.length();
+        for (int i = 0; i < 3; i++) {
+            double at = 0.22D + i * 0.27D;
+            if (at > reach) {
+                break;
+            }
+            Vec3 root = dir.scale(at);
+            Vec3 side = new Vec3(rand(i, seed + 3) - 0.5F, rand(i, seed + 4) - 0.35F, rand(i, seed + 5) - 0.5F)
+                    .scale(Math.min(2.2D, 0.6D + length * 0.18D));
+            jagged(v, el, root, root.add(side).add(dir.normalize().scale(0.5D)), 0.35F, 0.045F, seed + 11 + i, fade * 0.8F);
+        }
+        for (Vec3 at : new Vec3[]{Vec3.ZERO, tip}) {
             v.push();
             v.move(at.x, at.y, at.z);
-            v.billboard(STAR.get(el), (int) age, 0.55F, 0, W, fade, false);
-            v.billboard(HALO.get(el), 0, 0.9F, 0, W, 0.8F * fade, true);
+            v.billboard(STAR.get(el), (int) age, 0.6F, 0, W, fade, false);
+            v.billboard(HALO.get(el), 0, 1.0F, 0, W, 0.8F * fade, true);
             v.pop();
         }
     }
 
     private static void jagged(Vfx v, Element el, Vec3 from, Vec3 to, float wobble, float width, int seed, float alpha) {
         Vec3 line = to.subtract(from);
-        int steps = Mth.clamp((int) (line.length() * 1.6D) + 2, 4, 24);
+        int steps = Mth.clamp((int) (line.length() * 1.8D) + 2, 3, 28);
+        int edge = el == Element.LIGHTNING ? 0x8A48E8 : tint(el);
         Vec3 last = from;
         for (int i = 1; i <= steps; i++) {
             Vec3 point = from.add(line.scale(i / (double) steps));
@@ -665,6 +686,7 @@ public final class SchoolVfx {
                 point = point.add((rand(i, seed) - 0.5F) * wobble, (rand(i, seed + 1) - 0.5F) * wobble,
                         (rand(i, seed + 2) - 0.5F) * wobble);
             }
+            ribbon(v, RIBBON, 0, last, point, width * 1.7F, 0, 1, edge, alpha * 0.65F, true);
             ribbon(v, RIBBON, 0, last, point, width, 0, 1, tint(el), alpha, true);
             ribbon(v, RIBBON, 0, last, point, width * 0.4F, 0, 1, 0xFFFFFF, alpha, true);
             last = point;
@@ -801,6 +823,8 @@ public final class SchoolVfx {
             case com.heavenhell.skill.MagicFx.STORM -> Element.LIGHTNING;
             case com.heavenhell.skill.MagicFx.FLAME -> Element.FIRE;
             case com.heavenhell.skill.MagicFx.ARCANE -> Element.ARCANE;
+            case com.heavenhell.skill.MagicFx.FROST -> Element.ICE;
+            case com.heavenhell.skill.MagicFx.TIDE -> Element.WATER;
             default -> Element.UMBRA;
         };
         float fade = clamp01((life - age) / 5.0F);

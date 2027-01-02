@@ -17,9 +17,10 @@ public enum Subclass {
     ELECTROMANCER("electromancer", SystemClass.MAGE, 0xFFF27A),
 
     GALE_KNIGHT("gale_knight", SystemClass.KNIGHT, 0x8AE8B8),
-    STORM_KNIGHT("storm_knight", SystemClass.KNIGHT, 0x6AB8FF),
+    STORM_KNIGHT("storm_knight", SystemClass.KNIGHT, 0xE9D04A),
     FLAME_KNIGHT("flame_knight", SystemClass.KNIGHT, 0xFF7A2A),
-    AURA_KNIGHT("aura_knight", SystemClass.KNIGHT, 0xFFB45A);
+    AURA_KNIGHT("aura_knight", SystemClass.KNIGHT, 0xFFB45A),
+    FROST_KNIGHT("frost_knight", SystemClass.KNIGHT, 0xBFEAFF);
 
     public static final int LEVEL = 10;
 

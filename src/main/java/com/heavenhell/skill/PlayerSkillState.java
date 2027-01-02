@@ -39,6 +39,8 @@ public final class PlayerSkillState {
     // Caballero: guardia de desvío y filo rúnico.
     long parryUntil;
     long runeUntil;
+    /** Golpes dados con la espada invocada (el tercero suelta su efecto). */
+    int bladeHits;
 
     /** Maestro de barreras: trazo dibujado (pares x, y en grados), recibido antes de soltar la tecla. */
     public float[] glyph;

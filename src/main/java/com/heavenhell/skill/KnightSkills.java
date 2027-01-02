@@ -193,6 +193,7 @@ final class KnightSkills {
                 return;
             }
             state.edgeUntil = now(player) + 160L;
+            Auras.weapon(player, Auras.UMBRA, 160);
             sound(player, SoundEvents.WITHER_SPAWN, 0.25F, 1.8F);
             sound(player, SoundEvents.SOUL_ESCAPE, 1.0F, 0.7F);
             MagicFx.ascend(player.serverLevel(), MagicFx.UMBRA, player.position(), 0.9D);
@@ -423,6 +424,7 @@ final class KnightSkills {
         }
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 21, 3, false, false, false));
         SwordAnim.CELESTIAL_BLADE.play(player);
+        Auras.weapon(player, Auras.HOLY, 120);
         windup(player, true);
         sound(player, SoundEvents.BEACON_ACTIVATE, 1.0F, 1.6F);
         for (int i = 0; i < 4; i++) {

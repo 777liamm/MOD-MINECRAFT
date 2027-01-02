@@ -32,7 +32,8 @@ RAMP.update({
     'steel': [rgb(x) for x in ('2e405a', '5c7ca4', '98c0de', 'daf2ff', 'ffffff')],
     # aura del cuerpo: ámbar cálido con centro casi blanco
     'aura': [rgb(x) for x in ('5a2408', 'a8521a', 'e8953a', 'ffd9a0', 'fffaf0')],
-    'lightning': [rgb(x) for x in ('1c1c70', '2f48d8', '4ca8ff', 'fff27a', 'ffffff')],
+    # rayo: borde violeta, cuerpo amarillo limón y centro blanco
+    'lightning': [rgb(x) for x in ('4a1f80', '9a62e8', 'ffdf3a', 'fff7b0', 'ffffff')],
 })
 # llamas demoníacas: filo encendido y corazón negro
 VOID = [rgb(x) for x in ('d8306a', '8c1a74', '50105c', '26083a', '0a0210')]
@@ -881,6 +882,96 @@ def disc_texture(ramp, size=64):
     return im
 
 
+def edge_frame(f, n, el):
+    """Envoltura de una hoja vertical: la base abajo, la punta arriba. Cada elemento se mueve a su manera."""
+    w, h = 20, 48
+    r = RAMP[el]
+    im = blank(w, h)
+    ph = f / n
+
+    def dot(x, y, lv):
+        put(im, round(x), round(y), r[max(0, min(4, lv))])
+
+    if el in ('fire', 'umbra', 'aura'):
+        # lenguas sueltas que nacen sobre la hoja, suben, se afinan y se apagan
+        for k in range(14):
+            t = (ph + (k * 0.618) % 1) % 1
+            y0 = h - 3 - ((k * 11) % (h - 10)) - t * 9
+            side = -1 if k % 2 else 1
+            size = 4.6 * math.sin(math.pi * min(1.0, t * 0.85 + 0.1))
+            tall = int(5 + size * 1.6)
+            for j in range(tall):
+                v = j / tall
+                half = size * (1 - v) ** 1.3 * (0.75 if j == 0 else 1.0)
+                cx = w / 2 + side * (1.6 + size * 0.35 + v * 1.4) + math.sin(v * 5 - ph * math.tau * 2 + k) * 1.3 * v
+                for dx in range(-int(half), int(half) + 1):
+                    edge = abs(dx) / (half + 0.4)
+                    lv = int(round((1 - edge) * 2.6 + (1 - v) * 1.4 - t * 1.2))
+                    if lv >= 0:
+                        x, y = round(cx + dx), round(y0 - j)
+                        if 0 <= x < w and 0 <= y < h and (im.getpixel((x, y))[3] == 0 or r.index(im.getpixel((x, y))) < lv):
+                            dot(x, y, lv)
+        for k in range(6):
+            t = (ph + k / 6) % 1
+            dot(w / 2 + math.sin(k * 2.7) * 7, h - 6 - t * (h - 8), 3 if t < 0.5 else 1)
+    elif el == 'ice':
+        for k in range(9):
+            y = 4 + (k * 5) % (h - 8)
+            side = -1 if k % 2 else 1
+            size = 2 + (k * 7 + f) % 4
+            for i in range(size):
+                dot(w / 2 + side * (2 + i), y - i, 3 if i < 2 else 2)
+                if i < size - 1:
+                    dot(w / 2 + side * (2 + i), y - i + 1, 1)
+        for k in range(5):
+            t = (ph + k / 5) % 1
+            x, y = w / 2 + math.sin(k * 2.1) * 8, 6 + t * (h - 12)
+            dot(x, y, 4)
+            if f % 2 == k % 2:
+                dot(x - 1, y, 2), dot(x + 1, y, 2), dot(x, y - 1, 2), dot(x, y + 1, 2)
+    elif el == 'lightning':
+        import random
+        rnd = random.Random(91 + f * 17)
+
+        def bolt(x0, y0, x1, y1, core):
+            n = int(max(abs(x1 - x0), abs(y1 - y0))) + 1
+            for i in range(n + 1):
+                x, y = x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n
+                if core:
+                    dot(x - 1, y, 1), dot(x + 1, y, 2), dot(x, y, 4)
+                else:
+                    dot(x, y, rnd.choice((0, 1, 1, 2)))
+        x, y = w / 2, h - 2
+        while y > 3:
+            ny = max(3, y - rnd.randint(3, 9))
+            nx = w / 2 + rnd.uniform(-5.5, 5.5)
+            bolt(x, y, nx, ny, True)
+            if rnd.random() < 0.6:
+                side = rnd.choice((-1, 1))
+                mx, my = nx + side * rnd.uniform(2, 5), ny - rnd.uniform(-2, 4)
+                bolt(nx, ny, mx, my, False)
+                bolt(mx, my, mx + side * rnd.uniform(1, 3), my - rnd.uniform(1, 5), False)
+            x, y = nx, ny
+    elif el == 'wind':
+        for k in range(5):
+            base = (ph + k / 5) % 1
+            y0 = h - 2 - base * (h - 6)
+            for i in range(12):
+                a = i / 11 * math.pi + k
+                dot(w / 2 + math.cos(a) * 7, y0 - math.sin(a) * 3 - i * 0.2, 3 if 2 < i < 9 else 1)
+    else:   # sagrado: motas y cruces de luz que suben
+        for y in range(2, h - 2):
+            if (y + f) % 3 == 0:
+                dot(w / 2 - 3, y, 2), dot(w / 2 + 2, y, 2)
+        for k in range(7):
+            t = (ph + k / 7) % 1
+            x, y = w / 2 + math.sin(k * 2.4) * 7, h - 4 - t * (h - 8)
+            dot(x, y, 4), dot(x, y - 1, 3), dot(x, y + 1, 3), dot(x - 1, y, 2), dot(x + 1, y, 2)
+            if t < 0.5:
+                dot(x, y - 2, 1), dot(x, y + 2, 1)
+    return im
+
+
 def build():
     out = {}
     for el, ramp in RAMP.items():
@@ -902,6 +993,9 @@ def build():
     out['orb_blood'] = sheet([orb_frame(f, 8, RAMP['blood'], 6, 0.2) for f in range(8)])
     out['orb_steel'] = sheet([orb_frame(f, 8, RAMP['steel'], 4, 0.0) for f in range(8)])
     out['talisman'] = talisman_texture()
+    # lo que envuelve a un arma o a un cuerpo encendido
+    for el in ('fire', 'ice', 'lightning', 'wind', 'umbra', 'holy', 'aura'):
+        out['edge_' + el] = sheet([edge_frame(f, 8, el) for f in range(8)])
     # los elementos con los que pelean los caballeros y el mago de rayo: el juego entero de piezas
     for i, el in enumerate(('aura', 'lightning', 'wind', 'fire', 'ice', 'water', 'arcane')):
         r = RAMP[el]

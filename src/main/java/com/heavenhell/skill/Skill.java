@@ -189,7 +189,7 @@ public final class Skill {
             return Source.RELIC;
         }
         boolean magicKnight = subclass == Subclass.GALE_KNIGHT || subclass == Subclass.STORM_KNIGHT
-                || subclass == Subclass.FLAME_KNIGHT;
+                || subclass == Subclass.FLAME_KNIGHT || subclass == Subclass.FROST_KNIGHT;
         return magicKnight || readsTomes(systemClass) ? Source.TOME : Source.DEED;
     }
 

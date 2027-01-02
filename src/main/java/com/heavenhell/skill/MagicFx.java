@@ -24,6 +24,8 @@ public final class MagicFx {
     public static final int STORM = 9;
     public static final int FLAME = 10;
     public static final int ARCANE = 11;
+    public static final int FROST = 12;
+    public static final int TIDE = 13;
 
     // tipos
     /** Poder que se junta en un punto (la mano) antes de lanzar. */

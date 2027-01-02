@@ -61,6 +61,10 @@ public final class ClientModEvents {
                 com.heavenhell.registry.ModItems.SKILL_GRIMOIRE.get(),
                 new net.minecraft.resources.ResourceLocation(HeavenHellMod.MODID, "school"),
                 (stack, level, entity, seed) -> com.heavenhell.item.SkillGrimoireItem.schoolIndex(stack)));
+        event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(
+                com.heavenhell.registry.ModItems.CONJURED_BLADE.get(),
+                new net.minecraft.resources.ResourceLocation(HeavenHellMod.MODID, "element"),
+                (stack, level, entity, seed) -> com.heavenhell.item.ConjuredBladeItem.element(stack) / 10.0F));
     }
 
     @SubscribeEvent
@@ -69,6 +73,7 @@ public final class ClientModEvents {
             net.minecraft.client.renderer.entity.LivingEntityRenderer<?, ?> renderer = event.getSkin(skin);
             if (renderer instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer players) {
                 players.addLayer(new com.heavenhell.client.render.FormLayer(players));
+                players.addLayer(new AuraClient.Layer(players));
             }
         }
     }
@@ -92,6 +97,7 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.SPELL_BOLT.get(), com.heavenhell.client.render.SpellBoltRenderer::new);
         event.registerEntityRenderer(ModEntities.MOB_SPELL.get(), com.heavenhell.client.render.MobSpellRenderer::new);
         event.registerEntityRenderer(ModEntities.ARCANE.get(), com.heavenhell.client.render.ArcaneRenderer::new);
+        event.registerEntityRenderer(ModEntities.SPIRIT_BLADE.get(), com.heavenhell.client.render.SpiritBladeRenderer::new);
         event.registerEntityRenderer(ModEntities.BARRIER.get(), com.heavenhell.client.render.BarrierRenderer::new);
         event.registerEntityRenderer(ModEntities.SPELL_FORM.get(), com.heavenhell.client.render.SpellFormRenderer::new);
         event.registerEntityRenderer(ModEntities.RIFT_LARVA.get(), ctx -> new RiftMobRenderer<RiftLarvaEntity, RiftLarvaModel>(

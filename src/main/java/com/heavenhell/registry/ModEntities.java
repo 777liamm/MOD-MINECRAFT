@@ -70,6 +70,11 @@ public final class ModEntities {
                     .noSave()
                     .build("arcane"));
 
+    /** La espada de hielo que el mago hace flotar y dirige. */
+    public static final RegistryObject<EntityType<com.heavenhell.entity.SpiritBladeEntity>> SPIRIT_BLADE = ENTITIES.register("spirit_blade",
+            () -> EntityType.Builder.<com.heavenhell.entity.SpiritBladeEntity>of(com.heavenhell.entity.SpiritBladeEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F).clientTrackingRange(10).updateInterval(1).fireImmune().noSave().build("spirit_blade"));
+
     public static final RegistryObject<EntityType<com.heavenhell.entity.BarrierEntity>> BARRIER = ENTITIES.register("barrier",
             () -> EntityType.Builder.<com.heavenhell.entity.BarrierEntity>of(com.heavenhell.entity.BarrierEntity::new, MobCategory.MISC)
                     .sized(0.4F, 0.4F)

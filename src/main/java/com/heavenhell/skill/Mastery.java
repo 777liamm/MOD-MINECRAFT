@@ -25,6 +25,15 @@ public final class Mastery {
     private Mastery() {
     }
 
+    /** Maestría con la espada: los caballeros pegan un 20 % más; los magos, un 10 % menos. */
+    public static double sword(SystemClass cls) {
+        return switch (cls) {
+            case KNIGHT, DARK_KNIGHT, DIVINE_KNIGHT -> 1.2D;
+            case MAGE, DARK_MAGE, DIVINE_MAGE -> 0.9D;
+            default -> 1.0D;
+        };
+    }
+
     public static void add(ServerPlayer player, int amount) {
         PlayerSystemData data = ModCapabilities.get(player);
         if (data.getSystemClass() == SystemClass.NONE || Skill.readsTomes(data.getSystemClass())) {

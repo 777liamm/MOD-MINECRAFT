@@ -55,7 +55,7 @@ public class SkillGrimoireItem extends Item {
         if (spec != Subclass.NONE) {
             return switch (spec) {
                 case PYROMANCER, FLAME_KNIGHT -> "fire";
-                case CRYOMANCER -> "ice";
+                case CRYOMANCER, FROST_KNIGHT -> "ice";
                 case AEROMANCER, GALE_KNIGHT -> "wind";
                 case HYDROMANCER -> "water";
                 case ELECTROMANCER, STORM_KNIGHT -> "lightning";

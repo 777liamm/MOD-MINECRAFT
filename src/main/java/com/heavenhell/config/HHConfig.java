@@ -103,7 +103,7 @@ public final class HHConfig {
 
             pvpDamage = builder
                     .comment("Fraccion del daño entre jugadores despertados (0.6 = 60 %). Evita duelos de un solo golpe.")
-                    .defineInRange("pvpDamage", 0.60D, 0.1D, 1.0D);
+                    .defineInRange("pvpDamage", 0.45D, 0.1D, 1.0D);
 
             veilEnabled = builder
                     .comment("Las criaturas del Otro Mundo reciben menos daño de golpes y armas sin maná.")

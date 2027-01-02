@@ -590,27 +590,35 @@ final class MageSkills {
         MagicFx.send(level, MagicFx.STORM, MagicFx.ARC, from, to.subtract(from), 1.0F);
     }
 
+    /** Una lanza de rayo: se la ve salir y viajar, y deja el aire chisporroteando detrás. */
     private static boolean sparkBolt(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
-        conjure(player, SwordAnim.CAST_BOLT, Element.LIGHTNING, 4, () -> {
+        conjure(player, SwordAnim.CAST_BOLT, Element.LIGHTNING, 5, () -> {
             ServerLevel level = player.serverLevel();
-            Vec3 from = hand(player);
-            Vec3 look = player.getLookAngle();
-            LivingEntity target = SpellUtil.targetInSight(player, 30.0D, 0.985D);
-            Vec3 end;
-            if (target != null && !SpellUtil.isAlly(player, target)) {
-                end = middle(target);
-                SpellUtil.hurt(player, target, 7.0F);
-            } else {
-                end = player.pick(30.0D, 1.0F, false).getLocation();
+            ArcaneEntity bolt = ArcaneEntity.spawn(player, Kind.BOLT, hand(player), player.getLookAngle().scale(1.3D),
+                    (hit, at) -> {
+                        ArcaneEntity.impact(player, Element.LIGHTNING, at);
+                        MagicFx.burst(level, MagicFx.STORM, at, 0.5F);
+                        if (hit != null && !SpellUtil.isAlly(player, hit)) {
+                            SpellUtil.hurt(player, hit, 7.0F);
+                            arc(level, at, at.add(0.0D, -1.2D, 0.0D));
+                        }
+                        SpellUtil.soundAt(level, at, SoundEvents.FIREWORK_ROCKET_TWINKLE, 0.8F, 1.8F);
+                    });
+            Vec3[] last = {bolt.position()};
+            for (int t = 2; t <= 24; t += 2) {
+                SkillManager.schedule(t, () -> {
+                    if (bolt.isAlive()) {
+                        arc(level, last[0], bolt.position());
+                        last[0] = bolt.position();
+                    }
+                });
             }
-            arc(level, from, end);
-            MagicFx.burst(level, MagicFx.STORM, end.subtract(look.scale(0.2D)), 0.25F);
             SpellUtil.sound(player, SoundEvents.TRIDENT_THUNDER, 0.35F, 2.0F);
-            SpellUtil.soundAt(level, end, SoundEvents.FIREWORK_ROCKET_TWINKLE, 0.8F, 1.8F);
         });
         return true;
     }
 
+    /** Una carrera a velocidad de relámpago: se ve el recorrido, y quien queda en el camino recibe la descarga. */
     private static boolean voltStep(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
         Vec3 to = SpellUtil.blinkDestination(player, 12.0D, 1.5D);
         if (to == null) {
@@ -618,12 +626,34 @@ final class MageSkills {
         }
         ServerLevel level = player.serverLevel();
         Vec3 from = player.position();
-        arc(level, from.add(0.0D, 1.0D, 0.0D), to.add(0.0D, 1.0D, 0.0D));
-        player.connection.teleport(to.x, to.y, to.z, player.getYRot(), player.getXRot());
-        player.fallDistance = 0.0F;
-        MagicFx.shock(level, MagicFx.STORM, to, 3.5D);
-        for (LivingEntity e : burst(player, to.add(0.0D, 1.0D, 0.0D), 3.5D, 6.0F)) {
-            arc(level, to.add(0.0D, 1.0D, 0.0D), middle(e));
+        Vec3 step = to.subtract(from).scale(1.0D / 6.0D);
+        Set<Integer> done = new HashSet<>();
+        Auras.body(player, Auras.LIGHTNING, 30);
+        for (int i = 1; i <= 6; i++) {
+            int n = i;
+            SkillManager.schedule(i, () -> {
+                if (!SpellUtil.valid(player)) {
+                    return;
+                }
+                Vec3 before = from.add(step.scale(n - 1));
+                Vec3 now = from.add(step.scale(n));
+                if (!level.noCollision(player, player.getBoundingBox().move(now.subtract(player.position())))) {
+                    return;
+                }
+                player.connection.teleport(now.x, now.y, now.z, player.getYRot(), player.getXRot());
+                player.fallDistance = 0.0F;
+                arc(level, before.add(0.0D, 1.1D, 0.0D), now.add(0.0D, 1.1D, 0.0D));
+                arc(level, before.add(0.0D, 0.2D, 0.0D), now.add(0.0D, 0.6D, 0.0D));
+                for (LivingEntity e : SpellUtil.around(player, now.add(0.0D, 1.0D, 0.0D), 2.2D)) {
+                    if (!SpellUtil.isAlly(player, e) && done.add(e.getId())) {
+                        SpellUtil.hurt(player, e, 6.0F);
+                        arc(level, now.add(0.0D, 1.0D, 0.0D), middle(e));
+                    }
+                }
+                if (n == 6) {
+                    MagicFx.shock(level, MagicFx.STORM, now, 3.5D);
+                }
+            });
         }
         SpellUtil.sound(player, SoundEvents.TRIDENT_THUNDER, 0.6F, 1.8F);
         return true;
@@ -634,7 +664,7 @@ final class MageSkills {
         if (first == null || SpellUtil.isAlly(player, first)) {
             return false;
         }
-        conjure(player, SwordAnim.CAST_BOLT, Element.LIGHTNING, 6, () -> {
+        conjure(player, SwordAnim.CAST_BOLT, Element.LIGHTNING, 8, () -> {
             ServerLevel level = player.serverLevel();
             Set<Integer> done = new HashSet<>();
             Vec3 from = hand(player);
@@ -644,12 +674,19 @@ final class MageSkills {
                 Vec3 start = from;
                 float damage = 9.0F - i;
                 done.add(target.getId());
-                SkillManager.schedule(1 + i * 2, () -> {
+                // cada salto se ve por separado y la cadena entera queda encendida un momento
+                SkillManager.schedule(1 + i * 5, () -> {
                     if (SpellUtil.valid(player) && target.isAlive()) {
                         arc(level, start, middle(target));
                         SpellUtil.hurt(player, target, damage);
-                        MagicFx.burst(level, MagicFx.STORM, middle(target), 0.3F);
+                        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 2));
+                        MagicFx.burst(level, MagicFx.STORM, middle(target), 0.4F);
                         SpellUtil.soundAt(level, target.position(), SoundEvents.TRIDENT_THUNDER, 0.3F, 2.0F);
+                    }
+                });
+                SkillManager.schedule(11 + i * 5, () -> {
+                    if (SpellUtil.valid(player) && target.isAlive()) {
+                        arc(level, start, middle(target));
                     }
                 });
                 from = middle(target);
@@ -673,6 +710,13 @@ final class MageSkills {
         for (LivingEntity e : burst(player, at.add(0.0D, 1.0D, 0.0D), 3.0D, damage)) {
             e.setDeltaMovement(e.getDeltaMovement().x, 0.5D, e.getDeltaMovement().z);
             e.hurtMarked = true;
+        }
+        for (int t = 5; t <= 30; t += 5) {
+            SkillManager.schedule(t, () -> {
+                double a = player.getRandom().nextDouble() * Math.PI * 2.0D;
+                Vec3 edge = at.add(Math.cos(a) * 2.6D, 0.15D, Math.sin(a) * 2.6D);
+                arc(level, at.add(0.0D, 0.15D, 0.0D), edge);
+            });
         }
         SpellUtil.soundAt(level, at, SoundEvents.LIGHTNING_BOLT_THUNDER, 0.8F, 1.4F);
         SpellUtil.soundAt(level, at, SoundEvents.GENERIC_EXPLODE, 0.5F, 1.6F);

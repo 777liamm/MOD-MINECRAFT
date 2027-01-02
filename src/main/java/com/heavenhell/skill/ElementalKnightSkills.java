@@ -45,6 +45,11 @@ final class ElementalKnightSkills {
         add("thunder_drop", Subclass.STORM_KNIGHT, Skill.Kind.ACTIVE, 14, 34, 220, ElementalKnightSkills::thunderDrop);
         add("storm_god", Subclass.STORM_KNIGHT, Skill.Kind.ULTIMATE, 20, 70, 900, ElementalKnightSkills::stormGod);
 
+        add("frost_cleave", Subclass.FROST_KNIGHT, Skill.Kind.ACTIVE, 10, 22, 80, ElementalKnightSkills::frostCleave);
+        add("ice_skate", Subclass.FROST_KNIGHT, Skill.Kind.ACTIVE, 10, 16, 120, ElementalKnightSkills::iceSkate);
+        add("glacial_guard", Subclass.FROST_KNIGHT, Skill.Kind.ACTIVE, 12, 30, 360, ElementalKnightSkills::glacialGuard);
+        add("winter_field", Subclass.FROST_KNIGHT, Skill.Kind.ULTIMATE, 20, 70, 800, ElementalKnightSkills::winterField);
+
         add("flame_cut", Subclass.FLAME_KNIGHT, Skill.Kind.ACTIVE, 10, 24, 90, ElementalKnightSkills::flameCut);
         add("blaze_combo", Subclass.FLAME_KNIGHT, Skill.Kind.ACTIVE, 10, 22, 110, ElementalKnightSkills::blazeCombo);
         add("flame_burst", Subclass.FLAME_KNIGHT, Skill.Kind.ACTIVE, 12, 30, 200, ElementalKnightSkills::flameBurst);
@@ -405,6 +410,8 @@ final class ElementalKnightSkills {
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200, 3, false, false));
         player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 200, 1, false, false));
         SpellUtil.sound(player, SoundEvents.LIGHTNING_BOLT_THUNDER, 1.0F, 0.7F);
+        Auras.body(player, Auras.LIGHTNING, 200);
+        Auras.weapon(player, Auras.LIGHTNING, 200);
         float damage = (float) (3.0D + 0.5D * weapon(player));
         for (int t = 14; t <= 200; t += 8) {
             later(player, t, () -> {
@@ -418,6 +425,105 @@ final class ElementalKnightSkills {
                         SpellUtil.sound(player, SoundEvents.TRIDENT_THUNDER, 0.25F, 2.0F);
                     }
                 }
+            });
+        }
+        return true;
+    }
+
+    // ------------------------------------------------------------------ escarcha
+
+    private static void chill(LivingEntity e, int ticks, int level) {
+        e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, level));
+        e.setTicksFrozen(Math.max(e.getTicksFrozen(), ticks * 3));
+    }
+
+    /** Tajo que hace brotar púas de hielo en línea delante de la espada. */
+    private static boolean frostCleave(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
+        if (!armed(player, state)) {
+            return false;
+        }
+        SwordAnim.KNIGHT_REND.play(player);
+        float damage = (float) (4.0D + 0.9D * weapon(player) * Mastery.sword(data.getSystemClass()));
+        ServerLevel level = player.serverLevel();
+        Vec3 dir = flat(player);
+        Vec3 start = player.position();
+        Set<Integer> done = new HashSet<>();
+        for (int i = 1; i <= 7; i++) {
+            int n = i;
+            later(player, 9 + i * 2, () -> {
+                Vec3 at = start.add(dir.scale(n * 1.3D));
+                MagicFx.erupt(level, MagicFx.FROST, at, 0.6D, 1.4D + n * 0.18D);
+                SpellUtil.soundAt(level, at, SoundEvents.GLASS_BREAK, 0.6F, 0.7F + n * 0.08F);
+                for (LivingEntity e : SpellUtil.around(player, at.add(0.0D, 1.0D, 0.0D), 1.7D)) {
+                    if (!SpellUtil.isAlly(player, e) && done.add(e.getId())) {
+                        SpellUtil.hurt(player, e, damage);
+                        chill(e, 60, 2);
+                        push(e, 0.0D, 0.45D, 0.0D);
+                    }
+                }
+            });
+        }
+        return true;
+    }
+
+    /** Patina sobre su propio hielo: unos segundos de velocidad para rodear y ponerse a la espalda. */
+    private static boolean iceSkate(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 80, 4, false, false));
+        ServerLevel level = player.serverLevel();
+        SpellUtil.sound(player, SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, 0.7F);
+        for (int t = 1; t <= 80; t += 4) {
+            later(player, t, () -> {
+                Vec3 at = player.position();
+                MagicFx.send(level, MagicFx.FROST, MagicFx.WAVE, at, new Vec3(1.2D, 0.0D, 0.0D), 0.3F);
+                for (LivingEntity e : SpellUtil.around(player, at.add(0.0D, 1.0D, 0.0D), 1.8D)) {
+                    if (!SpellUtil.isAlly(player, e)) {
+                        chill(e, 40, 1);
+                    }
+                }
+            });
+        }
+        return true;
+    }
+
+    /** Guardia de hielo: aguanta más, y quien se le acerque queda escarchado. */
+    private static boolean glacialGuard(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
+        SwordAnim.CAST_HOLD.play(player);
+        ServerLevel level = player.serverLevel();
+        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 160, 1, false, false));
+        player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 160, 1, false, false));
+        Auras.body(player, Auras.ICE, 160);
+        SpellUtil.sound(player, SoundEvents.GLASS_PLACE, 1.0F, 0.5F);
+        for (int t = 1; t <= 160; t += 20) {
+            later(player, t, () -> {
+                MagicFx.send(level, MagicFx.FROST, MagicFx.SWEEP, player.position(), new Vec3(3.0D, 0.0D, 0.0D), 0.5F);
+                for (LivingEntity e : SpellUtil.around(player, player.position().add(0.0D, 1.0D, 0.0D), 3.2D)) {
+                    if (!SpellUtil.isAlly(player, e)) {
+                        chill(e, 30, 2);
+                    }
+                }
+            });
+        }
+        return true;
+    }
+
+    /** El invierno alrededor: el suelo se hiela, los enemigos casi no se mueven y las púas los castigan. */
+    private static boolean winterField(ServerPlayer player, PlayerSystemData data, PlayerSkillState state) {
+        SwordAnim.CAST_GROUND.play(player);
+        ServerLevel level = player.serverLevel();
+        Vec3 at = player.position();
+        MagicFx.sigil(level, MagicFx.FROST, at, 8.0D, 100);
+        ArcaneEntity.charge(player, Element.ICE, 20);
+        float damage = (float) (3.0D + 0.4D * weapon(player));
+        for (int t = 20; t <= 160; t += 10) {
+            later(player, t, () -> {
+                MagicFx.wave(level, MagicFx.FROST, at, 8.0D);
+                double a = player.getRandom().nextDouble() * Math.PI * 2.0D;
+                double d = 1.5D + player.getRandom().nextDouble() * 6.0D;
+                MagicFx.erupt(level, MagicFx.FROST, at.add(Math.cos(a) * d, 0.0D, Math.sin(a) * d), 0.8D, 2.6D);
+                for (LivingEntity e : blast(player, at.add(0.0D, 1.0D, 0.0D), 8.0D, damage)) {
+                    chill(e, 30, 3);
+                }
+                SpellUtil.soundAt(level, at, SoundEvents.GLASS_BREAK, 0.7F, 0.6F);
             });
         }
         return true;
@@ -501,6 +607,7 @@ final class ElementalKnightSkills {
             return false;
         }
         state.runeUntil = player.level().getGameTime() + 240L;
+        Auras.weapon(player, Auras.FIRE, 240);
         SwordAnim.DARK_EDGE_PLAIN.play(player);
         ArcaneEntity.charge(player, Element.FIRE, 12);
         MagicFx.ascend(player.serverLevel(), MagicFx.FLAME, player.position(), 1.0D);

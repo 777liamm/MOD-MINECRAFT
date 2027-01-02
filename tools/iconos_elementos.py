@@ -6,7 +6,7 @@ from PIL import Image
 OUT = 'src/main/resources/assets/heavenhell/textures/skill/'
 RAMPS = {
     'viento': ('06281e', '1f8a66', '6ee0a8', 'eafff0'),
-    'rayo': ('0c0c38', '2f48d8', '4ca8ff', 'fff27a'),
+    'rayo': ('2a1050', '8a48e8', 'ffdf3a', 'fff7b0'),
     'fuego': ('2a0604', 'b8300a', 'ff8a14', 'fff27a'),
     'hielo': ('06163a', '2a6ad0', '74d0ff', 'eeffff'),
     'agua': ('040c34', '1c44b0', '2e86e8', 'b8ecff'),

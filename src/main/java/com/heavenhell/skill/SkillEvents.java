@@ -112,6 +112,14 @@ public final class SkillEvents {
         }
         PlayerSkillState state = SkillManager.state(player);
         long now = player.level().getGameTime();
+        // Solo golpes de arma: el daño de los hechizos también llega con el jugador como causante.
+        if (source.is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK)
+                && player.getMainHandItem().getItem() instanceof SwordItem) {
+            event.setAmount((float) (event.getAmount() * Mastery.sword(data.getSystemClass())));
+            if (player.getMainHandItem().getItem() instanceof com.heavenhell.item.ConjuredBladeItem) {
+                ConjuredSkills.onBladeHit(player, state, event.getEntity(), player.getMainHandItem());
+            }
+        }
 
         if (data.getSystemClass() == SystemClass.DARK_KNIGHT) {
             if (player.getMainHandItem().getItem() instanceof SwordItem) {
@@ -133,8 +141,7 @@ public final class SkillEvents {
             }
         } else if (data.getSystemClass() == SystemClass.KNIGHT) {
             if (player.getMainHandItem().getItem() instanceof SwordItem) {
-                // Disciplina: la espada en su mano pega más; la afinidad se nota en cada golpe.
-                event.setAmount(event.getAmount() * 1.15F);
+                // La afinidad se nota en cada golpe (la maestría ya se sumó arriba).
                 if (event.getSource().getDirectEntity() == player) {
                     affinityHit(player, data.getSubclass(), event.getEntity(), state.runeUntil >= now);
                     if (state.runeUntil >= now) {

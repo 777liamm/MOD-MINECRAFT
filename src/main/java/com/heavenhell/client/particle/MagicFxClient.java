@@ -58,17 +58,17 @@ public final class MagicFxClient {
             case MagicFx.ASCEND -> 26;
             case MagicFx.WAVE -> 16;
             case MagicFx.MARK -> 22;
-            case MagicFx.BURST -> 16;
+            case MagicFx.BURST -> 22;
             case MagicFx.GATHER -> 14;
             case MagicFx.BEAM -> 12;
             case MagicFx.SIGIL -> Math.max(4, Math.min(100, (int) dy + 6));
-            case MagicFx.ERUPT -> 18;
-            case MagicFx.SHOCK -> 20;
-            case MagicFx.SWEEP -> 11;
+            case MagicFx.ERUPT -> 26;
+            case MagicFx.SHOCK -> 30;
+            case MagicFx.SWEEP -> 15;
             case MagicFx.LANE -> Math.max(3, (int) (power * 40.0F));
             case MagicFx.FEATHERS -> 46;
-            case MagicFx.CLEAVE -> 12;
-            case MagicFx.ARC -> 8;
+            case MagicFx.CLEAVE -> 16;
+            case MagicFx.ARC -> 16;
             default -> 10;
         };
         ACTIVE.add(new Fx(school, kind, new Vec3(x, y, z), new Vec3(dx, dy, dz), Math.max(0.0F, Math.min(1.0F, power)),
