@@ -409,6 +409,9 @@ public final class BotTest {
         if (part("fotos")) {
             photos();
         }
+        if (PARTS.contains("nuevas")) {
+            newShots();
+        }
     }
 
     /** Muestra cada hechizo de criatura delante de la cámara: si alguno no se puede dibujar, se ve acá. */
@@ -794,6 +797,105 @@ public final class BotTest {
         if (PARTS.contains("cuerpo")) {
             gate(camera);
         }
+    }
+
+    /** Las espadas invocadas, las armas encendidas y el rayo: de frente y como las ve el jugador. */
+    private static void newShots() {
+        Entity[] camera = new Entity[1];
+        run(p -> {
+            goHome(p);
+            clearAround(p);
+            p.getInventory().clearContent();
+            p.getAbilities().invulnerable = true;
+            ArmorStand stand = EntityType.ARMOR_STAND.create(p.serverLevel());
+            stand.moveTo(home.getX() - 2.4D, home.getY() + 0.5D, home.getZ() + 3.0D, -140.0F, 12.0F);
+            stand.setYHeadRot(-140.0F);
+            stand.setInvisible(true);
+            stand.setNoGravity(true);
+            p.serverLevel().addFreshEntity(stand);
+            camera[0] = stand;
+        });
+        pause(40);
+        shots(camera, false, "ice_blade", SystemClass.KNIGHT, Subclass.FROST_KNIGHT, 2.4D, 20, 40);
+        swings("ice_blade");
+        shots(camera, true, "ice_blade", SystemClass.KNIGHT, Subclass.FROST_KNIGHT, 2.4D, 20, 34);
+        shots(camera, false, "aura_blade", SystemClass.KNIGHT, Subclass.AURA_KNIGHT, 2.4D, 20, 40);
+        swings("aura_blade");
+        shots(camera, true, "aura_blade", SystemClass.KNIGHT, Subclass.AURA_KNIGHT, 2.4D, 20, 34);
+        shots(camera, false, "burning_blade", SystemClass.KNIGHT, Subclass.FLAME_KNIGHT, 5.0D, 16, 30);
+        shots(camera, true, "burning_blade", SystemClass.KNIGHT, Subclass.FLAME_KNIGHT, 5.0D, 16, 30);
+        shots(camera, false, "floating_ice_blade", SystemClass.MAGE, Subclass.CRYOMANCER, 6.0D, 10, 18, 22, 40);
+        shots(camera, false, "frost_cleave", SystemClass.KNIGHT, Subclass.FROST_KNIGHT, 7.0D, 14, 20, 26);
+        shots(camera, false, "glacial_guard", SystemClass.KNIGHT, Subclass.FROST_KNIGHT, 2.6D, 10, 40);
+        shots(camera, false, "winter_field", SystemClass.KNIGHT, Subclass.FROST_KNIGHT, 5.0D, 24, 52, 90);
+        shots(camera, false, "godspeed", SystemClass.MAGE, Subclass.ELECTROMANCER, 2.0D, 6, 20, 40);
+        shots(camera, false, "spark_bolt", SystemClass.MAGE, Subclass.ELECTROMANCER, 9.0D, 7, 10, 13);
+        shots(camera, false, "chain_lightning", SystemClass.MAGE, Subclass.ELECTROMANCER, 6.0D, 10, 14, 20);
+        shots(camera, false, "thunderstrike", SystemClass.MAGE, Subclass.ELECTROMANCER, 5.0D, 16, 20, 30);
+    }
+
+    private static void shots(Entity[] camera, boolean first, String id, SystemClass cls, Subclass sub, double distance,
+                              int... at) {
+        run(p -> {
+            goHome(p);
+            p.serverLevel().getEntitiesOfClass(Entity.class, p.getBoundingBox().inflate(60.0D),
+                    e -> !(e instanceof ServerPlayer) && e != camera[0]).forEach(Entity::discard);
+            p.getInventory().clearContent();
+            p.removeAllEffects();
+            become(p, cls, sub, 80);
+            // la espada invocada necesita la mano libre; las demás pelean con la del mod
+            if (!id.contains("blade") || id.equals("burning_blade")) {
+                p.setItemInHand(InteractionHand.MAIN_HAND, weapon(cls));
+            }
+            ModCapabilities.get(p).setEquipped(0, id);
+            AwakeningManager.sync(p);
+            p.connection.teleport(p.getX(), p.getY(), p.getZ(), 0.0F, first ? 8.0F : 6.0F);
+            spawnDummy(p, distance, 1024.0D);
+            Minecraft mc = Minecraft.getInstance();
+            int stand = camera[0].getId();
+            mc.execute(() -> {
+                mc.options.hideGui = true;
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                Entity view = first ? mc.player : mc.level.getEntity(stand);
+                if (view != null) {
+                    mc.setCameraEntity(view);
+                }
+            });
+        });
+        pause(25);
+        TASKS.add((p, t) -> {
+            if (t == 0) {
+                SkillManager.cast(p, 0);
+                note("nueva " + id + (first ? " (primera persona)" : ""));
+            }
+            for (int i = 0; i < at.length; i++) {
+                if (t == at[i]) {
+                    shot((first ? "n1_" : "n3_") + id + "_" + (char) ('a' + i));
+                }
+            }
+            return t >= at[at.length - 1] + 4;
+        });
+    }
+
+    /** Tres golpes con la espada invocada: comprueba que sigue en la mano y cuánto sacó cada uno. */
+    private static void swings(String id) {
+        TASKS.add((p, t) -> {
+            if (t % 14 == 2 && t < 44) {
+                p.serverLevel().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(5.0D)).stream().findFirst()
+                        .ifPresent(foe -> {
+                            face(p, foe);
+                            float before = foe.getHealth();
+                            foe.invulnerableTime = 0;
+                            p.attack(foe);
+                            note(id + ": golpe con " + p.getMainHandItem().getItem() + " = " + (before - foe.getHealth())
+                                    + (foe.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN) ? " (lento)" : ""));
+                        });
+            }
+            if (t == 33) {
+                shot("n3_" + id + "_golpe");
+            }
+            return t >= 48;
+        });
     }
 
     /** Abrir una puerta y cruzarla, fotografiado; comprueba que al final se llega al otro lado. */
