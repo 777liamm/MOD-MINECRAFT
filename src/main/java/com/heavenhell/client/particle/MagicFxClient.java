@@ -68,7 +68,7 @@ public final class MagicFxClient {
             case MagicFx.LANE -> Math.max(3, (int) (power * 40.0F));
             case MagicFx.FEATHERS -> 46;
             case MagicFx.CLEAVE -> 16;
-            case MagicFx.ARC -> 16;
+            case MagicFx.ARC -> 22;
             default -> 10;
         };
         ACTIVE.add(new Fx(school, kind, new Vec3(x, y, z), new Vec3(dx, dy, dz), Math.max(0.0F, Math.min(1.0F, power)),

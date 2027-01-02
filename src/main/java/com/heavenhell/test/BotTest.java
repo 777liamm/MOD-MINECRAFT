@@ -832,6 +832,15 @@ public final class BotTest {
         shots(camera, false, "spark_bolt", SystemClass.MAGE, Subclass.ELECTROMANCER, 9.0D, 7, 10, 13);
         shots(camera, false, "chain_lightning", SystemClass.MAGE, Subclass.ELECTROMANCER, 6.0D, 10, 14, 20);
         shots(camera, false, "thunderstrike", SystemClass.MAGE, Subclass.ELECTROMANCER, 5.0D, 16, 20, 30);
+        shots(camera, false, "static_net", SystemClass.MAGE, Subclass.ELECTROMANCER, 6.0D, 20, 50);
+        shots(camera, false, "void_well", SystemClass.DARK_MAGE, Subclass.NONE, 7.0D, 20, 50);
+        shots(camera, false, "sanctuary", SystemClass.SAINT, Subclass.NONE, 4.0D, 30);
+        shots(camera, false, "fire_wall", SystemClass.MAGE, Subclass.PYROMANCER, 7.0D, 24, 50);
+        shots(camera, false, "ice_floor", SystemClass.MAGE, Subclass.CRYOMANCER, 7.0D, 30);
+        shots(camera, false, "light_walls", SystemClass.DIVINE_MAGE, Subclass.NONE, 7.0D, 30);
+        shots(camera, false, "weapon_field", SystemClass.WEAPON_MASTER, Subclass.NONE, 7.0D, 30, 60);
+        shots(camera, false, "dawn_verdict", SystemClass.DIVINE_KNIGHT, Subclass.NONE, 7.0D, 16, 30);
+        shots(camera, false, "barrier_cage", SystemClass.BARRIER_MASTER, Subclass.NONE, 6.0D, 30);
     }
 
     private static void shots(Entity[] camera, boolean first, String id, SystemClass cls, Subclass sub, double distance,

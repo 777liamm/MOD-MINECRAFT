@@ -32,8 +32,8 @@ RAMP.update({
     'steel': [rgb(x) for x in ('2e405a', '5c7ca4', '98c0de', 'daf2ff', 'ffffff')],
     # aura del cuerpo: ámbar cálido con centro casi blanco
     'aura': [rgb(x) for x in ('5a2408', 'a8521a', 'e8953a', 'ffd9a0', 'fffaf0')],
-    # rayo: borde violeta, cuerpo amarillo limón y centro blanco
-    'lightning': [rgb(x) for x in ('4a1f80', '9a62e8', 'ffdf3a', 'fff7b0', 'ffffff')],
+    # rayo: celeste por fuera y blanco por dentro
+    'lightning': [rgb(x) for x in ('0a5a9c', '22b4f0', '5fe0ff', 'd4fbff', 'ffffff')],
 })
 # llamas demoníacas: filo encendido y corazón negro
 VOID = [rgb(x) for x in ('d8306a', '8c1a74', '50105c', '26083a', '0a0210')]

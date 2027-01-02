@@ -24,6 +24,7 @@ public final class Skills {
         SwordsmanSkills.register();
         ElementalKnightSkills.register();
         ConjuredSkills.register();
+        NewSkills.register();
         GeneralSkills.register();
     }
 

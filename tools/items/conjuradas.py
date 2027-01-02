@@ -177,7 +177,7 @@ def main(out):
     for el, hacer in ESPADAS:
         n = 'conjured_' + el
         f = hacer()
-        print(n, F.guardar(n, f, F.pantalla(f, 15, 0.75, 55, 0.5)), 'cubos')
+        print(n, F.guardar(n, f, F.pantalla(f, 15, 0.6, 55, 0.5)), 'cubos')
         vistas.append(F.vista(n, size=(420, 900), escala=19.0))
         manos.append(F.en_mano(n))
     with open(F.ASSETS + 'models/item/conjured_ice.json') as fh:

@@ -12,6 +12,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 
+import java.util.List;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
@@ -35,6 +37,7 @@ public final class SchoolVfx {
     private static final Map<Element, Vfx.Sheet> LINK = school("link_", 1);
     private static final Map<Element, Vfx.Sheet> TRAIL = school("trail_", 4);
     private static final Vfx.Sheet RIBBON = Vfx.Sheet.of("streak_white", 1);
+    private static final Vfx.Sheet SOLID = Vfx.Sheet.of("solid", 1);
     private static final Vfx.Sheet SHARD = Vfx.Sheet.of("crystal_white", 1);
     private static final Vfx.Sheet TALISMAN = Vfx.Sheet.of("talisman", 1);
     private static final Vfx.Sheet FEATHER = Vfx.Sheet.of("feather_abyss", 1);
@@ -72,7 +75,7 @@ public final class SchoolVfx {
             case BLOOD -> 0xD01828;
             case ABYSS -> 0x8A58F0;
             case AURA -> 0xFFAA48;
-            case LIGHTNING -> 0xFFDF3A;
+            case LIGHTNING -> 0x4FD8FF;
             case FIRE -> 0xFF6A18;
             case WIND -> 0x8AE8B8;
             case ICE -> 0x9AE0FF;
@@ -507,7 +510,7 @@ public final class SchoolVfx {
             curve(v, SLASH.get(el), frame, half * 1.04F, scale * 1.08F, 0.6F, true);
             if (variant == AuraSlashEntity.STORM) {
                 jagged(v, el, new Vec3(-half, 0, -1.2F * scale), new Vec3(half, 0, -1.2F * scale), 0.5F * scale,
-                        0.09F * scale, (int) age + e.getId(), 1.0F);
+                        0.09F * scale, 1.0F, (int) age + e.getId(), 1.0F);
             } else if (variant == AuraSlashEntity.WIND) {
                 curve(v, SLASH.get(el), 2, half * 0.7F, scale * 0.55F, 0.8F, true);
             } else if (variant == AuraSlashEntity.FLAME) {
@@ -643,54 +646,73 @@ public final class SchoolVfx {
     }
 
     /**
-     * Un rayo entre el origen y dir. No aparece entero: la punta viaja en un par de ticks, el trazo tiembla, suelta
-     * ramas y al final se deshace en pedazos.
+     * Un rayo entre el origen y dir: grueso y quebrado en ángulos, blanco por dentro y celeste por fuera. La punta viaja
+     * en un par de ticks, el trazo cambia de forma, suelta ramas y se apaga afinándose.
      */
     private static void arcBolt(Vfx v, Element el, float age, float life, Vec3 dir, int salt) {
         float reach = clamp01((age + 0.5F) / 3.0F);
-        float fade = clamp01((life - age) / 6.0F);
-        int seed = salt + (int) (age / 2.0F) * 31;
+        float fade = clamp01((life - age) / 7.0F);
+        int seed = salt + (int) (age / 3.0F) * 31;
         Vec3 tip = dir.scale(reach);
-        jagged(v, el, Vec3.ZERO, tip, 0.6F, 0.15F, seed, fade);
-        if (age < life * 0.6F) {
-            jagged(v, el, Vec3.ZERO, tip, 1.15F, 0.05F, seed + 7, fade * 0.75F);
-        }
+        float thick = 0.35F + 0.65F * fade;
+        List<Vec3> trunk = jagged(v, el, Vec3.ZERO, tip, 0.5F, 0.17F * thick, 0.8F, seed, fade);
         double length = dir.length();
-        for (int i = 0; i < 3; i++) {
-            double at = 0.22D + i * 0.27D;
-            if (at > reach) {
+        for (int i = 0; i < 4; i++) {
+            int at = (int) (trunk.size() * (0.15F + i * 0.2F));
+            if (at >= trunk.size() - 1) {
                 break;
             }
-            Vec3 root = dir.scale(at);
+            Vec3 root = trunk.get(at);
             Vec3 side = new Vec3(rand(i, seed + 3) - 0.5F, rand(i, seed + 4) - 0.35F, rand(i, seed + 5) - 0.5F)
-                    .scale(Math.min(2.2D, 0.6D + length * 0.18D));
-            jagged(v, el, root, root.add(side).add(dir.normalize().scale(0.5D)), 0.35F, 0.045F, seed + 11 + i, fade * 0.8F);
+                    .normalize().scale(Math.min(2.6D, 0.8D + length * 0.18D));
+            jagged(v, el, root, root.add(side).add(dir.normalize().scale(0.7D)), 0.3F, 0.085F * thick, 0.0F,
+                    seed + 11 + i, fade);
         }
         for (Vec3 at : new Vec3[]{Vec3.ZERO, tip}) {
             v.push();
             v.move(at.x, at.y, at.z);
-            v.billboard(STAR.get(el), (int) age, 0.6F, 0, W, fade, false);
-            v.billboard(HALO.get(el), 0, 1.0F, 0, W, 0.8F * fade, true);
+            v.billboard(STAR.get(el), (int) age, 0.75F, 0, W, fade, false);
+            v.billboard(HALO.get(el), 0, 1.2F, 0, W, 0.8F * fade, true);
             v.pop();
         }
     }
 
-    private static void jagged(Vfx v, Element el, Vec3 from, Vec3 to, float wobble, float width, int seed, float alpha) {
+    /**
+     * Trazo de rayo. taper dice cuánto de su grosor conserva la punta (0 termina en aguja). Devuelve los quiebres, para
+     * que las ramas salgan de ahí.
+     */
+    private static List<Vec3> jagged(Vfx v, Element el, Vec3 from, Vec3 to, float wobble, float width, float taper,
+                                     int seed, float alpha) {
         Vec3 line = to.subtract(from);
-        int steps = Mth.clamp((int) (line.length() * 1.8D) + 2, 3, 28);
-        int edge = el == Element.LIGHTNING ? 0x8A48E8 : tint(el);
-        Vec3 last = from;
+        List<Vec3> points = new ArrayList<>();
+        points.add(from);
+        if (line.lengthSqr() < 1.0E-4D) {
+            return points;
+        }
+        Vec3 along = line.normalize();
+        Vec3 side = along.cross(Math.abs(along.y) > 0.9D ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize();
+        Vec3 over = side.cross(along).normalize();
+        int steps = Mth.clamp((int) (line.length() * 1.1D) + 2, 3, 20);
         for (int i = 1; i <= steps; i++) {
             Vec3 point = from.add(line.scale(i / (double) steps));
             if (i < steps) {
-                point = point.add((rand(i, seed) - 0.5F) * wobble, (rand(i, seed + 1) - 0.5F) * wobble,
-                        (rand(i, seed + 2) - 0.5F) * wobble);
+                // zigzag: cada quiebre cae del lado contrario al anterior
+                double zig = (i % 2 == 0 ? 1.0D : -1.0D) * wobble * (0.25D + 0.75D * rand(i, seed));
+                point = point.add(side.scale(zig)).add(over.scale((rand(i, seed + 1) - 0.5F) * wobble))
+                        .add(along.scale((rand(i, seed + 2) - 0.5F) * 0.35D));
             }
-            ribbon(v, RIBBON, 0, last, point, width * 1.7F, 0, 1, edge, alpha * 0.65F, true);
-            ribbon(v, RIBBON, 0, last, point, width, 0, 1, tint(el), alpha, true);
-            ribbon(v, RIBBON, 0, last, point, width * 0.4F, 0, 1, 0xFFFFFF, alpha, true);
-            last = point;
+            points.add(point);
         }
+        for (int i = 0; i < steps; i++) {
+            float w0 = width * Mth.lerp(i / (float) steps, 1.0F, taper);
+            float w1 = width * Mth.lerp((i + 1) / (float) steps, 1.0F, taper);
+            Vec3 a = points.get(i);
+            Vec3 b = points.get(i + 1);
+            v.beam(RIBBON, a, b, w0 * 2.8F, w1 * 2.8F, 0.0F, tint(el), alpha * 0.5F, true);
+            v.beam(SOLID, a, b, w0, w1, 0.012F, tint(el), alpha, false);
+            v.beam(SOLID, a, b, w0 * 0.5F, w1 * 0.5F, 0.024F, 0xFFFFFF, alpha, false);
+        }
+        return points;
     }
 
     /** El sprite del tajo doblado: las puntas quedan atrás y el filo se adelanta un poco. */
@@ -837,6 +859,9 @@ public final class SchoolVfx {
                 v.floor(CIRCLE.get(el), 0, radius * 1.3F * out(age / 5.0F), age * 5.0F, W, fade, false);
                 v.floor(HALO.get(el), 0, radius * 1.8F * out(age / 5.0F), 0, W, 0.6F * fade, true);
                 v.pop();
+                if (v.cameraInside(radius + 0.4F, 3.0F)) {
+                    return;     // en primera persona basta con el círculo del piso
+                }
                 v.band(PILLAR.get(el), (int) age, radius, radius * 0.8F, 0.0F, 2.0F * out(age / 6.0F),
                         Math.max(1.0F, Math.round(Mth.TWO_PI * radius / 1.5F)), age * 0.02F, W, 0.8F * fade, false);
                 for (int i = 0; i < 14; i++) {
@@ -949,6 +974,9 @@ public final class SchoolVfx {
         v.move(0, 0.05D, 0);
         v.floor(CRACK, 0, radius * 1.35F, salt * 47.0F, W, clamp01((life - age) / 5.0F), false);
         v.pop();
+        if (v.cameraInside(radius + 0.4F, height)) {
+            return;
+        }
         column(v, el, age, radius * 0.6F, height, fade, salt);
         for (int i = 0; i < 3; i++) {
             float a = i * 2.1F + salt;

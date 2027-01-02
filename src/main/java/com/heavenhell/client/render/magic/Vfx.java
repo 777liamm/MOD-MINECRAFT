@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -45,6 +46,12 @@ final class Vfx {
         this.facing = facing;
         this.cameraYaw = camera.getYRot();
         this.up = new Matrix3f(pose.last().normal()).transform(new Vector3f(0.0F, 1.0F, 0.0F));
+    }
+
+    /** Si la cámara está metida dentro de este cilindro (centrado en el origen): ahí lo que lo rodea taparía todo. */
+    boolean cameraInside(float radius, float height) {
+        Vector3f eye = new Matrix4f(pose.last().pose()).invert().transformPosition(new Vector3f());
+        return eye.x * eye.x + eye.z * eye.z < radius * radius && eye.y > -0.5F && eye.y < height;
     }
 
     void push() {
@@ -118,6 +125,34 @@ final class Vfx {
     private void rect(Sheet sheet, int frame, float x0, float y0, float x1, float y1, int color, float alpha, boolean glow) {
         quad(sheet, frame, new float[]{x0, y1, 0}, new float[]{x1, y1, 0}, new float[]{x1, y0, 0}, new float[]{x0, y0, 0},
                 0, 0, 1, 1, color, alpha, glow);
+    }
+
+    /**
+     * Cinta recta de a hasta b que siempre muestra su cara a la cámara, con un grosor en cada punta. lift la acerca un
+     * poco al ojo, para apilar capas sin que parpadeen. Se estira medio grosor por punta para cerrar los quiebres.
+     */
+    void beam(Sheet sheet, Vec3 a, Vec3 b, float half0, float half1, float lift, int color, float alpha, boolean glow) {
+        Vector3f eye = new Matrix4f(pose.last().pose()).invert().transformPosition(new Vector3f());
+        Vec3 along = b.subtract(a);
+        if (along.lengthSqr() < 1.0E-6D) {
+            return;
+        }
+        along = along.normalize();
+        Vec3 view = new Vec3(eye.x, eye.y, eye.z).subtract(a.add(b).scale(0.5D)).normalize();
+        Vec3 side = along.cross(view);
+        if (side.lengthSqr() < 1.0E-6D) {
+            return;
+        }
+        side = side.normalize();
+        Vec3 near = view.scale(lift);
+        Vec3 start = a.subtract(along.scale(half0 * 0.5D)).add(near);
+        Vec3 end = b.add(along.scale(half1 * 0.5D)).add(near);
+        quad(sheet, 0, at(start.add(side.scale(half0))), at(end.add(side.scale(half1))),
+                at(end.subtract(side.scale(half1))), at(start.subtract(side.scale(half0))), 0, 0, 1, 1, color, alpha, glow);
+    }
+
+    private static float[] at(Vec3 v) {
+        return new float[]{(float) v.x, (float) v.y, (float) v.z};
     }
 
     /** Sprite que siempre mira a la cámara, centrado en el origen. */
