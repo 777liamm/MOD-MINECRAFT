@@ -168,6 +168,10 @@ final class NewSkills {
         MagicFx.send(level, school, MagicFx.BEAM, from, to.subtract(from), 0.8F);
     }
 
+    private static void bar(ServerLevel level, int school, Vec3 from, Vec3 to) {
+        MagicFx.send(level, school, MagicFx.BAR, from, to.subtract(from), 0.8F);
+    }
+
     /** Gesto de conjuro: pose, sello en la mano y recién entonces sale. */
     private static void conjure(ServerPlayer player, SwordAnim anim, Element element, int windup, Runnable release) {
         anim.play(player);
@@ -708,9 +712,9 @@ final class NewSkills {
                     double a = i * Math.PI / 2.0D + Math.PI / 4.0D;
                     Vec3 post = at.add(Math.cos(a) * 1.4D, 0.0D, Math.sin(a) * 1.4D);
                     Vec3 next = at.add(Math.cos(a + Math.PI / 2.0D) * 1.4D, 0.0D, Math.sin(a + Math.PI / 2.0D) * 1.4D);
-                    link(level, MagicFx.ARCANE, post, post.add(0.0D, 2.4D, 0.0D));
-                    link(level, MagicFx.ARCANE, post.add(0.0D, 2.4D, 0.0D), next.add(0.0D, 2.4D, 0.0D));
-                    link(level, MagicFx.ARCANE, post.add(0.0D, 1.1D, 0.0D), next.add(0.0D, 1.1D, 0.0D));
+                    bar(level, MagicFx.ARCANE, post, post.add(0.0D, 2.4D, 0.0D));
+                    bar(level, MagicFx.ARCANE, post.add(0.0D, 2.4D, 0.0D), next.add(0.0D, 2.4D, 0.0D));
+                    bar(level, MagicFx.ARCANE, post.add(0.0D, 1.1D, 0.0D), next.add(0.0D, 1.1D, 0.0D));
                 }
             }
         });

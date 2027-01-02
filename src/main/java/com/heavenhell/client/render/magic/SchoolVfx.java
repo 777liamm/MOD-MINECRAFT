@@ -715,6 +715,36 @@ public final class SchoolVfx {
         return points;
     }
 
+    /** Un brote de la escuela que sale del suelo y se apaga; varios seguidos arman un muro. */
+    private static void wisp(Vfx v, Element el, float age, float life, float radius, float height, int salt) {
+        if (v.cameraInside(radius + 0.3F, height)) {
+            return;
+        }
+        float fade = clamp01((life - age) / 5.0F);
+        float grow = out(age / 4.0F);
+        v.push();
+        v.move(0, 0.05D, 0);
+        v.floor(HALO.get(el), 0, radius * 1.5F, salt * 31.0F, W, 0.55F * fade, true);
+        v.pop();
+        for (int i = 0; i < 3; i++) {
+            float a = i * 2.1F + salt;
+            float tall = height * (i == 0 ? 1.0F : 0.55F + 0.25F * rand(i, salt)) * grow;
+            v.push();
+            v.move(Mth.cos(a) * radius * 0.45F * i * 0.5F, 0, Mth.sin(a) * radius * 0.45F * i * 0.5F);
+            v.standing(FLAME.get(el), (int) age + i * 3 + salt, radius * 0.4F + 0.14F, tall * fade, W, 1.0F, false);
+            v.pop();
+        }
+        sparks(v, el, 4, age, life, height * 0.6F, -0.4F, salt + 5);
+    }
+
+    private static void bar(Vfx v, Element el, float age, float life, Vec3 dir) {
+        float fade = clamp01((life - age) / 3.0F);
+        Vec3 to = dir.scale(out((age + 1.0F) / 3.0F));
+        v.beam(RIBBON, Vec3.ZERO, to, 0.2F, 0.2F, 0.0F, tint(el), 0.6F * fade, true);
+        v.beam(SOLID, Vec3.ZERO, to, 0.06F, 0.06F, 0.012F, tint(el), fade, false);
+        v.beam(SOLID, Vec3.ZERO, to, 0.025F, 0.025F, 0.024F, 0xFFFFFF, fade, false);
+    }
+
     /** El sprite del tajo doblado: las puntas quedan atrás y el filo se adelanta un poco. */
     private static void curve(Vfx v, Vfx.Sheet sheet, int frame, float half, float scale, float alpha, boolean glow) {
         final int cols = 10;
@@ -934,6 +964,8 @@ public final class SchoolVfx {
             case com.heavenhell.skill.MagicFx.LANE -> lane(v, el, age, life, dir);
             case com.heavenhell.skill.MagicFx.CLEAVE -> cleave(v, el, age, life, power, dir, salt);
             case com.heavenhell.skill.MagicFx.ARC -> arcBolt(v, el, age, life, dir, salt);
+            case com.heavenhell.skill.MagicFx.PILLAR -> wisp(v, el, age, life, (float) dir.x, (float) dir.y, salt);
+            case com.heavenhell.skill.MagicFx.BAR -> bar(v, el, age, life, dir);
             case com.heavenhell.skill.MagicFx.FEATHERS -> feathers(v, age, life, (float) dir.x, power, salt);
             default -> {
             }

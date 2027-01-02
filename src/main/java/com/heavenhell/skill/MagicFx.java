@@ -62,6 +62,8 @@ public final class MagicFx {
     public static final int CLEAVE = 15;
     /** Rayo quebrado entre dos puntos (dir = desplazamiento). */
     public static final int ARC = 16;
+    /** Barrote macizo de energía entre dos puntos (dir = desplazamiento). */
+    public static final int BAR = 17;
 
     private MagicFx() {
     }
