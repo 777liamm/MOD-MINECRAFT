@@ -21,18 +21,17 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v3
 
-      - name: API de Player Animator (diagnostico)
-        run: |
-          chmod +x gradlew
-          jar=$(./gradlew paApi --no-daemon -q | grep PA_JAR= | cut -d= -f2)
-          for c in 'api.layered.ModifierLayer' 'api.layered.KeyframeAnimationPlayer' 'minecraftApi.PlayerAnimationFactory' 'minecraftApi.PlayerAnimationAccess' 'minecraftApi.PlayerAnimationAccess$PlayerAssociatedAnimationData' 'minecraftApi.PlayerAnimationRegistry' 'core.data.KeyframeAnimation$AnimationBuilder' 'core.data.KeyframeAnimation$StateCollection' 'core.data.KeyframeAnimation$StateCollection$State' 'api.layered.modifier.AbstractFadeModifier' 'core.util.Ease' 'api.layered.IAnimation'; do
-            echo "PA_SIG ==== $c"; javap -cp "$jar" -public "dev.kosmx.playerAnim.$c" 2>&1 | sed 's/^/PA_SIG /'
-          done || true
-
       - name: Compilar
         run: |
           chmod +x gradlew
-          ./gradlew build --no-daemon
+          # el servidor de Forge a veces no responde: cada intento deja bajado un poco más
+          ./gradlew build --no-daemon && exit 0
+          for intento in 2 3 4 5 6; do
+            sleep $((intento * 30))
+            echo "=== intento $intento"
+            ./gradlew build --no-daemon --refresh-dependencies && exit 0
+          done
+          exit 1
 
       - name: Guardar el .jar como artefacto
         uses: actions/upload-artifact@v4
